@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## 0.60.2
+
+- Mix Assistant e salvataggio progetto: le tracce `Sub bass` aggiunte ricevono filtro passa-alto a 25 Hz, mandate asciutte, compressione da basso e instradamento nel Group A per il sidechain della cassa (invece del taglio a 90 Hz e di riverbero/delay), con profili dedicati anche per `Counter melody` e `Vocal chops`; le bande del Master EQ momentaneamente in bypass vengono ora conservate al salvataggio (`masterEqBypassed`).
+- Armonia, editor MIDI e strumenti musicali: le modifiche armoniche globali aggiornano tutte le tracce armoniche sbloccate (`Vocal chops`, `Sub bass` e `Counter melody` incluse) anche quando è selezionata una traccia MIDI manuale o audio; il disegno nelle lane Chitarra del Piano Roll e il taglio accordi nei generi elettronici seguono `harmonyOrigin`; `CIRCLE OF FIFTHS`, `VARIANTS`, `A/B` e `MIDI LEARN` rispettano l'Armonia di sezione, e `DEVELOP` pulisce `loopSource` sulla clip di destinazione.
+- AI Composer, Studio e interfaccia: `NEW SONG` azzera `tempoAutomation`, `SECTION EDIT` invia l'armonia effettiva della sezione, e `Sub bass` / `Counter melody` / `Vocal chops` ricevono ruoli, range e pulizia monofonica dedicati; il taglio dal bordo sinistro di una clip in loop preserva le modifiche MIDI fatte a mano; le note in reverse seguono la curva del tempo; `Sub bass` e `Counter melody` espongono nel Pannello Strumento i controlli di pump, sidechain, densità, chorus e rigenerazione; ripristinato il font `9.5 pt` bold nei badge `AUTO`/`TRIM` del mixer e disabilitato `FREEZE` nell'Inspector con tooltip esplicativo quando Tempo master è attivo.
+
 ## 0.60.1
 
 - Tempo master: i punti si spostano, si ridimensionano e si eliminano insieme alle sezioni; la durata obiettivo e il marcatore sulla timeline misurano lungo la curva del tempo; i plugin VST3 ricevono secondi e campioni continui dal playhead; il congelamento traccia è disabilitato (e scongelato automaticamente) finché la curva tempo è attiva; l'intestazione della corsia mostra i BPM invece delle percentuali, l'automazione casuale resta disabilitata sul Tempo e il display LCD illumina `TEMPO` quando la corsia è attiva.

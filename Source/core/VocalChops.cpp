@@ -66,14 +66,17 @@ void generateVocalChops(Project& p,Scope scope,int track,int section,std::uint32
                 const int stutter=std::clamp(2+(int)std::lround(density*2),2,4);
                 for(int k=0;k<stutter;++k)hits.push_back({base+16-(stutter-k)*.5,hook,88+20*k/std::max(1,stutter-1)});
             }
-            std::vector<double> onsets;std::vector<Hit> kept;
+            std::vector<Hit> kept;kept.reserve(hits.size());
             const double swing=takeFeel(t.engine.swing,c.feel[1],p.settings.swing),human=takeFeel(t.engine.humanize,c.feel[2],p.settings.humanize);
             for(const auto& h:hits){auto r=hash(c.seed+(std::uint32_t)std::lround(h.at*16)*197U);double at=h.at;
                 if(((int)std::lround(at*4)&1)!=0)at+=swing*.25;at+=((int)(r%201)-100)*human*.0002;
-                if(at<0||at>=beats)continue;onsets.push_back(at);kept.push_back({at,h.slot,h.velocity});}
+                if(at<0||at>=beats)continue;kept.push_back({at,h.slot,h.velocity});}
+            std::stable_sort(kept.begin(),kept.end(),[](const Hit& x,const Hit& y){return x.at<y.at;});
             for(size_t n=0;n<kept.size();++n){
-                const double at=kept[n].at;double length=std::min(beats-at,std::clamp(t.engine.gate*.5,.0625,.75));
-                for(size_t m=0;m<kept.size();++m)if(kept[m].at>at)length=std::min(length,kept[m].at-at);
+                const double at=kept[n].at;
+                if(n>0&&at-kept[n-1].at<1./960.)continue;
+                double length=std::min(beats-at,std::clamp(t.engine.gate*.5,.0625,.75));
+                for(size_t m=n+1;m<kept.size();++m)if(kept[m].at>=at+1./960.){length=std::min(length,kept[m].at-at);break;}
                 const double wrapped=period>0&&c.loopPhase>0?std::fmod(at-c.loopPhase+period*2,period):at;
                 if(period>0)length=std::min(length,period-wrapped);
                 if(length<=0)continue;
@@ -83,7 +86,7 @@ void generateVocalChops(Project& p,Scope scope,int track,int section,std::uint32
                 const unsigned slot=(unsigned)std::max(0,kept[n].slot);int pitch=t.sampleRoot;
                 if(t.instrument=="internal"){const int intervals[]{0,chord.third,chord.fifth,12};pitch=60+chord.rootPc+intervals[slot%4];}
                 else if(t.sampler.mode==2&&t.sampler.sliceCount>0)pitch=t.sampler.sliceBase+(int)(slot%(unsigned)t.sampler.sliceCount);
-                c.notes.push_back({at,length,pitch,std::clamp(kept[n].velocity*t.engine.velocity/100,1,127),0});
+                c.notes.push_back({at,length,std::clamp(pitch,0,127),std::clamp(kept[n].velocity*t.engine.velocity/100,1,127),0});
             }
             std::sort(c.notes.begin(),c.notes.end(),[](const Note& x,const Note& y){return x.start<y.start;});
             tidyNotes(c,beats);if(period>0){c.loopSource=c.notes;if(!rebuildClipLoop(c,duration))throw std::length_error("Generated vocal loop exceeds the note limit");}

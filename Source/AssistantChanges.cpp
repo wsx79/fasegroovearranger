@@ -17,16 +17,16 @@ bool audible(const Project& p,int ti){
 }
 bool automated(const Track& t,int slot,int index,const juce::String& id){for(const auto& lane:t.parameters)if(lane.slot==slot&&lane.curve.active()&&(lane.parameterId==id.toStdString()||lane.index==index))return true;return false;}
 }
-std::vector<MixInput> AssistantAudio::mixInputs()const{std::vector<MixInput> result{{mix()}};for(int ti:tracks){const auto& t=snapshot.tracks[(size_t)ti];result.push_back({stem(ti),t.sessionId,t.kind==4?1:t.kind==1?2:3});}return result;}
+std::vector<MixInput> AssistantAudio::mixInputs()const{std::vector<MixInput> result{{mix()}};for(int ti:tracks){const auto& t=snapshot.tracks[(size_t)ti];result.push_back({stem(ti),t.sessionId,t.kind==4?1:(t.kind==1||t.part==1)?2:3});}return result;}
 std::vector<AssistantChange> assistantGainChanges(const Project& p,const MixReport& report){
     std::vector<AssistantChange> out;
     for(const auto& advice:report.suggestions){if(advice.trimDb>=0)continue;if(std::any_of(out.begin(),out.end(),[&](const auto& c){return c.session==advice.session;}))continue;const int ti=target(p,advice.session);if(ti<0||(ti<maxTracks&&!audible(p,ti)))continue;const double before=ti==masterEffectTrack?p.masterGain:p.tracks[(size_t)ti].gain;if(before<=0)continue;
-        AssistantChange c;c.session=advice.session;c.before=before;c.after=before*juce::Decibels::decibelsToGain(advice.trimDb);c.reason=advice.session==0?advice.text:tr(p.tracks[(size_t)ti].kind==1?"Possible kick/bass overlap; audition this attenuation.":"Possible spectral masking; audition this attenuation.");c.selected=advice.session==0;out.push_back(std::move(c));}
+        AssistantChange c;c.session=advice.session;c.before=before;c.after=before*juce::Decibels::decibelsToGain(advice.trimDb);c.reason=advice.session==0?advice.text:tr((p.tracks[(size_t)ti].kind==1||p.tracks[(size_t)ti].part==1)?"Possible kick/bass overlap; audition this attenuation.":"Possible spectral masking; audition this attenuation.");c.selected=advice.session==0;out.push_back(std::move(c));}
     return out;
 }
 void assistantEqChanges(const Project& p,const MixReport& report,std::vector<AssistantChange>& out){
     // Alternative, explicitly selectable 1.5-dB bell cut for measured kick/bass overlap.
-    for(const auto& advice:report.suggestions){const int ti=target(p,advice.session);if(ti<0||ti>=maxTracks||advice.trimDb>=0||p.tracks[(size_t)ti].kind!=1||!audible(p,ti))continue;
+    for(const auto& advice:report.suggestions){const int ti=target(p,advice.session);if(ti<0||ti>=maxTracks||advice.trimDb>=0||(p.tracks[(size_t)ti].kind!=1&&p.tracks[(size_t)ti].part!=1)||!audible(p,ti))continue;
         const auto& eq=p.tracks[(size_t)ti].eq;if(eq.bands.size()>=16)continue;
         AssistantChange c;c.kind=AssistantChange::eq;c.session=advice.session;c.originalEq=eq;c.frequency=advice.frequency>0?advice.frequency:100;c.after=-1.5;c.reason=tr("Alternative gentle bass EQ cut; audition before accepting.");c.selected=false;out.push_back(std::move(c));break;
     }
@@ -90,26 +90,26 @@ void assistantMixProcessing(const Project& p,const MixReport& report,const std::
     // Roles from the track slot: 0 piano, 1 bass, 2 strings, 3 guitar, 4 kick, other drums, lead,
     // then the user's audio/MIDI tracks. Each suggestion is conservative and selectable.
     bool kickPlays=false,bassPlays=false;std::vector<int> busy;
-    for(size_t i=0;i<tracks.size()&&i+1<report.inputLevels.size();++i){const int ti=tracks[i];if(!audible(p,ti)||report.inputLevels[i+1].rms<1e-4)continue;busy.push_back((int)i);if(p.tracks[(size_t)ti].kind==4)kickPlays=true;if(p.tracks[(size_t)ti].kind==1)bassPlays=true;}
+    for(size_t i=0;i<tracks.size()&&i+1<report.inputLevels.size();++i){const int ti=tracks[i];if(!audible(p,ti)||report.inputLevels[i+1].rms<1e-4)continue;busy.push_back((int)i);if(p.tracks[(size_t)ti].kind==4)kickPlays=true;if(p.tracks[(size_t)ti].kind==1||p.tracks[(size_t)ti].part==1)bassPlays=true;}
     for(int i:busy){const int ti=tracks[(size_t)i];const auto& t=p.tracks[(size_t)ti];const auto& m=report.inputLevels[(size_t)i+1];const int kind=t.kind;const auto session=t.sessionId;
-        const bool bass=kind==1,kick=kind==4,drum=isDrumTrack(kind)&&!kick,lead=kind==leadTrack,keys=kind==0||kind==3,pads=kind==2,user=kind>leadTrack;
+        const bool bass=kind==1||t.part==1,kick=kind==4,drum=isDrumTrack(kind)&&!kick,lead=kind==leadTrack||t.part==2,keys=kind==0||kind==3,pads=kind==2,chops=t.vocalChops,user=kind>leadTrack&&t.part==0&&!chops;
         // ---- EQ: clean the low end, then one tonal move from the stem's own balance ----
-        const bool cymbal=kind>=8&&kind<=12||kind==16;const double cut=bass||kick?30:kind==15?60:cymbal?300:drum?100:lead?180:pads?140:keys?110:90;
+        const bool cymbal=kind>=8&&kind<=12||kind==16;const double cut=t.part==1?25:bass||kick?30:kind==15?60:cymbal?300:drum?100:lead?160:chops?140:pads?140:keys?110:90;
         if(!hasBand(t.eq,(int)EqFilterType::LowCut,cut*.6,20000))out.push_back(eqChange(t,session,(int)EqFilterType::LowCut,cut,0,.707,bass||kick?"High-pass below the sub: removes rumble without touching the low end.":"High-pass: leaves the low end to kick and bass."));
         const auto& band=m.bandPower;const double total=std::accumulate(band.begin(),band.end(),0.);
-        if(total>1e-14&&(keys||pads||user)&&band[2]/total>.45&&!hasBand(t.eq,(int)EqFilterType::Bell,200,500))out.push_back(eqChange(t,session,(int)EqFilterType::Bell,300,-2,1.,"Low-mid build-up (measured): gentle cut against mud."));
-        if(total>1e-14&&(lead||keys||user)&&band[4]/total<.06&&!hasBand(t.eq,(int)EqFilterType::Bell,2000,5000))out.push_back(eqChange(t,session,(int)EqFilterType::Bell,3000,1.5,.8,"Little presence (measured): small lift to come forward."));
+        if(total>1e-14&&(keys||pads||chops||user)&&band[2]/total>.45&&!hasBand(t.eq,(int)EqFilterType::Bell,200,500))out.push_back(eqChange(t,session,(int)EqFilterType::Bell,300,-2,1.,"Low-mid build-up (measured): gentle cut against mud."));
+        if(total>1e-14&&(lead||keys||chops||user)&&band[4]/total<.06&&!hasBand(t.eq,(int)EqFilterType::Bell,2000,5000))out.push_back(eqChange(t,session,(int)EqFilterType::Bell,3000,1.5,.8,"Little presence (measured): small lift to come forward."));
         // ---- Compressor: insert one by role when the track has none ----
         // Thresholds follow the part's peaks: its RMS over the whole song also counts the bars it rests.
         const double peakDb=juce::Decibels::gainToDecibels(m.peak,-120.);
         if(!hasCompressor(t)&&peakDb>-40){
             if(bass)out.push_back(insertChange(t,session,out,"Compressor",{(float)std::clamp(peakDb-10,-40.,-6.),4,6,10,120,2},"Bass compressor: steadier low end."));
-            else if(lead||user)out.push_back(insertChange(t,session,out,"Compressor",{(float)std::clamp(peakDb-9,-40.,-6.),3,6,5,100,1.5f},"Lead compressor: even level in front of the mix."));
+            else if(lead||chops||user)out.push_back(insertChange(t,session,out,"Compressor",{(float)std::clamp(peakDb-9,-40.,-6.),3,6,5,100,1.5f},"Lead compressor: even level in front of the mix."));
             else if(keys)out.push_back(insertChange(t,session,out,"Compressor",{(float)std::clamp(peakDb-8,-40.,-6.),2.5f,6,20,150,1},"Gentle compressor: controls the peaks of the part."));
         }
         // ---- Reverb (return A) and delay (return B) by role; low end stays dry ----
         if(ti<maxTracks){double wanted[2]{0,0};
-            if(pads){wanted[0]=.30;wanted[1]=.05;}else if(keys){wanted[0]=.18;wanted[1]=kind==3?.12:.08;}else if(lead){wanted[0]=.20;wanted[1]=.18;}else if(user){wanted[0]=.16;wanted[1]=.10;}
+            if(pads){wanted[0]=.30;wanted[1]=.05;}else if(keys){wanted[0]=.18;wanted[1]=kind==3?.12:.08;}else if(lead){wanted[0]=.20;wanted[1]=.18;}else if(chops){wanted[0]=.22;wanted[1]=.16;}else if(user){wanted[0]=.16;wanted[1]=.10;}
             for(int b=0;b<2;++b){const double now=t.sends[(size_t)b];const bool dry=bass||kick;
                 if((dry&&now>.05)||(!dry&&!drum&&wanted[b]>0&&std::abs(now-wanted[b])>.08)){AssistantChange c;c.kind=AssistantChange::send;c.session=session;c.parameter=b;c.before=now;c.after=dry?0.:wanted[b];c.reason=tr(b==0?(dry?"Reverb off the low end: keeps kick and bass tight.":"Reverb send by role: depth without washing the mix."):(dry?"Delay off the low end: keeps kick and bass tight.":"Delay send by role: space and movement."));out.push_back(c);}}
         }
@@ -118,8 +118,8 @@ void assistantMixProcessing(const Project& p,const MixReport& report,const std::
     const int genre=p.settings.genre;const double amount=isElectronicGenre(genre)?.55:genre==deepHouseGenre||isAfroLatinGenre(genre)||genre==1||genre==3?.3:genre==10||genre==11?0.:.4;
     if(kickPlays&&bassPlays&&amount>0&&p.buses[0].sidechainAmount<.05){
         std::vector<int> members;for(size_t ti=0;ti<p.tracks.size();++ti)if(p.tracks[ti].group==0)members.push_back((int)ti);
-        const bool free=std::all_of(members.begin(),members.end(),[&](int ti){return p.tracks[(size_t)ti].kind==1||p.tracks[(size_t)ti].kind==2;});
-        if(free){for(size_t ti=0;ti<p.tracks.size()&&ti<(size_t)maxTracks;++ti){const auto& t=p.tracks[ti];if((t.kind!=1&&t.kind!=2)||t.group==0||!audible(p,(int)ti))continue;AssistantChange c;c.kind=AssistantChange::group;c.session=t.sessionId;c.before=t.group;c.after=0;c.reason=tr("Group A for the kick sidechain.");out.push_back(c);}
+        const bool free=std::all_of(members.begin(),members.end(),[&](int ti){return p.tracks[(size_t)ti].kind==1||p.tracks[(size_t)ti].part==1||p.tracks[(size_t)ti].kind==2;});
+        if(free){for(size_t ti=0;ti<p.tracks.size()&&ti<(size_t)maxTracks;++ti){const auto& t=p.tracks[ti];if((t.kind!=1&&t.part!=1&&t.kind!=2)||t.group==0||!audible(p,(int)ti))continue;AssistantChange c;c.kind=AssistantChange::group;c.session=t.sessionId;c.before=t.group;c.after=0;c.reason=tr("Group A for the kick sidechain.");out.push_back(c);}
             AssistantChange c;c.kind=AssistantChange::sidechain;c.session=0;c.parameter=0;c.before=p.buses[0].sidechainAmount;c.after=amount;c.reason=tr("Kick sidechain on group A: the bass makes room for the kick.");out.push_back(c);}
     }
 }

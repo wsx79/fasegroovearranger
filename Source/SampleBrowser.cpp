@@ -78,9 +78,9 @@ public:
         if(e.folder)folderIcon(g,icon,Palette::accent2);else if(audio)waveIcon(g,icon,supported?(selected?Palette::accent2:Palette::text.withAlpha(.7f)):Palette::dim);
         r.removeFromLeft(8);
         juce::String right;juce::Colour rightColour=Palette::dim;
-        if(!e.folder){samples::AudioInfo info;
+        if(!e.folder){samples::AudioInfo cached;
             if(audio&&!supported){right=tr("n/a");rightColour=Palette::toms.withAlpha(.8f);}
-            else if(supported&&owner.shared->cache.get(e,info))right=info.valid?samples::formatDuration(info.seconds):tr("n/a");
+            else if(supported&&owner.shared->cache.get(e,cached))right=cached.valid?samples::formatDuration(cached.seconds):tr("n/a");
             else right=samples::formatSize(e.size);}
         if(right.isNotEmpty()){g.setColour(rightColour);g.setFont(FamilyTheme::font(10.5f));g.drawText(right,r.removeFromRight(60).toNearestInt().withTrimmedRight(4),juce::Justification::centredRight);}
         g.setColour(e.folder||supported?Palette::text:Palette::dim);g.setFont(FamilyTheme::font(12.5f,e.folder));
@@ -168,10 +168,10 @@ void SampleBrowser::refreshText(){
     quiet=true;
     filterBox.clear(juce::dontSendNotification);int id=1;for(const char* name:{"All audio","WAV","AIFF","FLAC","OGG","All files"})filterBox.addItem(tr(name),id++);
     sortBox.clear(juce::dontSendNotification);id=1;for(const char* name:{"Name","Date","Size","Length"})sortBox.addItem(tr(name),id++);
-    filterBox.setSelectedItemIndex(prefs.filter,juce::dontSendNotification);sortBox.setSelectedItemIndex(prefs.sort,juce::dontSendNotification);quiet=false;
+    filterBox.setSelectedItemIndex(std::clamp(prefs.filter,0,5),juce::dontSendNotification);sortBox.setSelectedItemIndex(std::clamp(prefs.sort,0,3),juce::dontSendNotification);quiet=false;
     search.setTextToShowWhenEmpty(tr("Search samples..."),Palette::dim);
     syncButton.setClickingTogglesState(true);syncButton.setToggleState(Localisation::setting("browserSyncPreview","0")=="1",juce::dontSendNotification);syncButton.onClick=[this]{Localisation::setSetting("browserSyncPreview",syncButton.getToggleState()?"1":"0");if(previewFile.existsAsFile())preview(previewFile);};
-    addButton.setButtonText(tr("ADD FOLDER"));autoButton.setButtonText(tr("AUTO"));upButton.setButtonText(juce::String::fromUTF8("↑"));
+    addButton.setButtonText(tr("ADD FOLDER"));autoButton.setButtonText(tr("AUTO"));syncButton.setButtonText(tr("SYNC"));upButton.setButtonText(juce::String::fromUTF8("↑"));
     orderButton.setButtonText(juce::String::fromUTF8(prefs.ascending?"↑":"↓"));
     tip(addButton,"Add folders of samples: they stay in the list for every project.");
     tip(filterBox,"File type");tip(sortBox,"Sort by");tip(orderButton,"Sort ascending / descending");
@@ -395,7 +395,7 @@ void SampleBrowser::paintOverChildren(juce::Graphics& g){
 }
 bool SampleBrowser::verifyLayout() const{
     juce::Array<juce::Component*> parts{const_cast<juce::ListBox*>(&placeList),const_cast<juce::ListBox*>(&fileList),const_cast<juce::TextEditor*>(&search),const_cast<juce::ComboBox*>(&filterBox),const_cast<juce::ComboBox*>(&sortBox),
-        const_cast<juce::TextButton*>(&addButton),const_cast<juce::TextButton*>(&orderButton),const_cast<juce::TextButton*>(&autoButton),const_cast<juce::TextButton*>(&loadButton),const_cast<juce::TextButton*>(&upButton),
+        const_cast<juce::TextButton*>(&addButton),const_cast<juce::TextButton*>(&orderButton),const_cast<juce::TextButton*>(&autoButton),const_cast<juce::TextButton*>(&syncButton),const_cast<juce::TextButton*>(&loadButton),const_cast<juce::TextButton*>(&upButton),
         const_cast<IconButton*>(&closeButton),const_cast<IconButton*>(&backButton),const_cast<IconButton*>(&forwardButton),const_cast<IconButton*>(&playButton),crumbs.get()};
     for(int i=0;i<parts.size();++i){const auto b=parts[i]->getBounds();if(b.isEmpty()||!getLocalBounds().contains(b)||b.intersects(infoArea))return false;
         for(int j=i+1;j<parts.size();++j)if(b.intersects(parts[j]->getBounds()))return false;}

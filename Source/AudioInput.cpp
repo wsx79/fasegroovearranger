@@ -92,7 +92,7 @@ void AudioEngine::prepareLiveInput(int count){
     }
     std::sort(pendingLive->begin(),pendingLive->begin()+pendingLiveCount,[](const auto& a,const auto& b){return a.sample<b.sample||(a.sample==b.sample&&a.order<b.order);});
 }
-void AudioEngine::processLive(int count,double beat,bool recording){
+void AudioEngine::processLive(int count,double /*beat*/,bool recording){
     if(count<=0)return;if(recording)refreshLatencies();
     while(pendingLiveCursor<pendingLiveCount&&(*pendingLive)[(size_t)pendingLiveCursor].sample<inputSegmentOffset+count){
         const auto& pending=(*pendingLive)[(size_t)pendingLiveCursor++];const auto& event=pending.event;
@@ -109,7 +109,7 @@ void AudioEngine::processLive(int count,double beat,bool recording){
         liveTail=std::max(liveTail,(int)sampleRate*2);
         if(recording&&event.recordable&&track==capture.target&&event.time+std::max(0,event.offset)/sampleRate+1.e-6>=recordWallStart&&event.size>=3){
             const double offset=(at-(hardware?inputCallbackCount:0)-deviceOutputLatency-instruments[(size_t)track]->latency-instruments[(size_t)track]->delay)/sampleRate*tempo.load()/60+capture.timingOffsetMs.load()*.001*tempo.load()/60;
-            const auto* bytes=message.getRawData();const double elapsed=std::max(0.,capture.elapsed.load()+offset);double position=takeInfo.start+elapsed;if(takeInfo.looping&&position>=takeInfo.loopEnd){const double span=takeInfo.loopEnd-takeInfo.loopStart;position=takeInfo.loopStart+std::fmod(std::fmod(position-takeInfo.loopStart,span)+span,span);}capture.append({position,elapsed,bytes[0],bytes[1],bytes[2]});
+            const auto* raw=message.getRawData();const double elapsed=std::max(0.,capture.elapsed.load()+offset);double position=takeInfo.start+elapsed;if(takeInfo.looping&&position>=takeInfo.loopEnd){const double span=takeInfo.loopEnd-takeInfo.loopStart;position=takeInfo.loopStart+std::fmod(std::fmod(position-takeInfo.loopStart,span)+span,span);}capture.append({position,elapsed,raw[0],raw[1],raw[2]});
         }
     }
 

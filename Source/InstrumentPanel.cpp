@@ -35,7 +35,8 @@ public:
     }
     void mouseDown(const juce::MouseEvent&)override{edit();}
     void paint(juce::Graphics& g)override{
-        const auto& names=owner.cachedChordNames();const int rows=names.size()>4?2:1,perRow=((int)names.size()+rows-1)/rows;const float w=getWidth()/(float)perRow,h=76.f/rows;
+        const auto& names=owner.cachedChordNames();const auto harmony=activeHarmony(owner.project,owner.selectedSection);
+        const int rows=names.size()>4?2:1,perRow=((int)names.size()+rows-1)/rows;const float w=getWidth()/(float)perRow,h=76.f/rows;
         for(size_t i=0;i<names.size();++i){
             const bool small=rows>1;
             auto r=juce::Rectangle<float>((i%perRow)*w,34+(i/perRow)*h,w,h).reduced(3,small?1.5f:0.f);
@@ -43,7 +44,8 @@ public:
             g.setColour(Palette::panelEdge.brighter(.15f));g.drawRoundedRectangle(r.reduced(.5f),6,1);
             auto inner=r.reduced(4,small?2.f:6.f);
             g.setColour(Palette::dim);g.setFont(FamilyTheme::font(small?8.f:9.5f,true));
-            g.drawText(small?juce::String((int)i+1):tr("Bar").toUpperCase()+" "+juce::String((int)i+1),
+            const juce::String slotPos=harmony.chordSteps==8?juce::String((int)(i/2)+1)+(i%2?".3":""):juce::String(1+(int)i*std::max(1,harmony.chordSteps/16));
+            g.drawText(small?slotPos:tr("Bar").toUpperCase()+" "+slotPos,
                        inner.removeFromTop(small?9.f:12.f),juce::Justification::centred);
             const auto name=juce::String::fromUTF8(names[i].c_str());
             g.setColour(Palette::text);g.setFont(FamilyTheme::font(small?12.5f:name.length()>5?15.f:19.f,true));
@@ -158,9 +160,13 @@ void InstrumentPanel::rebuild(){
     rebuildPending=false;flushRender();builtTrack=owner.selectedTrack;builtGrid=usesPianoGrid(owner.project,owner.selectedTrack);builtInternal=owner.project.tracks[(size_t)owner.selectedTrack].instrument=="internal";
     controls.clear();headings.clear();const int track=owner.selectedTrack;const auto e=owner.project.tracks[(size_t)track].engine;const bool piano=track==0,bass=track==1,strings=track==2,lead=track==leadTrack,guitar=track==3||lead,drum=isDrumTrack(track);
     if(isManualTrack(track)){
-        circle.setVisible(false);if(builtInternal||!owner.project.tracks[(size_t)track].vocalChops)heading("GUIDE SOUND");
-        if(builtInternal){juce::StringArray sounds;for(int i=0;i<builtInSoundCount(track);++i)sounds.add(builtInSoundName(track,i));sharedChoice("Sound",sounds,owner.project.tracks[(size_t)track].sound,[this](int v){owner.project.tracks[(size_t)owner.selectedTrack].sound=v;});knob("TONE",0,100,1,e.tone*100,[](auto& o,double v){o.tone=v/100;}," %");knob("REVERB",0,100,1,e.reverb*100,[](auto& o,double v){o.reverb=v/100;}," %");}
-        if(owner.project.tracks[(size_t)track].vocalChops){
+        const auto& mt=owner.project.tracks[(size_t)track];
+        circle.setVisible(false);if(builtInternal||(!mt.vocalChops&&mt.part==0))heading("GUIDE SOUND");
+        if(builtInternal){juce::StringArray sounds;for(int i=0;i<builtInSoundCount(track);++i)sounds.add(builtInSoundName(track,i));sharedChoice("Sound",sounds,mt.sound,[this](int v){owner.project.tracks[(size_t)owner.selectedTrack].sound=v;});knob("TONE",0,100,1,e.tone*100,[](auto& o,double v){o.tone=v/100;}," %");knob("REVERB",0,100,1,e.reverb*100,[](auto& o,double v){o.reverb=v/100;}," %");
+            if(mt.part==1){knob("PUMP",0,100,1,e.pump*100,[](auto& o,double v){o.pump=v/100;}," %");knob("PUMP RELEASE",5,100,1,e.pumpRelease*100,[](auto& o,double v){o.pumpRelease=v/100;}," % beat");sharedChoice("Sidechain Source",{"Tempo (internal)","Kick MIDI"},e.pumpSource,[this](int v){owner.project.tracks[(size_t)owner.selectedTrack].engine.pumpSource=v;});sharedChoice("Sidechain Rate",{"1/4","1/8","1/2","1/16"},e.pumpRate,[this](int v){owner.project.tracks[(size_t)owner.selectedTrack].engine.pumpRate=v;});}
+            if(mt.part==2)knob("CHORUS",0,100,1,e.chorus*100,[](auto& o,double v){o.chorus=v/100;}," %");
+        }
+        if(mt.vocalChops){
             heading("VOCAL CHOPS");knob("DENSITY",0,100,1,e.density*100,[](auto& o,double v){o.density=v/100;}," %");knob("GATE",12.5,150,1,e.gate*100,[](auto& o,double v){o.gate=v/100;}," %");knob("HUMANIZE",0,100,1,std::max(0.,e.humanize)*100,[](auto& o,double v){o.humanize=v/100;}," %");
             action("LOAD SAMPLE",[this]{owner.browseSamplesFor(owner.selectedTrack);});action("STUDIO",[this]{if(owner.audio.sampleAsset(owner.selectedTrack))owner.showStudio();else owner.browseSamplesFor(owner.selectedTrack);});action("RND LANE",[this]{owner.regenerate(Scope::clip);});
             for(auto& c:controls){const auto name=c.component->getProperties()["fgaControl"].toString();juce::String tip;
@@ -171,6 +177,10 @@ void InstrumentPanel::rebuild(){
                 if(name=="STUDIO")tip="Edit vocal slices, tuning and envelopes in Studio.";
                 if(tip.isNotEmpty()){c.component->getProperties().set("fgaTip",tip);if(auto* client=dynamic_cast<juce::SettableTooltipClient*>(c.component.get()))client->setTooltip(tr(tip));}
             }
+        }else if(mt.part==1){
+            heading("SUB BASS");action("RND LANE",[this]{owner.regenerate(Scope::clip);});
+        }else if(mt.part==2){
+            heading("COUNTER MELODY");knob("DENSITY",0,100,1,(e.density<0?owner.project.settings.density:e.density)*100,[](auto& o,double v){o.density=v/100;}," %");action("RND LANE",[this]{owner.regenerate(Scope::clip);});
         }
         action("EDIT MIDI",[this]{owner.showEditor();});translateControls(*this);resized();refreshFromProject();return;
     }
@@ -198,7 +208,7 @@ void InstrumentPanel::rebuild(){
         knob("Riff seed",0,99999,1,e.riffSeed,[](auto& o,double v){o.riffSeed=(std::uint32_t)v;});
         knob("Humanize seed",0,99999,1,e.humanizeSeed,[](auto& o,double v){o.humanizeSeed=(std::uint32_t)v;});
         action("NEW FEEL",[this]{apply([](auto& o){o.humanizeSeed=(std::uint32_t)juce::Random::getSystemRandom().nextInt({1,100000});});rebuild();});
-        if(piano){toggle("Pedal & Expression CC",e.pedalCC,[](auto& o,bool v){o.pedalCC=v;});for(int i=0;i<owner.project.settings.chordCount;++i)knob("Inversion "+juce::String(i+1),-3,3,1,e.inversions[(size_t)i],[i](auto& o,double v){o.inversions[(size_t)i]=(int)v;});}
+        if(piano){toggle("Pedal & Expression CC",e.pedalCC,[](auto& o,bool v){o.pedalCC=v;});const int activeCount=activeHarmony(owner.project,owner.selectedSection).chordCount;for(int i=0;i<activeCount;++i)knob("Inversion "+juce::String(i+1),-3,3,1,e.inversions[(size_t)i],[i](auto& o,double v){o.inversions[(size_t)i]=(int)v;});}
     }
     heading("PHRASES / FILLS");juce::StringArray fills{"Mix / automatic"};const int count=track<3?sgk::numFillStyles:lead?fgl::numFillStyles:guitar?fgg::numFillStyles:fgd::numFillStyles;for(int i=0;i<count;++i)fills.add(track<3?sgk::fillStyleName(i):lead?fgl::fillStyleName(i):guitar?fgg::fillStyleName(i):fgd::fillStyleName(i));choice("FILL STYLE",fills,e.fillStyle+1,[](auto& o,int v){o.fillStyle=v-1;});juce::StringArray periods{"Off"};for(int i=1;i<=32;++i)periods.add(juce::String(i)+" bars");choice("FILL EVERY",periods,e.fillEvery,[](auto& o,int v){o.fillEvery=v;});choice("VARIATION EVERY",periods,e.variationEvery,[](auto& o,int v){o.variationEvery=v;});if(drum||guitar)toggle(guitar?(lead?"Resolve after fill":"Strum after fill"):"Crash after fill",e.afterFill,[](auto& o,bool v){o.afterFill=v;});for(size_t i=0;i<4;++i)choice("SEGMENT "+juce::String("ABCD").substring((int)i,(int)i+1),{"A","B","C","D"},e.segments[i],[i](auto& o,int v){o.segments[i]=v;});
     if(track<3){heading("RHYTHM / VELOCITY");auto grid=std::make_unique<PianoStepGrid>(owner);addAndMakeVisible(*grid);controls.push_back({std::move(grid),{},false});
@@ -294,7 +304,8 @@ void InstrumentPanel::rebuild(){
     for(auto& h:headings)
         if(track==2&&!grid&&h.first=="STRINGS / GROOVE")h.first="PERFORMANCE";
     circle.setVisible(track<3);   // refreshFromProject() below draws its chords
-    for(auto& c:controls){const auto name=c.component->getProperties()["fgaControl"].toString();if(name.startsWith("Degree "))c.component->setEnabled(name.fromLastOccurrenceOf(" ",false,false).getIntValue()<=owner.project.settings.chordCount);}
+    {const int activeCount=activeHarmony(owner.project,owner.selectedSection).chordCount;
+     for(auto& c:controls){const auto name=c.component->getProperties()["fgaControl"].toString();if(name.startsWith("Degree "))c.component->setEnabled(name.fromLastOccurrenceOf(" ",false,false).getIntValue()<=activeCount);}}
     for(auto& c:controls){const auto name=c.component->getProperties()["fgaControl"].toString();if(auto* b=dynamic_cast<juce::Button*>(c.component.get())){int i=name=="Piano"?0:name=="Bass"?1:name=="Strings"?2:-1;if(i>=0){b->setToggleState(track==i,juce::dontSendNotification);b->setColour(juce::TextButton::buttonOnColourId,i==0?Palette::accent:i==1?Palette::accent2:Palette::strings);b->setConnectedEdges(i==0?juce::Button::ConnectedOnRight:i==2?juce::Button::ConnectedOnLeft:juce::Button::ConnectedOnLeft|juce::Button::ConnectedOnRight);}}}
     translateControls(*this);resized();refreshFromProject();repaint();
 }
@@ -333,10 +344,17 @@ void InstrumentPanel::resized(){
     };
     auto tool=[&](const juce::String& name,int x,int y,int w){put(name,x,y,w,24);};
     if(isManualTrack(track)){
-        if(owner.project.tracks[(size_t)track].vocalChops){
+        const auto& mt=owner.project.tracks[(size_t)track];
+        if(mt.vocalChops){
             card("VOCAL CHOPS",18,18,W-36,180);put("DENSITY",32,54,100,80);put("GATE",150,54,100,80);put("HUMANIZE",268,54,100,80);
             tool("LOAD SAMPLE",390,70,140);tool("STUDIO",546,70,130);tool("RND LANE",692,70,100);tool("EDIT MIDI",808,70,180);
             if(builtInternal){card("GUIDE SOUND",18,214,W-36,150);put("Sound",32,258,220);put("TONE",274,250,100,80);put("REVERB",392,250,100,80);setSize(W,384);}else setSize(W,218);
+        }else if(mt.part==1){
+            card("SUB BASS",18,18,W-36,130);tool("RND LANE",32,64,110);tool("EDIT MIDI",156,64,180);
+            if(builtInternal){card("GUIDE SOUND",18,164,W-36,170);put("Sound",32,212,200);put("Sidechain Source",32,262,132,24);put("Sidechain Rate",172,262,92,24);put("TONE",284,204,96,80);put("REVERB",392,204,96,80);put("PUMP",500,204,96,80);put("PUMP RELEASE",608,204,104,80);setSize(W,354);}else setSize(W,168);
+        }else if(mt.part==2){
+            card("COUNTER MELODY",18,18,W-36,170);put("DENSITY",32,54,100,80);tool("RND LANE",154,70,110);tool("EDIT MIDI",278,70,180);
+            if(builtInternal){card("GUIDE SOUND",18,204,W-36,150);put("Sound",32,248,220);put("TONE",274,240,100,80);put("REVERB",392,240,100,80);put("CHORUS",510,240,100,80);setSize(W,374);}else setSize(W,208);
         }else{card("GUIDE SOUND",18,18,W-36,180);put("Sound",32,64,220);put("TONE",274,60,100,80);put("REVERB",392,60,100,80);tool("EDIT MIDI",32,148,220);setSize(W,220);}return;
     }
     const int progHeight=track<3?138:0;

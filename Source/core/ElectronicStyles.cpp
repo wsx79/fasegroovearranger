@@ -99,7 +99,7 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
             const auto actual=chordForBeat(s,absolute);
             if(nominal.rootPc!=actual.rootPc||nominal.third!=actual.third||nominal.fifth!=actual.fifth)
                 at=nominalAt;
-            const double boundary=(std::floor((begin+at+1.e-9)/chordBeats)+1.)*chordBeats;
+            const double boundary=s.harmonyOrigin+(std::floor((begin+at-s.harmonyOrigin+1.e-9)/chordBeats)+1.)*chordBeats;
             const auto current=chordForBeat(s,begin+at),next=chordForBeat(s,boundary);
             if(current.rootPc!=next.rootPc||current.third!=next.third||current.fifth!=next.fifth)
                 length=std::min(length,std::max(1./960.,boundary-begin-at));

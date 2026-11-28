@@ -122,7 +122,10 @@ void TrackInspector::refresh(){
     owner.updatePanDisplay(pan,t.pan,t.panAutomation,panGesture);
     // An automated volume or pan reads in blue.
     for(auto [slider,lane]:{std::pair<juce::Slider*,const VolumeAutomation*>{&gain,&t.volume},{&pan,&t.panAutomation}}){if(lane->moves()){slider->setColour(juce::Slider::textBoxTextColourId,Daw::automation);slider->setColour(juce::Slider::thumbColourId,Daw::automation);slider->setColour(juce::Slider::rotarySliderFillColourId,Daw::automation);}else{slider->removeColour(juce::Slider::textBoxTextColourId);slider->removeColour(juce::Slider::thumbColourId);slider->removeColour(juce::Slider::rotarySliderFillColourId);}}
-    freeze.setButtonText(tr(owner.audio.trackFrozen(ti)?"UNFREEZE":"FREEZE"));freeze.setEnabled(t.instrument=="plugin"&&!owner.loadingPlugin);eqEnabled.setToggleState(t.eq.enabled,juce::dontSendNotification);for(int i=0;i<4;++i)eqKnobs[(size_t)i].setValue(i==0?t.eq.highPass:i==1?t.eq.low:i==2?t.eq.mid:t.eq.high,juce::dontSendNotification);
+    const bool frozen=owner.audio.trackFrozen(ti),tempoCurved=owner.project.tempoAutomation.active();
+    freeze.setButtonText(tr(frozen?"UNFREEZE":"FREEZE"));freeze.setEnabled(t.instrument=="plugin"&&!owner.loadingPlugin&&(frozen||!tempoCurved));
+    freeze.setTooltip(tr(tempoCurved&&!frozen?"Freeze is not available while Master Tempo automation is active.":"Render the hosted instrument and inserts; unfreeze resumes the retained plugins"));
+    eqEnabled.setToggleState(t.eq.enabled,juce::dontSendNotification);for(int i=0;i<4;++i)eqKnobs[(size_t)i].setValue(i==0?t.eq.highPass:i==1?t.eq.low:i==2?t.eq.mid:t.eq.high,juce::dontSendNotification);
     const bool busy=owner.loadingPlugin>0;deleteTrack.setEnabled(!busy);const bool hasPlugin=owner.audio.plugin(ti)!=nullptr;
     mute.setToggleState(t.mute,juce::dontSendNotification);solo.setToggleState(t.solo,juce::dontSendNotification);
     lockTrack.setToggleState(t.locked,juce::dontSendNotification);lockClip.setToggleState(hasClip&&t.clips[(size_t)clipIndex].locked,juce::dontSendNotification);lockClip.setEnabled(hasClip);
@@ -341,7 +344,8 @@ juce::Rectangle<int> MixerStrip::badgeBounds(bool forPan)const{
     const int bottom=gain.getBottom()+badgeRoom,volume=height(false);return forPan?juce::Rectangle<int>(gain.getX()-6,bottom-volume-(volume?2:0)-height(true),gain.getWidth()+4,height(true)):juce::Rectangle<int>(gain.getX()-6,bottom-volume,gain.getWidth()+4,volume);}
 void MixerStrip::paintOverChildren(juce::Graphics& g){for(const bool forPan:{false,true}){const auto text=badgeText(forPan);const auto area=badgeBounds(forPan);if(text.isEmpty()||area.isEmpty())continue;
     if(!badgesBelow){g.setColour(Daw::accent);g.fillEllipse(area.toFloat().reduced(1.5f));continue;}
-    g.setColour(Daw::accent.withAlpha(.16f));g.fillRoundedRectangle(area.toFloat(),3.f);g.setColour(Daw::accent.withAlpha(.7f));g.drawRoundedRectangle(area.toFloat().reduced(.5f),3.f,1.f);g.setColour(Daw::accent);   // outlined, not filled: orange stays the colour of the selectiong.setFont(Daw::font(9.5f,true));
+    g.setColour(Daw::accent.withAlpha(.16f));g.fillRoundedRectangle(area.toFloat(),3.f);g.setColour(Daw::accent.withAlpha(.7f));g.drawRoundedRectangle(area.toFloat().reduced(.5f),3.f,1.f);g.setColour(Daw::accent);   // outlined, not filled: orange stays the colour of the selection
+    g.setFont(Daw::font(9.5f,true));
     auto lines=juce::StringArray::fromLines(text);auto box=area.reduced(2,0);const int line=box.getHeight()/lines.size();for(const auto& l:lines)g.drawFittedText(l,box.removeFromTop(line),juce::Justification::centred,1,.6f);}}
 void MixerStrip::mouseDown(const juce::MouseEvent& e){for(const bool forPan:{false,true})if(track>=0&&badgeText(forPan).isNotEmpty()&&badgeBounds(forPan).contains(e.getPosition())){owner.selectAutomation(track,-2,forPan?ArrangementView::lanePan:ArrangementView::laneVolume,{},{});return;}if(meterBounds().expanded(2).contains(e.getPosition())){holds={0.f,0.f};holdTicks={0,0};peak=0;if(track<0)owner.audio.clearClipping();repaint(meterBounds());}
     if(track>=0){owner.select(track,owner.selectedSection);if(e.mods.isPopupMenu())owner.showTrackMenu(track);}}

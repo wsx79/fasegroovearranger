@@ -423,8 +423,10 @@ bool Project::trimClipStart(int track,int index,double start){
         const double delta=start-from;c.audioOffset=std::max(0.,c.audioOffset+delta*secondsPerBeat);c.audioDuration=(end-start)*secondsPerBeat;c.position=start;c.span=end-start;
         c.loopLength=c.loopPhase=0;c.loopSource.clear();if(c.notes.empty())c.notes.push_back({0,c.span,t.sampleRoot,127,0});c.notes.resize(1);c.notes[0].start=0;c.notes[0].length=c.span;normalise();return true;}
     const double delta=start-from;if(std::abs(delta)<1e-9)return true;const double newLength=end-start;
-    if(c.loopLength>0){c.loopPhase=std::fmod(std::fmod(c.loopPhase+delta,c.loopLength)+c.loopLength,c.loopLength);if(!rebuildClipLoop(c,newLength))return false;}
-    else{std::vector<Note> kept;for(auto n:c.notes){n.start-=delta;const double noteEnd=n.start+n.length;if(noteEnd<=1./960.)continue;if(n.start<0){n.length=noteEnd;n.start=0;}if(n.start>=newLength)continue;n.length=std::min(n.length,newLength-n.start);kept.push_back(n);}c.notes=std::move(kept);}
+    std::vector<Note> expectedLoop;
+    const bool pureLoop=c.loopLength>0&&repeatLoop(c.loopSource,c.loopLength,length,expectedLoop,c.loopPhase)&&expectedLoop==c.notes;
+    if(pureLoop){c.loopPhase=std::fmod(std::fmod(c.loopPhase+delta,c.loopLength)+c.loopLength,c.loopLength);if(!rebuildClipLoop(c,newLength))return false;}
+    else{c.loopLength=c.loopPhase=0;c.loopSource.clear();std::vector<Note> kept;for(auto n:c.notes){n.start-=delta;const double noteEnd=n.start+n.length;if(noteEnd<=1./960.)continue;if(n.start<0){n.length=noteEnd;n.start=0;}if(n.start>=newLength)continue;n.length=std::min(n.length,newLength-n.start);kept.push_back(n);}c.notes=std::move(kept);}
     c.position=start;c.span=newLength;normalise();return true;
 }
 bool Project::resizeClipLoop(int track,int section,double beats){
@@ -2648,11 +2650,16 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
 }
 void applyInstrumentChange(Project& p,int track,bool harmony) {
     p.normalise();
-    if(track<0||track>=(int)p.tracks.size()||!hasGenerator(p.tracks[(size_t)track]))return;
-    if(p.tracks[(size_t)track].vocalChops){generate(p,Scope::track,track,0,0);return;}
+    if(!harmony){
+        if(track<0||track>=(int)p.tracks.size()||!hasGenerator(p.tracks[(size_t)track]))return;
+        if(p.tracks[(size_t)track].locked||p.tracks[(size_t)track].clips.empty())return;
+        generate(p,Scope::track,track,0,0);
+        return;
+    }
     for(int ti=0;ti<(int)p.tracks.size();++ti){
-        if(ti!=track&&!(harmony&&(isHarmonicTrack(ti)||p.tracks[(size_t)ti].vocalChops)))continue;
-        if(p.tracks[(size_t)ti].locked||p.tracks[(size_t)ti].clips.empty())continue;
+        const auto& t=p.tracks[(size_t)ti];
+        if(!(ti==track&&hasGenerator(t))&&!(isHarmonicTrack(ti)||t.vocalChops||t.part>0))continue;
+        if(t.locked||t.clips.empty())continue;
         generate(p,Scope::track,ti,0,0);
     }
 }
@@ -2900,7 +2907,7 @@ std::vector<TimedEvent> events(const Project& p,int onlyTrack) {
                 if(n.start>=end||n.start+n.length<=from)continue;
                 TimedEvent on{begin+std::max(from,n.start),(int)ti,n.pitch,n.velocity,n.lane};
                 const auto& clip=t.clips[si];if(clip.audioOffset>=0){const double secondsPerBeat=clip.audioDuration/std::max(1e-9,end);on.audioOffset=clip.audioOffset+std::max(from,n.start)*secondsPerBeat;on.audioBeats=std::min(end,n.start+n.length)-std::max(from,n.start);on.audioDuration=on.audioBeats*secondsPerBeat;}
-                on.reverse=n.reverse;if(n.reverse&&on.audioOffset<0){on.audioOffset=0;on.audioDuration=n.length*60./p.settings.bpm;on.audioBeats=n.length;}on.fadeIn=t.clips[si].clipFadeIn;on.fadeOut=t.clips[si].clipFadeOut;out.push_back(on);
+                on.reverse=n.reverse;if(n.reverse&&on.audioOffset<0){on.audioOffset=0;const double noteBeats=std::min(end,n.start+n.length)-std::max(from,n.start);on.audioDuration=std::max(1e-4,p.secondsAt(on.beat+noteBeats)-p.secondsAt(on.beat));on.audioBeats=noteBeats;}on.fadeIn=t.clips[si].clipFadeIn;on.fadeOut=t.clips[si].clipFadeOut;out.push_back(on);
                 out.push_back({begin+std::min(end,n.start+n.length),(int)ti,n.pitch,0,n.lane});
             }
         }

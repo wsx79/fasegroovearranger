@@ -83,14 +83,14 @@ inline void drawKnob(juce::Graphics& g,juce::Rectangle<float> bounds,float norm,
     const auto c=bounds.getCentre();const float outer=size*.5f;
     constexpr float start=juce::MathConstants<float>::pi*1.25f,end=juce::MathConstants<float>::pi*2.75f;
     const float angle=start+std::clamp(norm,0.f,1.f)*(end-start),from=bipolar?(start+end)*.5f:start;
-    const float alpha=enabled?1.f:.35f,arcW=outer>30.f?2.5f:2.f,arcR=outer-arcW*.5f-.5f,body=arcR-arcW-3.5f;
+    const float alpha=enabled?1.f:.35f,arcW=outer>30.f?2.5f:2.f,arcR=outer-arcW*.5f-.5f,capR=arcR-arcW-3.5f;
     juce::Path track;track.addCentredArc(c.x,c.y,arcR,arcR,0,start,end,true);
     g.setColour(juce::Colour(0xff2a2d33).withMultipliedAlpha(alpha));g.strokePath(track,juce::PathStrokeType(arcW,juce::PathStrokeType::curved,juce::PathStrokeType::rounded));
     if(std::abs(angle-from)>.01f){juce::Path v;v.addCentredArc(c.x,c.y,arcR,arcR,0,std::min(from,angle),std::max(from,angle),true);
         g.setColour(ink.withMultipliedAlpha(alpha));g.strokePath(v,juce::PathStrokeType(arcW,juce::PathStrokeType::curved,juce::PathStrokeType::rounded));}
     // 3D cap, as the hardware keys: soft drop shadow, a bevelled skirt lit from above and a
     // slightly concave face (darker at the top), with a small specular highlight.
-    const auto cap=juce::Rectangle<float>(body*2,body*2).withCentre(c);
+    const auto cap=juce::Rectangle<float>(capR*2,capR*2).withCentre(c);
     g.setColour(juce::Colours::black.withAlpha(.22f*alpha));g.fillEllipse(cap.expanded(1.f).translated(0,2.5f));
     g.setColour(juce::Colours::black.withAlpha(.45f*alpha));g.fillEllipse(cap.translated(0,1.5f));
     g.setGradientFill(juce::ColourGradient(juce::Colour(active?0xff40454e:0xff3a3e46).withMultipliedAlpha(alpha),c.x,cap.getY(),juce::Colour(0xff1d1f24).withMultipliedAlpha(alpha),c.x,cap.getBottom(),false));g.fillEllipse(cap);

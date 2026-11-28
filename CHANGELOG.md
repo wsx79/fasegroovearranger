@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## 0.60.2
+
+- Mix Assistant & project saving: added `Sub bass` tracks receive bass-appropriate 25 Hz high-pass filtering, dry sends, bass compression and Group A kick-sidechain routing (instead of generic 90 Hz cuts and reverb/delay sends), with dedicated profiles for `Counter melody` and `Vocal chops`; bypassed Master EQ bands are now preserved on project save (`masterEqBypassed`).
+- Harmony, MIDI editor & tools: global harmony edits update all unlocked harmonic, `Vocal chops`, `Sub bass` and `Counter melody` tracks even when a manual MIDI or audio track is selected; Guitar lane drawing in the Piano Roll and Electronic harmonic trimming follow `harmonyOrigin`; `CIRCLE OF FIFTHS`, `VARIANTS`, `A/B` and `MIDI LEARN` honour independent Section Harmony, and `DEVELOP` clears stale loop sources on the target clip.
+- AI Composer, Studio & UI: `NEW SONG` resets `tempoAutomation`, `SECTION EDIT` passes the section's resolved harmony, and `Sub bass` / `Counter melody` / `Vocal chops` receive dedicated roles, ranges and monophonic cleanup; left-edge clip trimming preserves manual Piano Roll edits on looped clips; reversed MIDI notes follow the tempo curve; `Sub bass` and `Counter melody` expose their pump, sidechain, density, chorus and regenerate controls in the Instrument Panel; mixer `AUTO`/`TRIM` badges restore their `9.5 pt` bold font, and `FREEZE` disables with an explanatory tooltip while Master Tempo is active.
+
 ## 0.60.1
 
 - Master tempo: points move, resize and delete with sections; target duration and the timeline target marker measure through the tempo curve; VST3 plugins receive continuous playhead seconds/samples; track freeze is blocked (and unfrozen) while a tempo curve is active; the lane header displays BPM instead of percentages, random lane automation stays disabled on Tempo, and the LCD lights `TEMPO` when the lane is active.
