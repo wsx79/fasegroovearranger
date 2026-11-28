@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## 0.60.1
+
+- Master tempo: points move, resize and delete with sections; target duration and the timeline target marker measure through the tempo curve; VST3 plugins receive continuous playhead seconds/samples; track freeze is blocked (and unfrozen) while a tempo curve is active; the lane header displays BPM instead of percentages, random lane automation stays disabled on Tempo, and the LCD lights `TEMPO` when the lane is active.
+- Harmony and bass: half-bar (`chordSteps == 8`) build-up progressions fill the full section instead of collapsing to zero chords; clicking half-bar or offset section chords on the ruler opens the exact chord slot and the active chord pill updates on playback crossings; bass approach notes stay at or above `E1` without jumping up an octave; added Vocal Chops tracks follow key, scale and chord changes; `fitToVocal` and audio-reference chord detection weight the diatonic 7th when chord extensions are enabled.
+- Arrangement & UI: `SUB BASS` and `COUNTER MELODY` are available in the track context menu; `SWING` shows an accent indicator when a groove template is active; `vocalToMidi` normalises note velocity by per-note mean RMS against the vocal peak; section energy and regenerate commands record a single Undo step, Undo RAM accounting covers expression and automation lanes, and duplicate regeneration passes in vocal/audio arrangement are removed.
+
 ## 0.60.0
 
 - The target duration works out the tempo from the sections it really resized (a section a free clip holds keeps its length).

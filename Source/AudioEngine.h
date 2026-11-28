@@ -367,7 +367,7 @@ private:
     std::atomic<int> spectrumTrack{-1};
     void captureSpectrum(int track,const juce::AudioBuffer<float>& block,int count,bool processed);
     void clearMeters(){for(auto& track:activeKeyMasks)for(auto& word:track)word.store(0,std::memory_order_relaxed);masterMeter=0;for(auto& meter:meters)meter=0;for(auto& side:masterSides)side=0;for(auto& pair:sideMeters)for(auto& side:pair)side=0;}
-    std::atomic<double> currentBeat{0},tempo{122};
+    std::atomic<double> currentBeat{0},currentSeconds{0},tempo{122};
     std::atomic<int> clipPlaybackTrack{-1};
     std::atomic<bool> clipPlaybackLoop{true};
     std::vector<TimedEvent> selectedNoteEvents;
@@ -396,7 +396,7 @@ private:
     std::array<std::array<DirtyPluginState,maxTrackEffects+1>,engineTrackCount> pluginStateDirty;
     std::uint64_t pluginStateGeneration=1,pluginStateCaptured=0;
     const VolumeAutomation* masterAutomation=nullptr; // inside the adopted MixState
-    bool laneTempo=false;
+    std::atomic<bool> laneTempo{false};
     std::uint64_t latencySignature=0;   // audio thread: the chain and latencies the delay compensation was last computed for   // the master tempo lane set `tempo` in the last block (audio thread)
     std::vector<float> masterGains=std::vector<float>((size_t)Instrument::maxDelay,1.f); // allocated once
     int blockSize=512;

@@ -546,7 +546,9 @@ void MainComponent::stopPlaybackAndRecording(){audio.stop();if(studioWindow&&(au
 static std::size_t projectBytes(const Project& p){
     std::size_t bytes=sizeof(Project);auto text=[&](const std::string& s){bytes+=s.capacity();};
     for(const auto& t:p.tracks){bytes+=sizeof(Track);text(t.instrumentState);for(const auto& fx:t.effects){bytes+=sizeof(fx);text(fx.state);}
-        for(const auto& c:t.clips)bytes+=sizeof(Clip)+(c.notes.capacity()+c.loopSource.capacity())*sizeof(Note);bytes+=t.volume.points.capacity()*sizeof(t.volume.points[0])*2;}
+        for(const auto& c:t.clips){bytes+=sizeof(Clip)+(c.notes.capacity()+c.loopSource.capacity())*sizeof(Note);for(const auto& ex:c.expression)bytes+=ex.points.capacity()*sizeof(VolumePoint);}
+        bytes+=(t.volume.points.capacity()+t.panAutomation.points.capacity())*sizeof(VolumePoint);for(const auto& l:t.parameters){bytes+=sizeof(l);text(l.name);text(l.parameterId);bytes+=l.curve.points.capacity()*sizeof(VolumePoint);}}
+    bytes+=(p.masterAutomation.points.capacity()+p.tempoAutomation.points.capacity())*sizeof(VolumePoint);
     for(const auto& fx:p.masterEffects.effects)text(fx.state);for(const auto& r:p.returnEffects)for(const auto& fx:r.effects)text(fx.state);
     return bytes;
 }
@@ -570,7 +572,7 @@ void MainComponent::mixChanged(){dirty=true;audio.updateMix(project);refreshKick
 // Only the window header (display legends, page title) and the status bar (project name and
 // length) are painted by the window itself.
 void MainComponent::repaintHeader(){repaint(0,0,getWidth(),toolbarBottom()+1);repaint(0,getHeight()-statusHeight,getWidth(),statusHeight);}
-void MainComponent::changed(bool schedule,int onlyTrack){audio.invalidateFrozenTempo(project.settings.bpm);audio.previewKey=project.settings.key;project.normalise();
+void MainComponent::changed(bool schedule,int onlyTrack){if(project.tempoAutomation.active()){for(int i=0;i<maxTracks;++i)if(audio.trackFrozen(i))audio.unfreezeTrack(i);}else audio.invalidateFrozenTempo(project.settings.bpm);audio.previewKey=project.settings.key;project.normalise();
     songLengthCache=-1;chordNameCacheReady=false;dirty=true;audio.setLoop(project.loop,project.loopStart,project.loopEnd);if(schedule)audio.publish(project,true,onlyTrack);else{audio.updateMix(project);refreshKickLock();}refreshControls();arrangement.repaint();piano.repaint();repaintHeader();}
 // Derived data asked for by paint() and the 20 Hz timer: recomputed only when the
 // harmony settings (chord names) or the form (length) change.
@@ -733,7 +735,6 @@ void MainComponent::arrangeFromVocal(){
     const auto all=analyseSelectedVocal();if(all.key<0)return;
     checkpoint();const int sections=fitToVocal(project,all);
     applyInstrumentChange(project,0,true);
-    for(int ti:{0,2,3,leadTrack})if(ti<(int)project.tracks.size()&&!project.tracks[(size_t)ti].locked)generate(project,Scope::track,ti,selectedSection);
     changed();
     message(tr("Arranged from the vocal")+": "+keyNames[all.key]+(all.scale==2?"m":"")+" · "+juce::String((int)all.notes.size())+" "+tr("notes")+" · "+juce::String(sections)+" "+tr("sections"));
 }
@@ -742,9 +743,9 @@ void MainComponent::vocalToMidi(){
     const auto all=analyseSelectedVocal();if(all.key<0||all.notes.empty())return;
     checkpoint();const int ti=project.addMidiTrack();if(ti<0){message(tr("The track limit has been reached."),true);return;}
     auto& t=project.tracks[(size_t)ti];t.name=project.tracks[(size_t)selectedTrack].name+" melody";
-    double first=1e18,last=0;for(const auto& n:all.notes){first=std::min(first,n.beat);last=std::max(last,n.beat+n.length);}
+    double first=1e18,last=0,peakRms=1e-9;for(const auto& n:all.notes){first=std::min(first,n.beat);last=std::max(last,n.beat+n.length);peakRms=std::max(peakRms,n.weight/std::max(1e-4,n.length));}
     const double from=std::floor(first/4)*4;auto& c=t.clips.front();c.position=from;c.span=std::max(4.,std::ceil((last-from)/4)*4);c.notes.clear();
-    for(const auto& n:all.notes)c.notes.push_back({n.beat-from,std::max(.0625,n.length),n.pitch,(int)std::clamp(std::lround(70+50*std::min(1.,n.weight/std::max(1e-9,all.notes.front().weight))),40L,120L),0});
+    for(const auto& n:all.notes){const double rms=n.weight/std::max(1e-4,n.length);c.notes.push_back({n.beat-from,std::max(.0625,n.length),n.pitch,(int)std::clamp(std::lround(64+56*std::min(1.,rms/peakRms)),40L,120L),0});}
     project.normalise();changed();
     message(tr("Melody to MIDI")+": "+juce::String((int)all.notes.size())+" "+tr("notes")+" · "+utf(t.name));
 }
@@ -759,7 +760,6 @@ void MainComponent::grooveFromAudio(){
 void MainComponent::chordsFromAudio(){
     const auto a=analyseSelectedAudio();if(a.key<0){message(tr("No harmony found on the selected track."),true);return;}
     checkpoint();const int sections=audioref::fitChords(project,a);applyInstrumentChange(project,0,true);
-    for(int ti:{0,2,3,leadTrack})if(ti<(int)project.tracks.size()&&!project.tracks[(size_t)ti].locked)generate(project,Scope::track,ti,selectedSection);
     changed();message(tr("Chords from the audio")+": "+keyNames[a.key]+(a.scale==2?"m":"")+" · "+juce::String(sections)+" "+tr("sections"));
 }
 // SONG FORM FROM REFERENCE: the reference's key and its form (8-bar blocks by energy); the song is generated on it.
@@ -820,7 +820,9 @@ void MainComponent::paint(juce::Graphics& g){
     for(int x:lcdDividers){g.setColour(juce::Colours::white.withAlpha(.07f));g.drawVerticalLine(x,(float)lcdArea.getY()+7,(float)lcdArea.getBottom()-7);}
     const int legendY=lcdArea.getBottom()-15;
     Daw::drawCaps(g,positionLegend,{positionLabel.getX(),legendY,positionLabel.getWidth(),12});
-    Daw::drawCaps(g,tr("TEMPO"),{tempoSlider.getX(),legendY,tempoSlider.getWidth(),12});
+    const bool tempoAuto=project.tempoAutomation.active();
+    Daw::drawCaps(g,tr("TEMPO"),{tempoSlider.getX(),legendY,tempoSlider.getWidth(),12},tempoAuto?Daw::automation:Daw::textFaint);if(tempoAuto){g.setColour(Daw::automation);g.fillEllipse((float)tempoSlider.getX()+4.f,(float)legendY+3.5f,4.5f,4.5f);}
+    if(page==Page::arrangement&&project.settings.grooveEnabled&&swingSlider.isVisible()){g.setColour(Daw::accent);g.fillEllipse((float)swingSlider.getRight()-8.f,(float)swingSlider.getY()+8.f,4.5f,4.5f);}
     g.setColour(Daw::textFaint);g.setFont(Daw::font(Daw::body,true));g.drawText("4/4",juce::Rectangle<int>(lcdDividers.size()>1?lcdDividers[1]:0,lcdArea.getY()+4,lcdDividers.size()>2?lcdDividers[2]-lcdDividers[1]:0,16),juce::Justification::centred);
     if(lcdDividers.size()>2){const int cpuPct=juce::roundToInt(audio.cpuLoad());Daw::drawCaps(g,"CPU "+juce::String(cpuPct)+"%",{lcdDividers[1],legendY,lcdDividers[2]-lcdDividers[1],12},cpuPct>75?Daw::meterHigh:cpuPct>50?Daw::meterMid:Daw::textFaint);}
     const bool secHarm=juce::isPositiveAndBelow(selectedSection,(int)project.sections.size())&&project.sections[(size_t)selectedSection].harmony.enabled;
@@ -1038,8 +1040,8 @@ void MainComponent::timerCallback(){
     if(moving){
         // Playing hands-off, only the playhead strip and the track headers (meters) move.
         const int playX=headerWidth+(int)(beat/4*arrangement.pixelsPerBar);
-        if(audio.isPlaying()&&!mouseDown&&page==Page::arrangement){const auto v=arrangementPort.getViewArea();arrangement.repaint(v.getX(),v.getY()+rulerHeight,headerWidth,v.getHeight()-rulerHeight);for(int x:{lastPlayX,playX})if(x>=0)arrangement.repaint(x-7,v.getY(),16,v.getHeight());}
-        else arrangement.repaint();
+        if(audio.isPlaying()&&!mouseDown&&page==Page::arrangement){const auto v=arrangementPort.getViewArea();arrangement.repaint(v.getX(),v.getY()+rulerHeight,headerWidth,v.getHeight()-rulerHeight);for(int x:{lastPlayX,playX})if(x>=0)arrangement.repaint(x-7,v.getY(),16,v.getHeight());double cs=0,ce=0;std::string cn;chordCell(project,beat,cs,ce,cn);if(ce!=lastChordEnd){lastChordEnd=ce;arrangement.repaint(v.getX()+headerWidth,v.getY()+33,v.getWidth()-headerWidth,14);}}
+        else{lastChordEnd=-1;arrangement.repaint();}
         lastPlayX=playX;
         if(page==Page::editor)piano.repaint();}
     if(moving||ticks%5==0)repaint(lcdArea);

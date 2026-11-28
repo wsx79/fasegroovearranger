@@ -55,7 +55,7 @@ inline int fitChords(Project& p,const AudioReference& a){
             for(int i=0;i<12;++i)slots[(size_t)(b%count)][(size_t)i]+=a.bars[(size_t)bar].chroma[(size_t)i]/sum;}
         if(heard<2)continue;auto& h=p.sections[(size_t)si].harmony;const auto before=activeHarmony(p,si);
         h.enabled=true;h.automatic=false;h.key=a.key;h.scale=a.scale;h.chordCount=count;h.chordSteps=16;h.freeChords.fill(-1);h.manualChords.fill(false);
-        h.degrees=vocal::chooseDegrees(slots,a.key,a.scale,before.degrees);++changed;}
+        h.degrees=vocal::chooseDegrees(slots,a.key,a.scale,before.degrees,p.settings.extension>=1);++changed;}
     return changed;
 }
 // GROOVE FROM AUDIO: the mean offset (in 16ths) and level of the attacks near each 16th of the bar.

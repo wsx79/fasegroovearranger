@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## 0.60.1
+
+- Tempo master: i punti si spostano, si ridimensionano e si eliminano insieme alle sezioni; la durata obiettivo e il marcatore sulla timeline misurano lungo la curva del tempo; i plugin VST3 ricevono secondi e campioni continui dal playhead; il congelamento traccia è disabilitato (e scongelato automaticamente) finché la curva tempo è attiva; l'intestazione della corsia mostra i BPM invece delle percentuali, l'automazione casuale resta disabilitata sul Tempo e il display LCD illumina `TEMPO` quando la corsia è attiva.
+- Armonia e basso: nei build-up con accordi a mezza battuta (`chordSteps == 8`) la progressione copre l'intera sezione invece di azzerarsi; il clic sulle pillole accordo nel righello apre lo slot esatto anche a mezza battuta o con inizio sezione spostato e la pillola attiva si aggiorna ai cambi accordo in riproduzione; le note di approccio del basso restano da `E1` in su senza saltare d'ottava; le tracce Vocal Chops aggiunte seguono cambi di tonalità, scala e accordi; `fitToVocal` e il rilevamento accordi da riferimento audio pesano anche la 7ª diatonica quando le estensioni sono attive.
+- Arrangiamento e interfaccia: `SUB BASS` e `COUNTER MELODY` sono disponibili anche nel menu contestuale della traccia; `SWING` mostra un indicatore quando è attivo un groove template; `vocalToMidi` normalizza la velocity sull'RMS medio di ogni nota rispetto al picco vocale; energia di sezione e rigenerazione registrano un solo passo di Annulla, il calcolo RAM dell'Undo include espressioni e corsie di automazione, ed è stata rimossa la doppia rigenerazione nell'arrangiamento da voce/audio.
+
 ## 0.60.0
 
 - La durata obiettivo calcola il tempo dalle sezioni davvero ridimensionate (una sezione trattenuta da una clip libera tiene la sua lunghezza).

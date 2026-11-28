@@ -56,6 +56,13 @@ void restoreHostedState(juce::AudioPluginInstance& plugin,const std::string& sav
         if(parameter&&parameter->isAutomatable()){const float restored=(float)std::clamp((double)value,0.,1.);if(std::abs(parameter->getValue()-restored)>1.e-6f)parameter->setValueNotifyingHost(restored);}}
 }
 const std::vector<TimedEvent> noEvents;
+double mapBeatSeconds(const MixState* m,double beat,double fallbackBpm){
+    if(!m||!m->tempoAutomation.active())return std::max(0.,beat)*60./std::max(30.,m?m->tempo:fallbackBpm);
+    const double end=std::max(0.,beat);auto inv=[&](double b){return 60./bpmFromAutomation(m->tempoAutomation.valueAt(b));};
+    auto simpson=[&](double a,double z){if(z<=a)return 0.;constexpr int n=16;const double h=(z-a)/n;double sum=inv(a)+inv(z);for(int i=1;i<n;++i)sum+=inv(a+i*h)*(i%2?4:2);return sum*h/3;};
+    double seconds=0,from=0;for(const auto& point:m->tempoAutomation.points){if(point.beat<=from)continue;if(point.beat>=end)break;seconds+=simpson(from,point.beat);from=point.beat;}
+    return seconds+simpson(from,end);
+}
 bool voicesActive(juce::Synthesiser& synth){for(int i=0;i<synth.getNumVoices();++i)if(synth.getVoice(i)->isVoiceActive())return true;return false;}
 void mixTargets(Instrument& i,double,bool snap){
     const float left=(float)(i.gain*std::min(1.,1.-i.pan)),right=(float)(i.gain*std::min(1.,1.+i.pan));
@@ -221,7 +228,7 @@ void AudioEngine::adoptState(){for(auto& cache:frozenAudio)cache.adopt();
 }
 void AudioEngine::play(bool enabled){if(exporting)return;const EngineControlLock lock(*this);
     if(selectedNoteTrack>=0){auto& instrument=*instruments[(size_t)selectedNoteTrack];instrument.schedule=schedules.current?&schedules.current->schedules[(size_t)selectedNoteTrack]:nullptr;selectedNoteTrack=-1;}
-    clipPlaybackTrack=-1;stopSampleAudition();if(enabled&&currentBeat.load()>=length.load()){currentBeat=looping.load()?loopFrom.load():0;loopBypassed=false;}if(enabled!=playing.load())hardReset=true;playing=enabled;if(!enabled)clearMeters();needsReset=true;needsChase=enabled;publishTransport();}
+    clipPlaybackTrack=-1;stopSampleAudition();if(enabled&&currentBeat.load()>=length.load()){currentBeat=looping.load()?loopFrom.load():0;currentSeconds=mapBeatSeconds(mixes.current,currentBeat.load(),tempo.load());loopBypassed=false;}if(enabled!=playing.load())hardReset=true;playing=enabled;if(!enabled)clearMeters();needsReset=true;needsChase=enabled;publishTransport();}
 void AudioEngine::playClip(int track,double from,double to){
     if(exporting||capture.active||recordingAudio||track<0||track>=engineTrackCount||!std::isfinite(from)||!std::isfinite(to))return;
     const EngineControlLock lock(*this);from=std::clamp(from,0.,length.load());to=std::clamp(to,from,length.load());if(to-from<1./960.)return;
@@ -241,9 +248,9 @@ void AudioEngine::playSelectedNotes(int track,const std::vector<Note>& notes,dou
 }
 void AudioEngine::stop(){play(false);seek(0);capture.inputOverflow=false;}
 // An explicit seek beyond the loop must remain audible there until the song ends.
-void AudioEngine::seek(double beat){if(exporting)return;currentBeat=std::clamp(beat,0.0,length.load());loopBypassed=currentBeat.load()>=loopTo.load();publishTransport();needsReset=true;needsChase=playing.load();}
+void AudioEngine::seek(double beat){if(exporting)return;currentBeat=std::clamp(beat,0.0,length.load());currentSeconds=mapBeatSeconds(mixes.current,currentBeat.load(),tempo.load());loopBypassed=currentBeat.load()>=loopTo.load();publishTransport();needsReset=true;needsChase=playing.load();}
 void AudioEngine::setLoop(bool enabled,double from,double to){if(clipPlaybackTrack.load()>=0&&selectedNoteTrack>=0){clipPlaybackLoop=enabled;publishTransport();}const auto revision=positionRevision.load();if(!(revision&1)&&positionLoopSetting.load()==enabled&&positionLoopFrom.load()==from&&positionLoopTo.load()==to&&revision==positionRevision.load())return;looping=enabled;loopFrom=std::clamp(from,0.0,length.load());loopTo=std::clamp(to,loopFrom.load(),length.load());loopBypassed=currentBeat.load()>=loopTo.load();publishTransport();}
-void AudioEngine::resetAt(double beat){if(beat<=0&&hardReset)loudness.reset();
+void AudioEngine::resetAt(double beat){currentSeconds=mapBeatSeconds(mixes.current,beat,tempo.load());if(beat<=0&&hardReset)loudness.reset();
     // Stopped or starting: a full reset (silent anyway). Playing (loop wrap, seek): release the
     // sounding notes with their natural release and keep effect tails, so the jump is click-free.
     const bool hard=!playing||hardReset;if(hard){busGraph.reset();liveTail=0;if(!capture.active){for(auto& keys:liveHeld)keys.fill(0);for(auto& pedal:livePedal)pedal.fill(false);}}
@@ -594,7 +601,7 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* input,int
         if(lane){tempo=bpmFromAutomation(mixes.current->tempoAutomation.valueAt(beat));laneTempo=true;}else if(laneTempo){if(mixes.current)tempo=mixes.current->tempo;laneTempo=false;}
         const int remain=(int)std::clamp(std::ceil((boundary-beat)*sampleRate*60./tempo.load()),1.,(double)std::max(1,blockSize));int n=std::min({count-done,blockSize,remain,lane?256:blockSize});
         float* pointers[2]{};int used=std::min(2,channels);for(int ch=0;ch<used;++ch)pointers[ch]=output[ch]?output[ch]+done:nullptr;
-        if(capture.active&&chaseRecord)chaseLiveRecord(beat);inputSegmentOffset=done;processLive(n,beat,capture.active.load());render(pointers,used,n,beat,soloClip);if(capture.active)capture.elapsed=capture.elapsed.load()+n*tempo.load()/(sampleRate*60);click(pointers,used,n,beat);currentBeat=beat+n*tempo.load()/(sampleRate*60.);done+=n;
+        if(capture.active&&chaseRecord)chaseLiveRecord(beat);inputSegmentOffset=done;processLive(n,beat,capture.active.load());render(pointers,used,n,beat,soloClip);if(capture.active)capture.elapsed=capture.elapsed.load()+n*tempo.load()/(sampleRate*60);click(pointers,used,n,beat);currentBeat=beat+n*tempo.load()/(sampleRate*60.);currentSeconds=currentSeconds.load()+n/sampleRate;done+=n;
     }
     // Finalization also covers stopped preview, audition and all early returns.
 }
@@ -607,7 +614,8 @@ juce::Optional<juce::AudioPlayHead::PositionInfo> AudioEngine::getPosition() con
     PositionInfo p;const double beat=currentBeat.load()+pluginBeatOffset.load(),bpm=tempo.load();double rate=44100,from=0,to=0;bool loop=false;
     for(int attempt=0;attempt<3;++attempt){const auto before=positionRevision.load();if(before&1)continue;rate=positionRate.load();from=positionLoopFrom.load();to=positionLoopTo.load();loop=positionLooping.load();if(before==positionRevision.load())break;}
     const int numerator=timeNumerator.load(),denominator=timeDenominator.load();const double bar=numerator*4./denominator;
-    p.setBpm(bpm);p.setPpqPosition(beat);p.setTimeInSeconds(beat*60./bpm);p.setTimeInSamples((juce::int64)std::llround(beat*60./bpm*rate));
+    const double secs=laneTempo.load(std::memory_order_relaxed)?currentSeconds.load(std::memory_order_relaxed)+pluginBeatOffset.load()*60./bpm:beat*60./bpm;
+    p.setBpm(bpm);p.setPpqPosition(beat);p.setTimeInSeconds(secs);p.setTimeInSamples((juce::int64)std::llround(secs*rate));
     p.setIsPlaying(playing.load()||exporting.load());p.setTimeSignature(juce::AudioPlayHead::TimeSignature{numerator,denominator});
     p.setPpqPositionOfLastBarStart(std::floor(beat/bar)*bar);p.setBarCount((juce::int64)std::floor(beat/bar));
     p.setIsLooping(loop&&!exporting.load());if(loop)p.setLoopPoints(juce::AudioPlayHead::LoopPoints{from,to});
@@ -952,7 +960,7 @@ juce::Result AudioEngine::renderExport(const Project& source,const juce::File& f
     const bool tempoLane=p.tempoAutomation.active();double exportBeat=0;struct TempoRestore{std::atomic<double>& t;double v;~TempoRestore(){t=v;}} tempoRestore{tempo,p.settings.bpm};   // with the MASTER TEMPO lane the position advances at each block's tempo
     for(juce::int64 at=0;at<renderTotal;){if(cancelled())return juce::Result::fail("Export cancelled.");int n=(int)std::min<juce::int64>(tempoLane?std::min(blockSize,256):blockSize,renderTotal-at);buffer.clear();
         const int skip=(int)std::clamp<juce::int64>(compensation-at,0,n);
-        {const EngineControlLock lock(*this);if(tempoLane){tempo=p.bpmAt(exportBeat);currentBeat=exportBeat;exportBeat+=n*tempo.load()/(sampleRate*60.);}else currentBeat=at*p.settings.bpm/(sampleRate*60.);render(buffer.getArrayOfWritePointers(),2,n,currentBeat,onlyTrack,true,analysis);}
+        {const EngineControlLock lock(*this);laneTempo=tempoLane;if(tempoLane){tempo=p.bpmAt(exportBeat);currentBeat=exportBeat;currentSeconds=(double)at/sampleRate;exportBeat+=n*tempo.load()/(sampleRate*60.);}else{currentBeat=at*p.settings.bpm/(sampleRate*60.);currentSeconds=(double)at/sampleRate;}render(buffer.getArrayOfWritePointers(),2,n,currentBeat,onlyTrack,true,analysis);}
         if(!modern&&options.loudnessGuard)guardLimiter.process(buffer,n);
         for(int ch=0;ch<2;++ch)for(int sample=0;sample<n;++sample){
             const float value=buffer.getSample(ch,sample);

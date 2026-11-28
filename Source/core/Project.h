@@ -203,6 +203,7 @@ struct Project {
     VolumeAutomation tempoAutomation;
     double bpmAt(double beat) const;        // the tempo at a song position
     double secondsAt(double beat) const;    // song time of a position, through the tempo lane
+    double beatAtSeconds(double seconds) const;
     // Every automation envelope with its value ceiling (for edits that move or cut time).
     std::vector<std::pair<VolumeAutomation*, double>> envelopes();
     bool loop = false;
@@ -263,8 +264,8 @@ struct Project {
     void dropUnusedAudioTakeSections();   // trailing empty "Audio take" sections (called by normalise)
     bool resizeSectionLoop(int index, int bars);
 };
-inline double projectSeconds(const Project& p){return p.settings.bpm>0?p.length()*60./p.settings.bpm:0;}
-inline double targetBeat(const Project& p){return p.settings.targetEnabled&&p.settings.targetSeconds>0&&p.settings.bpm>0?p.settings.targetSeconds*p.settings.bpm/60.:-1;}
+inline double projectSeconds(const Project& p){return p.settings.bpm>0?p.secondsAt(p.length()):0;}
+inline double targetBeat(const Project& p){return p.settings.targetEnabled&&p.settings.targetSeconds>0&&p.settings.bpm>0?p.beatAtSeconds(p.settings.targetSeconds):-1;}
 enum class TargetFit { off, within, below, above };
 inline TargetFit targetFit(const Project& p){if(!p.settings.targetEnabled||!(p.settings.targetSeconds>0)||!(p.settings.bpm>0))return TargetFit::off;const double delta=projectSeconds(p)-p.settings.targetSeconds;const double tol=std::max(0.,p.settings.targetToleranceSeconds);if(std::abs(delta)<=tol)return TargetFit::within;return delta<0?TargetFit::below:TargetFit::above;}
 const char* sectionName(Section);

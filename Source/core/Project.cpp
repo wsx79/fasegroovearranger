@@ -362,6 +362,13 @@ double Project::secondsAt(double beat) const{
     double seconds=0,from=0;for(const auto& point:tempoAutomation.points){if(point.beat<=from)continue;if(point.beat>=end)break;seconds+=simpson(from,point.beat);from=point.beat;}
     return seconds+simpson(from,end);
 }
+double Project::beatAtSeconds(double target) const{
+    if(!(target>0))return 0.;
+    if(!tempoAutomation.active())return target*settings.bpm/60.;
+    double lo=0.,hi=std::max(length(),target*5.);while(secondsAt(hi)<target)hi*=2.;
+    for(int i=0;i<36;++i){const double mid=.5*(lo+hi);if(secondsAt(mid)<target)lo=mid;else hi=mid;}
+    return .5*(lo+hi);
+}
 double Project::length() const {
     // Running section starts: length() runs on every timer tick and paint.
     std::vector<double> starts(sections.size()+1,0.);for(size_t i=0;i<sections.size();++i)starts[i+1]=starts[i]+sections[i].bars*4.0;
@@ -551,7 +558,7 @@ bool Project::toggleLoop() {
 }
 void Project::clearLoop() {loop=false;loopStart=loopEnd=0;}
 std::vector<std::pair<VolumeAutomation*,double>> Project::envelopes(){
-    std::vector<std::pair<VolumeAutomation*,double>> all{{&masterAutomation,2.}};
+    std::vector<std::pair<VolumeAutomation*,double>> all{{&masterAutomation,2.},{&tempoAutomation,1.}};
     for(auto& t:tracks){all.push_back({&t.volume,2.});all.push_back({&t.panAutomation,1.});for(auto& lane:t.parameters)all.push_back({&lane.curve,1.});}
     for(auto* rack:{&masterEffects,&returnEffects[0],&returnEffects[1]})for(auto& lane:rack->parameters)all.push_back({&lane.curve,1.});
     return all;
@@ -1337,7 +1344,7 @@ static void sectionHarmonies(Project& p,std::uint32_t seed){
         breakdown.chordCount=2;breakdown.chordSteps=std::min(64,s.chordSteps*2);}
     /* eight bars: the progression repeats to fill them and the turn comes only in the last one (a short vamp
        would otherwise hit the dominant every two or three bars) */
-    Settings build=s;{const int perChord=build.chordSteps/16;const int slots=perChord>=1&&8%perChord==0?8/perChord:0;
+    Settings build=s;{const int slots=build.chordSteps>=8&&(128%build.chordSteps)==0?std::min(8,128/build.chordSteps):0;
         if(slots>build.chordCount&&slots<=8){const int count=std::max(1,build.chordCount);for(int i=count;i<slots;++i){build.degrees[(size_t)i]=build.degrees[(size_t)(i%count)];build.freeChords[(size_t)i]=build.freeChords[(size_t)(i%count)];}build.chordCount=slots;}}
     if(build.chordCount>=2){const size_t last=(size_t)(build.chordCount-1);
         if(s.genre==afroHouseGenre||s.scale==1){build.degrees[last]=6;build.freeChords[last]=10;}   // Afro and Dorian turn on the major bVII (in any scale), not a V7
@@ -1444,7 +1451,7 @@ bool rearrangeSong(Project& project,std::uint32_t seed){
         }
         for(const auto& clip:track.clips){notes+=clip.notes.size()+clip.loopSource.size();if(notes>2000000)return false;}
     }
-    if(!remap(next.masterAutomation,project.masterAutomation))return false;
+    if(!remap(next.masterAutomation,project.masterAutomation)||!remap(next.tempoAutomation,project.tempoAutomation))return false;
     for(int rack:{masterEffectTrack,returnEffectTrack,returnEffectTrack+1}){
         auto& target=next.effectTarget(rack).parameters;const auto& original=project.effectTarget(rack).parameters;
         for(size_t lane=0;lane<target.size();++lane)if(!remap(target[lane].curve,original[lane].curve))return false;
@@ -1984,7 +1991,7 @@ static void bassApproach(Clip& c,const Project& p,double at,double beats){
         const int step=dice()<.6?1:2,sign=dice()<.5?-1:1;
         // never a semitone under a tone of the chord still sounding: that passing note rubs against the piano
         auto rubs=[&](int pitch){const int iv=((pitch+1-now.rootPc)%12+12)%12;return iv==0||iv==now.third||iv==now.fifth||iv==now.seventh;};
-        int approach=-1;for(const int d:{sign*step,-sign*step,sign*(3-step),-sign*(3-step)}){const int q=next.pitch+d;if(!rubs(q)&&std::abs(q-n.pitch)<=7){approach=q;break;}}
+        int approach=-1;for(const int d:{sign*step,-sign*step,sign*(3-step),-sign*(3-step)}){const int q=next.pitch+d;if(q>=28&&q<=64&&!rubs(q)&&std::abs(q-n.pitch)<=7){approach=q;break;}}
         if(approach>=0)n.pitch=approach;}
 }
 // A player's pocket, not dice: each note's distance from its grid point (16ths and 8th triplets) stays within
@@ -2643,8 +2650,8 @@ void applyInstrumentChange(Project& p,int track,bool harmony) {
     p.normalise();
     if(track<0||track>=(int)p.tracks.size()||!hasGenerator(p.tracks[(size_t)track]))return;
     if(p.tracks[(size_t)track].vocalChops){generate(p,Scope::track,track,0,0);return;}
-    for(int ti=0;ti<trackCount;++ti){
-        if(ti!=track&&!(harmony&&isHarmonicTrack(ti)))continue;
+    for(int ti=0;ti<(int)p.tracks.size();++ti){
+        if(ti!=track&&!(harmony&&(isHarmonicTrack(ti)||p.tracks[(size_t)ti].vocalChops)))continue;
         if(p.tracks[(size_t)ti].locked||p.tracks[(size_t)ti].clips.empty())continue;
         generate(p,Scope::track,ti,0,0);
     }

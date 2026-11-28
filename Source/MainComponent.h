@@ -497,7 +497,7 @@ private:
     void trimHistory();
     std::deque<HistoryEntry> undoStack,redoStack;
     const void* lastCheckpointControl=nullptr;juce::uint32 lastCheckpointTime=0;
-    double lastTimerBeat=-1;int lastPlayX=-1,soundBoxTrack=-1;
+    double lastTimerBeat=-1,lastChordEnd=-1;int lastPlayX=-1,soundBoxTrack=-1;
     juce::StringArray sectionSelectorNames;
     std::array<juce::String,maxTracks> sourceNames;std::array<bool,maxTracks> sourceNameCached{};
     std::vector<Note> clipboard;

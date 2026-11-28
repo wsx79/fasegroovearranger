@@ -53,16 +53,20 @@ inline std::array<int,3> triad(int scale,int degree){
     static constexpr int majorScale[7]{0,2,4,5,7,9,11},minorScale[7]{0,2,3,5,7,8,10};const int* s=scale==2?minorScale:majorScale;
     return {s[degree%7],s[(degree+2)%7],s[(degree+4)%7]};
 }
-// One chord per slot: the triad that holds the most of the melody (weighted by length and level),
-// with a cost for melody notes a semitone above a chord tone, a light pull to the common degrees
-// and against repeating the previous chord. An empty slot keeps the chord it had.
-inline std::array<int,8> chooseDegrees(const std::vector<std::array<double,12>>& slots,int key,int scale,const std::array<int,8>& previous){
+inline int seventhTone(int scale,int degree){
+    static constexpr int majorScale[7]{0,2,4,5,7,9,11},minorScale[7]{0,2,3,5,7,8,10};const int* s=scale==2?minorScale:majorScale;
+    return s[(degree+6)%7];
+}
+// One chord per slot: the triad (plus light diatonic 7th weight when extensions are active) that holds
+// the most of the melody, with a cost for melody notes a semitone above a chord tone, a light pull to
+// the common degrees and against repeating the previous chord. An empty slot keeps the chord it had.
+inline std::array<int,8> chooseDegrees(const std::vector<std::array<double,12>>& slots,int key,int scale,const std::array<int,8>& previous,bool sevenths=false){
     auto out=previous;static constexpr double prior[7]{.12,.02,.03,.08,.1,.08,.0};int last=-1;
     for(size_t k=0;k<slots.size()&&k<8;++k){double total=0;for(double v:slots[k])total+=v;if(total<=0){last=out[k];continue;}
         int best=out[k];double bestScore=-1e9;
         for(int dgr=0;dgr<7;++dgr){if(scale==0&&dgr==6)continue;if(scale==2&&dgr==1)continue;   // no diminished triads
-            const auto t=triad(scale,dgr);double score=0;
-            for(int pc=0;pc<12;++pc){const double w=slots[k][(size_t)((pc+key)%12)]/total;bool tone=false,avoid=false;for(int c:t){tone=tone||pc==c;avoid=avoid||pc==(c+1)%12;}score+=tone?w:avoid?-.6*w:-.1*w;}
+            const auto t=triad(scale,dgr);const int sev=seventhTone(scale,dgr);double score=0;
+            for(int pc=0;pc<12;++pc){const double w=slots[k][(size_t)((pc+key)%12)]/total;bool tone=false,avoid=false;for(int c:t){tone=tone||pc==c;avoid=avoid||pc==(c+1)%12;}score+=tone?w:(sevenths&&pc==sev)?.55*w:avoid?-.6*w:-.1*w;}
             score+=prior[dgr]+(dgr==last?-.08:0)+(k==0&&dgr==0?.05:0);
             if(score>bestScore){bestScore=score;best=dgr;}}
         out[k]=best;last=best;}
@@ -110,7 +114,7 @@ inline int fitToVocal(Project& p,const VocalAnalysis& a){
                 const double onBeat=std::fmod(b-from,1.)<.1?1.5:1.;slots[(size_t)(bar%count)][(size_t)(n.pitch%12)]+=(end-b)*onBeat*n.weight;b=end;}}
         auto& h=p.sections[(size_t)si].harmony;const auto before=activeHarmony(p,si);
         h.enabled=true;h.automatic=false;h.key=a.key;h.scale=a.scale;h.chordCount=count;h.chordSteps=16;h.freeChords.fill(-1);h.manualChords.fill(false);
-        h.degrees=vocal::chooseDegrees(slots,a.key,a.scale,before.degrees);++changed;}
+        h.degrees=vocal::chooseDegrees(slots,a.key,a.scale,before.degrees,p.settings.extension>=1);++changed;}
     return changed;
 }
 }
