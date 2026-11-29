@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## 0.62.0
+
+- The add-track button is **+ TRACK**: MIDI track, **audio track** (choose a file; it starts at bar 1, ready for ARRANGE FROM VOCAL), sub bass, counter melody, vocal chops.
+- ARRANGE FROM VOCAL gives a new take on every run: chords drawn among those that hold the melody almost as well as the best, and new parts for every unlocked band track. REGENERATE on the vocal track does the same (it changed almost nothing).
+- After a genre change, sections still named by another genre take the new genre's names (a song arranged from a vocal kept "Jackin drop", "Quick break"...).
+
 ## 0.61.0
 
 - Build-ups with half-bar chords play each chord for a bar: the progression fills the eight bars and turns only in the last one (it cycled every four bars and turned twice).

@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## 0.62.0
+
+- Il pulsante per aggiungere tracce è **+ TRACCIA**: traccia MIDI, **traccia audio** (scegli un file; parte dalla battuta 1, pronta per ARRANGIA DALLA VOCE), sub bass, contromelodia, vocal chops.
+- ARRANGIA DALLA VOCE dà una versione nuova a ogni uso: accordi scelti tra quelli che reggono la melodia quasi quanto il migliore e nuove parti per tutte le tracce della band non bloccate. RIGENERA sulla traccia della voce fa lo stesso (prima non cambiava quasi nulla).
+- Dopo un cambio di genere, le sezioni che hanno ancora i nomi di un altro genere prendono quelli del nuovo (un brano arrangiato dalla voce restava con "Jackin drop", "Quick break"...).
+
 ## 0.61.0
 
 - Nei build-up con accordi a mezza battuta ogni accordo dura una battuta: la progressione riempie le otto battute e gira solo nell'ultima (si ripeteva ogni quattro battute e girava due volte).
