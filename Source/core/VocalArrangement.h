@@ -60,15 +60,20 @@ inline int seventhTone(int scale,int degree){
 // One chord per slot: the triad (plus light diatonic 7th weight when extensions are active) that holds
 // the most of the melody, with a cost for melody notes a semitone above a chord tone, a light pull to
 // the common degrees and against repeating the previous chord. An empty slot keeps the chord it had.
-inline std::array<int,8> chooseDegrees(const std::vector<std::array<double,12>>& slots,int key,int scale,const std::array<int,8>& previous,bool sevenths=false){
+// A non-zero seed draws among the chords that hold the melody almost as well as the best (a new take
+// of the same vocal); seed 0 always takes the best.
+inline std::array<int,8> chooseDegrees(const std::vector<std::array<double,12>>& slots,int key,int scale,const std::array<int,8>& previous,bool sevenths=false,std::uint32_t seed=0){
     auto out=previous;static constexpr double prior[7]{.12,.02,.03,.08,.1,.08,.0};int last=-1;
     for(size_t k=0;k<slots.size()&&k<8;++k){double total=0;for(double v:slots[k])total+=v;if(total<=0){last=out[k];continue;}
-        int best=out[k];double bestScore=-1e9;
+        int best=out[k];double bestScore=-1e9;std::array<double,7> scores;scores.fill(-1e9);
         for(int dgr=0;dgr<7;++dgr){if(scale==0&&dgr==6)continue;if(scale==2&&dgr==1)continue;   // no diminished triads
             const auto t=triad(scale,dgr);const int sev=seventhTone(scale,dgr);double score=0;
             for(int pc=0;pc<12;++pc){const double w=slots[k][(size_t)((pc+key)%12)]/total;bool tone=false,avoid=false;for(int c:t){tone=tone||pc==c;avoid=avoid||pc==(c+1)%12;}score+=tone?w:(sevenths&&pc==sev)?.55*w:avoid?-.6*w:-.1*w;}
             score+=prior[dgr]+(dgr==last?-.08:0)+(k==0&&dgr==0?.05:0);
-            if(score>bestScore){bestScore=score;best=dgr;}}
+            scores[(size_t)dgr]=score;if(score>bestScore){bestScore=score;best=dgr;}}
+        if(seed){int near[7],n=0;for(int dgr=0;dgr<7;++dgr)if(scores[(size_t)dgr]>-1e8&&scores[(size_t)dgr]>=bestScore-.08)near[n++]=dgr;
+            std::uint32_t h=seed*2654435761U+(std::uint32_t)k*40503U+(std::uint32_t)last*97U;h^=h>>15;h*=2246822519U;h^=h>>13;
+            if(n>1)best=near[h%(std::uint32_t)n];}
         out[k]=best;last=best;}
     return out;
 }
@@ -100,7 +105,7 @@ inline VocalAnalysis analyseVocal(const std::vector<float>& samples,double rate,
 }
 // Fits the project to the analysis: key, one chord per bar in four-chord loops under the melody of
 // each section the voice sings in, VOCALS PRESENT following the real phrases. Returns the sections changed.
-inline int fitToVocal(Project& p,const VocalAnalysis& a){
+inline int fitToVocal(Project& p,const VocalAnalysis& a,std::uint32_t seed=0){
     if(a.key<0||a.notes.empty())return 0;
     p.settings.key=a.key;p.settings.scale=a.scale;p.settings.vocalsPresent=true;p.settings.vocalPhrase=3;p.settings.vocalBars=a.bars;
     int changed=0;
@@ -114,7 +119,7 @@ inline int fitToVocal(Project& p,const VocalAnalysis& a){
                 const double onBeat=std::fmod(b-from,1.)<.1?1.5:1.;slots[(size_t)(bar%count)][(size_t)(n.pitch%12)]+=(end-b)*onBeat*n.weight;b=end;}}
         auto& h=p.sections[(size_t)si].harmony;const auto before=activeHarmony(p,si);
         h.enabled=true;h.automatic=false;h.key=a.key;h.scale=a.scale;h.chordCount=count;h.chordSteps=16;h.freeChords.fill(-1);h.manualChords.fill(false);
-        h.degrees=vocal::chooseDegrees(slots,a.key,a.scale,before.degrees,p.settings.extension>=1);++changed;}
+        h.degrees=vocal::chooseDegrees(slots,a.key,a.scale,before.degrees,p.settings.extension>=1,seed?seed+(std::uint32_t)si*7919U:0);++changed;}
     return changed;
 }
 }

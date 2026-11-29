@@ -722,6 +722,7 @@ void randomiseHarmony(Settings& s,std::uint32_t seed) {
     }
 }
 void randomiseHarmony(Project& p,std::uint32_t seed) {randomiseHarmony(p.settings,seed);}
+namespace { void renameFactorySections(Project&); }
 void applyGenre(Project& p,int genre) {
     p.settings.freeTempo=false;
     p.normalise();
@@ -758,6 +759,7 @@ void applyGenre(Project& p,int genre) {
         auto& bass=p.tracks[1];if(!bass.locked){bass.engine.gate=.65;bass.engine.humanize=.3;bass.engine.pump=.3;}
     }
     addElectronicToneAutomation(p);   /* every genre, as generate() does (Techno starts its filter darker) */
+    renameFactorySections(p);
 }
 namespace {
 std::vector<SongSection> genreForm(int genre,int variant=0) {
@@ -824,6 +826,22 @@ bool factoryForm(const Project& p,int genre) {
             if(form[j].type!=s[i].type||form[j].name!=s[i].name)same=false;++i;++j;}
         if(same&&j==form.size())return true;}
     return false;
+}
+// A section still named by some genre's factory form takes the new genre's name for its type (the k-th
+// such section the k-th name): a form kept for a vocal or a hand-made harmony no longer reads "Jackin drop"
+// in a Deep House song. Names the user typed, and the shared ones ("Intro", "Outro"...), stay.
+void renameFactorySections(Project& p){
+    if(std::any_of(p.tracks.begin(),p.tracks.end(),[](const Track& t){return t.locked||std::any_of(t.clips.begin(),t.clips.end(),[](const Clip& c){return c.locked;});}))return;   // a lock keeps the form as it is
+    static const std::vector<std::set<std::string>> names=[]{std::vector<std::set<std::string>> v((size_t)numGenres);
+        for(int g=0;g<numGenres;++g)for(int variant=0;variant<4;++variant)for(const auto& s:genreForm(g,variant))v[(size_t)g].insert(s.name);return v;}();
+    const int genre=normaliseGenre(p.settings.genre);const auto& own=names[(size_t)genre];
+    std::map<int,std::vector<std::string>> byType;
+    for(int variant=0;variant<4;++variant)for(const auto& s:genreForm(genre,variant)){auto& list=byType[(int)s.type];if(std::find(list.begin(),list.end(),s.name)==list.end())list.push_back(s.name);}
+    std::map<int,size_t> used;
+    for(auto& sec:p.sections){if(own.count(sec.name))continue;
+        bool factory=false;for(const auto& set:names)factory=factory||set.count(sec.name)>0;if(!factory)continue;
+        const auto it=byType.find((int)sec.type);if(it==byType.end()||it->second.empty())continue;
+        sec.name=it->second[used[(int)sec.type]++%it->second.size()];}
 }
 int freshFormVariant(const Project& p,std::uint32_t seed){
     const int first=(int)(mix(seed+(unsigned)p.settings.genre*733U+307U)%4);
@@ -1281,6 +1299,7 @@ void renewForm(Project& p) {
         p.loop=wasLooping&&p.hasLoopRegion();
         return;
     }
+    renameFactorySections(p);   // the kept form reads as this genre
     for(auto& t:p.tracks)if(t.freeTimeline&&!isManualTrack(t.kind)){t.freeTimeline=false;t.clips.assign(p.sections.size(),{});}
     p.normalise();
 }

@@ -29,6 +29,13 @@ inline void verifyVocalArrangement(){
     for(size_t ci=0;ci<p.tracks[fga::leadTrack].clips.size();++ci){const double at=p.clipStart(fga::leadTrack,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].type!=fga::Section::main)continue;
         for(const auto& n:p.tracks[fga::leadTrack].clips[ci].notes){const int bar=(int)std::floor((at+n.start)/4+1e-9);if(bar<16)answers=answers&&!a.bars[(size_t)bar];}}
     check(answers,"the lead never plays over a sung bar");
+    // a new take of the same vocal: other chords that still hold the melody
+    bool varied=false;for(std::uint32_t seed=1;seed<40&&!varied;++seed){auto q=fga::newProject(0);q.sections={{fga::Section::main,8,"Verse"},{fga::Section::main,8,"Chorus"}};q.normalise();fga::fitToVocal(q,a,seed);varied=q.sections[0].harmony.degrees!=h.degrees;}
+    check(varied,"ARRANGE FROM VOCAL again draws other fitting chords");
+    // the form kept for the vocal takes the new genre's section names
+    auto j=fga::newProject((int)fga::Genre::jackinHouse);fga::fitToVocal(j,a,7);fga::applyGenre(j,(int)fga::Genre::deepHouse);
+    bool renamed=true;for(const auto& sec:j.sections)renamed=renamed&&sec.name.find("Jack")==std::string::npos&&sec.name!="Quick break";
+    check(renamed,"a vocal-fitted Jackin form reads as Deep House after the genre change");
     std::cout<<"PASS arrange from vocal: notes, key, phrases, chords, lead answers\n";
 }
 // MASTER TEMPO lane: off by default (constant BPM), user points only; time map and MIDI tempo map.

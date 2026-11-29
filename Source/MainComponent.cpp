@@ -333,8 +333,11 @@ void MainComponent::deleteMidiTrack(int track){
 }
 void MainComponent::showAddTrackMenu(){
     if(editingRestricted()||loadingPlugin||project.tracks.size()>=maxTracks)return;
-    juce::PopupMenu menu;menu.addItem(1,tr("Add MIDI track"));menu.addItem(2,tr("VOCAL CHOPS"));menu.addItem(3,tr("SUB BASS"));menu.addItem(4,tr("COUNTER MELODY"));
-    juce::Component::SafePointer<MainComponent> safe(this);menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&addTrackButton),[safe](int id){if(!safe||id<1||id>4)return;if(id<=2)safe->addMidiTrack(id==2);else safe->addPartTrack(id-2);});
+    juce::PopupMenu menu;menu.addItem(1,tr("Add MIDI track"));menu.addItem(5,tr("Add audio track..."));menu.addSeparator();menu.addItem(3,tr("SUB BASS"));menu.addItem(4,tr("COUNTER MELODY"));menu.addItem(2,tr("VOCAL CHOPS"));
+    juce::Component::SafePointer<MainComponent> safe(this);menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&addTrackButton),[safe](int id){if(!safe||id<1||id>5)return;
+        // an audio track holds a take (a vocal for ARRANGE FROM VOCAL, a loop, a reference): it starts at bar 1
+        if(id==5){safe->chooseFile(tr("Add audio track"),"*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3",juce::FileBrowserComponent::openMode|juce::FileBrowserComponent::canSelectFiles,[safe](juce::File file){if(safe)safe->importAudioClip(file,-1,0,false);});return;}
+        if(id<=2)safe->addMidiTrack(id==2);else safe->addPartTrack(id-2);});
 }
 void MainComponent::addMidiTrack(bool vocal){
     if(editingRestricted()||loadingPlugin||project.tracks.size()>=maxTracks)return;
@@ -730,11 +733,16 @@ AudioReference MainComponent::analyseSelectedAudio(){
 }
 static const char* keyNames[12]{"C","Db","D","Eb","E","F","F#","G","Ab","A","Bb","B"};
 // ARRANGE FROM VOCAL: notes, key and phrases of the selected audio take shape the chords and leave room
-// for the singer; the band keeps its takes, re-rendered on the new chords (one undo step).
+// for the singer. Each run is a new take: chords drawn among those that hold the melody almost as well
+// as the best, and new parts for every unlocked band track on them (one undo step).
 void MainComponent::arrangeFromVocal(){
     const auto all=analyseSelectedVocal();if(all.key<0)return;
-    checkpoint();const int sections=fitToVocal(project,all);
+    auto seed=(std::uint32_t)juce::Random::getSystemRandom().nextInt();if(seed==0)seed=1;
+    checkpoint();const int sections=fitToVocal(project,all,seed);
     applyInstrumentChange(project,0,true);
+    for(int ti=0;ti<std::min(trackCount,(int)project.tracks.size());++ti){const auto& t=project.tracks[(size_t)ti];
+        if(t.locked||t.instrument=="sample")continue;
+        generate(project,Scope::track,ti,0,seed+(std::uint32_t)ti*0x9e3779b9U|1u);}
     changed();
     message(tr("Arranged from the vocal")+": "+keyNames[all.key]+(all.scale==2?"m":"")+" · "+juce::String((int)all.notes.size())+" "+tr("notes")+" · "+juce::String(sections)+" "+tr("sections"));
 }
@@ -773,6 +781,8 @@ void MainComponent::regenerate(Scope scope,bool newTake){
     flushGlobalFeel();
     if(editingRestricted())return;
     if(loadingPlugin)return;
+    // REGENERATE on an audio take: a new arrangement around the same voice (the audio itself never changes)
+    if(scope==Scope::track&&newTake&&vocalTrackSelected()){arrangeFromVocal();return;}
     const auto oldKey=project.settings.key;
     // Playback keeps running: the engine swaps in the new notes and restrikes only what changed.
     checkpoint();
@@ -925,7 +935,7 @@ void MainComponent::resized(){
         // Snap and the view tools sit in the corner above the track headers.
         const int corner=arrangementPort.getX();
         place(snapButton,corner+8,top+4,52,24);place(timelineGrid,corner+64,top+4,headerWidth-72,24);
-        place(addTrackButton,corner+160,top+31,48,24);addTrackButton.toFront(false);
+        place(addTrackButton,corner+140,top+31,68,24);addTrackButton.toFront(false);
         x=corner+4;for(auto* b:{&zoomSelectionButton,&loopSelectionButton,&fitSongButton,&followButton,&automationButton}){place(*b,x,top+31,22,24);x+=24;}
         for(juce::Component* c:std::initializer_list<juce::Component*>{&snapButton,&timelineGrid,&zoomSelectionButton,&loopSelectionButton,&fitSongButton,&followButton,&automationButton})c->toFront(false);
         inspectorPort.setScrollBarsShown(inspectorVisible,false);

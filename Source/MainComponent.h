@@ -477,7 +477,7 @@ private:
     IconButton loopButton{IconButton::Icon::loop},metronomeButton{IconButton::Icon::metronome};
     ActionButton songButton{"GENERATE SONG"},trackButton{"NEW TRACK"},sectionButton{"NEW SECTION"},clipButton{"NEW CLIP"},harmonyButton{"NEW CHORDS"},addSectionButton{"+ SECTION"},spotlightButton{"SEARCH"};
     GenerateMenuButton generateMenuButton;
-    ActionButton addTrackButton { "+ MIDI" };
+    ActionButton addTrackButton { "+ TRACK" };
     juce::ComboBox genreBox,keyBox,scaleBox,extensionBox,voicingBox,progressionBox,bassBox,stringsBox;
     juce::Slider tempoSlider,swingSlider,densitySlider,humanizeSlider,masterSlider,zoomSlider;
     juce::Label positionLabel,chordsLabel,statusLabel;
