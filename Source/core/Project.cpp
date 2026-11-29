@@ -1346,7 +1346,9 @@ static void sectionHarmonies(Project& p,std::uint32_t seed){
         breakdown.chordCount=2;breakdown.chordSteps=std::min(64,s.chordSteps*2);}
     /* eight bars: the progression repeats to fill them and the turn comes only in the last one (a short vamp
        would otherwise hit the dominant every two or three bars) */
-    Settings build=s;{const int slots=build.chordSteps>=8&&(128%build.chordSteps)==0?std::min(8,128/build.chordSteps):0;
+    // Half-bar chords play a bar each in the build-up: eight slots then fill its eight bars, so the turn comes
+    // only in the last one (eight half-bar chords would cycle every four bars and turn twice).
+    Settings build=s;if(build.chordSteps==8)build.chordSteps=16;{const int slots=build.chordSteps>=8&&(128%build.chordSteps)==0?std::min(8,128/build.chordSteps):0;
         if(slots>build.chordCount&&slots<=8){const int count=std::max(1,build.chordCount);for(int i=count;i<slots;++i){build.degrees[(size_t)i]=build.degrees[(size_t)(i%count)];build.freeChords[(size_t)i]=build.freeChords[(size_t)(i%count)];}build.chordCount=slots;}}
     if(build.chordCount>=2){const size_t last=(size_t)(build.chordCount-1);
         if(s.genre==afroHouseGenre||s.scale==1){build.degrees[last]=6;build.freeChords[last]=10;}   // Afro and Dorian turn on the major bVII (in any scale), not a V7

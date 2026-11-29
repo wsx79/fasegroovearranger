@@ -1876,3 +1876,5 @@
 { "Sample loaded: ", "Campione caricato: ", "Muestra cargada: ", "Échantillon chargé : ", "Sample geladen: ", "Amostra carregada: " },
 { "Freeze is not available while Master Tempo automation is active.", "Il congelamento non è disponibile mentre l'automazione Tempo master è attiva.", "Congelar no está disponible mientras la automatización de Tempo maestro está activa.", "Le gel n'est pas disponible tant que l'automation Tempo maître est active.", "Einfrieren ist nicht verfügbar, solange die Master-Tempo-Automation aktiv ist.", "O congelamento não está disponível enquanto a automação de Tempo mestre está ativa." },
 { "Maximum track count reached.", "Numero massimo di tracce raggiunto.", "Se alcanzó el número máximo de pistas.", "Nombre maximal de pistes atteint.", "Maximale Spuranzahl erreicht.", "Número máximo de faixas atingido." },
+{ "Rename track", "Rinomina traccia", "Renombrar pista", "Renommer la piste", "Spur umbenennen", "Mudar o nome da faixa" },
+{ "Rename section", "Rinomina sezione", "Renombrar sección", "Renommer la section", "Abschnitt umbenennen", "Mudar o nome da secção" },

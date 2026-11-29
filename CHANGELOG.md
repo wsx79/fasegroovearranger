@@ -1,5 +1,10 @@
 # Changelog — Fase Groove Arranger
 
+## 0.61.0
+
+- Build-ups with half-bar chords play each chord for a bar: the progression fills the eight bars and turns only in the last one (it cycled every four bars and turned twice).
+- The rename dialogs for tracks and sections have an English title in the English interface (it was Italian).
+
 ## 0.60.2
 
 - Mix Assistant & project saving: added `Sub bass` tracks receive bass-appropriate 25 Hz high-pass filtering, dry sends, bass compression and Group A kick-sidechain routing (instead of generic 90 Hz cuts and reverb/delay sends), with dedicated profiles for `Counter melody` and `Vocal chops`; bypassed Master EQ bands are now preserved on project save (`masterEqBypassed`).

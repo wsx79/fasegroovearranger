@@ -1,5 +1,10 @@
 # Novità — Fase Groove Arranger
 
+## 0.61.0
+
+- Nei build-up con accordi a mezza battuta ogni accordo dura una battuta: la progressione riempie le otto battute e gira solo nell'ultima (si ripeteva ogni quattro battute e girava due volte).
+- I dialoghi per rinominare tracce e sezioni hanno il titolo in inglese nell'interfaccia inglese (era in italiano).
+
 ## 0.60.2
 
 - Mix Assistant e salvataggio progetto: le tracce `Sub bass` aggiunte ricevono filtro passa-alto a 25 Hz, mandate asciutte, compressione da basso e instradamento nel Group A per il sidechain della cassa (invece del taglio a 90 Hz e di riverbero/delay), con profili dedicati anche per `Counter melody` e `Vocal chops`; le bande del Master EQ momentaneamente in bypass vengono ora conservate al salvataggio (`masterEqBypassed`).
