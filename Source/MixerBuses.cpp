@@ -15,6 +15,7 @@ void MixerBuses::configure(const std::array<BusSettings,4>& p,double tempo,doubl
         release[(size_t)b]=(float)std::exp(-1./(rate*(v.sidechainReleaseMs==180?.18:v.sidechainReleaseMs*.001)));
         set(depths[(size_t)b],(float)v.sidechainAmount);
     }set(masterGain,(float)master);const auto& r=p[2];juce::Reverb::Parameters rp;rp.roomSize=(float)r.amount;rp.damping=(float)r.damping;rp.wetLevel=1;rp.dryLevel=0;rp.width=1;reverb.setParameters(rp);set(delaySamples,(float)std::clamp(rate*60/std::max(1.,bpm)*bounded(p[3].division,1.,.125,4.),1.,delay.getNumSamples()-2.));}
+void MixerBuses::setTempo(double tempo){if(!std::isfinite(tempo)||tempo<=0||std::abs(tempo-bpm)<1e-6)return;bpm=tempo;if(!editableReturns&&settings)delaySamples.setTargetValue((float)std::clamp(rate*60/std::max(1.,bpm)*bounded((*settings)[3].division,1.,.125,4.),1.,delay.getNumSamples()-2.));}
 void MixerBuses::begin(int count,bool single){count=std::clamp(count,0,dry.getNumSamples());stem=single;for(auto& signal:sourceSignal)std::fill(signal.begin(),signal.begin()+count,0.f);dry.clear(0,count);for(auto& b:groups)b.clear(0,count);for(auto& b:returns)b.clear(0,count);groupSolo=!stem&&((*settings)[0].solo||(*settings)[1].solo);returnSolo=!stem&&((*settings)[2].solo||(*settings)[3].solo);for(int b=0;b<2;++b)for(int c=0;c<2;++c)for(int i=0;i<count;++i)groupGain[(size_t)(b*2+c)][(size_t)i]=gains[(size_t)b][(size_t)c].getNextValue();}
 void MixerBuses::add(int ch,int sample,float value,int group,const std::array<double,2>& sends){if(ch<0||ch>1||sample<0||sample>=dry.getNumSamples()||group>1)return;if(group>=0){const auto& p=(*settings)[(size_t)group];if(p.mute||(groupSolo&&!p.solo))return;value*=groupGain[(size_t)(group*2+ch)][(size_t)sample];groups[(size_t)group].addSample(ch,sample,value);}else{if(groupSolo)return;dry.addSample(ch,sample,value);}for(int b=0;b<2;++b)if(sends[(size_t)b]>0)returns[(size_t)b].addSample(ch,sample,value*(float)sends[(size_t)b]);}
 // The block form of add(): the same routing (group mute/solo and gain, dry, both sends), vectorised.
@@ -47,9 +48,10 @@ void MixerBuses::finish(float* const* output,int channels,int count,const float*
         for(int b=0;b<2;++b){const auto index=(size_t)b;const float detector=std::min(1.f,sourceSignal[index][(size_t)i]*6.f);
             auto& envelope=duck[index];
             envelope=detector>envelope?detector+attack[index]*(envelope-detector):envelope*release[index];
+            const float depth=depths[index].getNextValue();
             const auto curve=(*settings)[index].sidechainCurve;
-            const float shaped=curve==1?envelope:std::pow(envelope,(float)curve);
-            float reduction=depths[index].getNextValue()*shaped;
+            const float shaped=(depth<=0.f||envelope<=1e-6f)?0.f:(curve==1?envelope:std::pow(envelope,(float)curve));
+            float reduction=depth*shaped;
             // Splice only a live control edit; ordinary detector attacks keep their legacy law.
             // Repeated edits restart from the last applied gain, not a stale target.
             if(editPending[index]){auto& offset=editOffsets[index];offset.setCurrentAndTargetValue(lastReduction[index]-reduction);offset.setTargetValue(0);editPending[index]=false;}

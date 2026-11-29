@@ -9,7 +9,7 @@
 namespace fga {
 struct LoopTempoInfo {double bpm=0;juce::String source;};
 inline double loopTempoFromName(const juce::String& name){
-    const std::regex pattern(R"((\d{2,3}(?:[.,]\d{1,2})?)\s*[-_ ]?\s*bpm)",std::regex::icase);std::smatch m;const auto text=name.toStdString();
+    static const std::regex pattern(R"((\d{2,3}(?:[.,]\d{1,2})?)\s*[-_ ]?\s*bpm)",std::regex::icase);std::smatch m;const auto text=name.toStdString();
     if(std::regex_search(text,m,pattern)){const double bpm=juce::String(m[1].str()).replaceCharacter(',','.').getDoubleValue();if(bpm>=40&&bpm<=250)return bpm;}
     return 0;
 }

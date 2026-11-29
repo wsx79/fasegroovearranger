@@ -739,17 +739,20 @@ void MainComponent::arrangeFromVocal(){
     const auto all=analyseSelectedVocal();if(all.key<0)return;
     auto seed=(std::uint32_t)juce::Random::getSystemRandom().nextInt();if(seed==0)seed=1;
     checkpoint();const int sections=fitToVocal(project,all,seed);
-    applyInstrumentChange(project,0,true);
-    for(int ti=0;ti<std::min(trackCount,(int)project.tracks.size());++ti){const auto& t=project.tracks[(size_t)ti];
-        if(t.locked||t.instrument=="sample")continue;
-        generate(project,Scope::track,ti,0,seed+(std::uint32_t)ti*0x9e3779b9U|1u);}
+    const auto drumSeed=seed|1u;
+    for(int ti=0;ti<(int)project.tracks.size();++ti){const auto& t=project.tracks[(size_t)ti];
+        if(t.locked||(ti>=trackCount&&!t.vocalChops))continue;
+        const bool audioTake=t.freeTimeline&&t.instrument=="sample"&&std::any_of(t.clips.begin(),t.clips.end(),[](const Clip& c){return c.audioOffset>=0;});
+        if(audioTake)continue;
+        generate(project,Scope::track,ti,0,isDrumTrack(ti)?drumSeed:((seed+(std::uint32_t)ti*0x9e3779b9U)|1u));}
     changed();
     message(tr("Arranged from the vocal")+": "+keyNames[all.key]+(all.scale==2?"m":"")+" · "+juce::String((int)all.notes.size())+" "+tr("notes")+" · "+juce::String(sections)+" "+tr("sections"));
 }
 // VOCAL TO MIDI: the sung melody on a new MIDI track (its own timeline), to export or to double.
 void MainComponent::vocalToMidi(){
     const auto all=analyseSelectedVocal();if(all.key<0||all.notes.empty())return;
-    checkpoint();const int ti=project.addMidiTrack();if(ti<0){message(tr("The track limit has been reached."),true);return;}
+    if((int)project.tracks.size()>=maxTracks){message(tr("The track limit has been reached."),true);return;}
+    checkpoint();const int ti=project.addMidiTrack();if(ti<0){if(!undoStack.empty())undoStack.pop_back();message(tr("The track limit has been reached."),true);return;}
     auto& t=project.tracks[(size_t)ti];t.name=project.tracks[(size_t)selectedTrack].name+" melody";
     double first=1e18,last=0,peakRms=1e-9;for(const auto& n:all.notes){first=std::min(first,n.beat);last=std::max(last,n.beat+n.length);peakRms=std::max(peakRms,n.weight/std::max(1e-4,n.length));}
     const double from=std::floor(first/4)*4;auto& c=t.clips.front();c.position=from;c.span=std::max(4.,std::ceil((last-from)/4)*4);c.notes.clear();
@@ -773,9 +776,10 @@ void MainComponent::chordsFromAudio(){
 // SONG FORM FROM REFERENCE: the reference's key and its form (8-bar blocks by energy); the song is generated on it.
 void MainComponent::formFromReference(){
     const auto a=analyseSelectedAudio();auto form=audioref::formFrom(a);if(form.empty()){message(tr("The reference is too short for a song form."),true);return;}
-    checkpoint();project.sections=form;if(a.key>=0){project.settings.key=a.key;project.settings.scale=a.scale;}project.normalise();
-    generate(project,Scope::song,0,0,(std::uint32_t)juce::Random::getSystemRandom().nextInt()|1u);selectedSection=0;changed();
-    int bars=0;for(const auto& s:form)bars+=s.bars;message(tr("Song form from the reference")+": "+juce::String((int)form.size())+" "+tr("sections")+" · "+juce::String(bars)+" bars");
+    checkpoint();project.sections=form;if(a.key>=0){project.settings.key=a.key;project.settings.scale=a.scale;}
+    project.settings.seed=(std::uint32_t)juce::Random::getSystemRandom().nextInt()|1u;project.normalise();
+    generate(project,Scope::song,0,0,0);selectedSection=0;changed();
+    int bars=0;for(const auto& s:project.sections)bars+=s.bars;message(tr("Song form from the reference")+": "+juce::String((int)project.sections.size())+" "+tr("sections")+" · "+juce::String(bars)+" bars");
 }
 void MainComponent::regenerate(Scope scope,bool newTake){
     flushGlobalFeel();

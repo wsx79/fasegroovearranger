@@ -1,5 +1,12 @@
 # Changelog — Fase Groove Arranger
 
+## 0.62.1
+
+- Vocal & reference arrangement: `Song form from reference` now preserves the reference audio's detected form, key, scale and tempo instead of overwriting them on generation; fixed YIN pitch-tracker CMND normalization for high vocal notes and local-minimum descent while speeding up analysis 5×–10×; `ARRANGE FROM VOCAL` now shares one drum-kit seed across all drum lanes, updates Sampler-based MIDI tracks and added `Vocal chops`, and removes redundant regeneration passes; `Melody to MIDI` no longer pushes an empty Undo step at the track limit.
+- DSP, mixer buses & native effects: fixed `Native Compressor` Limiter-mode bypass (passes signals above 0 dBFS unprocessed while keeping latency aligned, with per-channel L/R meters) and eliminated cumulative floating-point drift in `LimiterDSP`; `Native Reverb` now honours `Dry / Wet` across arbitrary host block sizes; `listMissingResources` and portable project packaging no longer report native effects (`fga:*`) as missing or external plugins and now cover Return A / B chains; group sidechain sources now support added tracks (`18..31`) and remap cleanly on track deletion; `Master Tempo` automation now updates legacy Return B Tempo Delay and offline export tail lengths.
+- MIDI export, Studio & UI: SMF export captures exact off-grid `Master Tempo` breakpoints, guards delta-tick underflow, and writes GM program hints for `Sub bass` (GM 38) and `Counter melody` (GM 81); Studio waveform note labels recognize `m7`, `dim`, `sus2` and `sus4` with zero heap allocations on repaint; added `Add audio track...` to the track context menu and localized `Native Return Effects` labels.
+- Performance & code quality: fast non-ramping register path for `ChannelStrip` EQ, `O(1)` circular monotonic deque in `LimiterDSP`, silence/unity fast paths in `CompressorDSP` and `MixerBuses`, selective `detectorSignals` scanning in `AudioEngine::render`, precomputed Hann window in `SampleNoteAnalysis`, `O(N)` prefix-sum trend removal in `AudioAnalysis`, static regex in `LoopTempo`, single `length()` pass in `Project::normalise`, and MSVC shadowing warning cleanup.
+
 ## 0.62.0
 
 - The add-track button is **+ TRACK**: MIDI track, **audio track** (choose a file; it starts at bar 1, ready for ARRANGE FROM VOCAL), sub bass, counter melody, vocal chops.

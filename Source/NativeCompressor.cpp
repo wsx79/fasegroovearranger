@@ -78,11 +78,13 @@ public:
         const int count=block.getNumSamples();
         if(inputDelay>0)for(int n=0;n<count;++n){for(int c=0;c<std::min(2,block.getNumChannels());++c){inputLine.setSample(c,inputWrite,block.getSample(c,n));block.setSample(c,n,inputValid>=inputDelay?inputLine.getSample(c,(inputWrite-inputDelay+inputLine.getNumSamples())%inputLine.getNumSamples()):0);}inputWrite=(inputWrite+1)%inputLine.getNumSamples();inputValid=std::min(inputValid+1,inputLine.getNumSamples());}
         if(limiterMode){   // limiter mode: Threshold is the ceiling, Makeup the input gain
-            const auto v=values();const int channels=std::min(2,block.getNumChannels());float in=0,out=0;
-            for(int c=0;c<channels;++c)in=std::max(in,block.getMagnitude(c,0,count));
-            limiter.configure(bypassed?0.:v[0],bypassed?0.:v[5],v[4]);limiter.process(block.getWritePointer(0),channels>1?block.getWritePointer(1):nullptr,count);
-            for(int c=0;c<channels;++c)out=std::max(out,block.getMagnitude(c,0,count));
-            for(int c=0;c<2;++c){inLevel[(size_t)c].store(in,std::memory_order_relaxed);outLevel[(size_t)c].store(out,std::memory_order_relaxed);}
+            const auto v=values();const int channels=std::min(2,block.getNumChannels());float inPeak[2]{},outPeak[2]{};
+            for(int c=0;c<channels;++c)inPeak[c]=block.getMagnitude(c,0,count);
+            limiter.configure(v[0],v[5],v[4]);limiter.process(block.getWritePointer(0),channels>1?block.getWritePointer(1):nullptr,count,bypassed.load(std::memory_order_relaxed));
+            for(int c=0;c<channels;++c)outPeak[c]=block.getMagnitude(c,0,count);
+            if(channels<2){inPeak[1]=inPeak[0];outPeak[1]=outPeak[0];}
+            for(int c=0;c<2;++c){inLevel[(size_t)c].store(inPeak[c],std::memory_order_relaxed);outLevel[(size_t)c].store(outPeak[c],std::memory_order_relaxed);}
+            const float in=std::max(inPeak[0],inPeak[1]);
             inputDb.store(in>1.e-8f?(float)(20*std::log10((double)in)):-100.f,std::memory_order_relaxed);reduction.store((float)limiter.reductionDb(),std::memory_order_relaxed);return;
         }
         dsp.configure(values());dsp.setMix(mixParameter->plain());dsp.setBypassed(bypassed);
@@ -90,7 +92,16 @@ public:
         for(int n=0;n<count;++n)for(int c=0;c<channels;++c){const float sample=block.getSample(c,n);if(std::isfinite(sample))inPeak[c]=std::max(inPeak[c],std::abs(sample));}
         if(detector)for(int n=0;n<count;++n){const float sample=detector[n];if(std::isfinite(sample))key=std::max(key,std::abs(sample));}
         else key=std::max(inPeak[0],inPeak[1]);
-        if(detector&&detectorDelay>0){for(int n=0;n<count;++n){detectorLine[(size_t)detectorWrite]=detector[n];const float delayed=detectorValid>=detectorDelay?detectorLine[(size_t)((detectorWrite-detectorDelay+(int)detectorLine.size())%(int)detectorLine.size())]:0;detectorWrite=(detectorWrite+1)%(int)detectorLine.size();detectorValid=std::min(detectorValid+1,(int)detectorLine.size());dsp.process(block.getWritePointer(0)+n,block.getNumChannels()>1?block.getWritePointer(1)+n:nullptr,1,&delayed);}}
+        if(detector&&detectorDelay>0){
+            const int lineSize=(int)detectorLine.size();float* outL=block.getWritePointer(0);float* outR=block.getNumChannels()>1?block.getWritePointer(1):nullptr;
+            float delayed[64];
+            for(int offset=0;offset<count;){
+                const int chunk=std::min(64,count-offset);
+                for(int n=0;n<chunk;++n){detectorLine[(size_t)detectorWrite]=detector[offset+n];delayed[n]=detectorValid>=detectorDelay?detectorLine[(size_t)((detectorWrite-detectorDelay+lineSize)%lineSize)]:0.f;detectorWrite=(detectorWrite+1)%lineSize;detectorValid=std::min(detectorValid+1,lineSize);}
+                dsp.process(outL+offset,outR?outR+offset:nullptr,chunk,delayed);
+                offset+=chunk;
+            }
+        }
         else dsp.process(block.getWritePointer(0),block.getNumChannels()>1?block.getWritePointer(1):nullptr,count,detector);
         float outPeak[2]{};
         for(int n=0;n<count;++n)for(int c=0;c<channels;++c){const float sample=block.getSample(c,n);if(std::isfinite(sample))outPeak[c]=std::max(outPeak[c],std::abs(sample));}
@@ -717,7 +728,8 @@ int nativeCompressorDetectorSource(const juce::AudioPluginInstance* plugin)noexc
 bool nativeCompressorRoutingChanged(const juce::AudioPluginInstance* plugin,int target,int source)noexcept{if(auto* p=dynamic_cast<const Compressor*>(plugin))return p->routingChanged(target,source);return false;}
 void prepareNativeCompressorRouting(juce::AudioPluginInstance* plugin,int target,int source){if(auto* p=dynamic_cast<Compressor*>(plugin))p->prepareRouting(target,source);}
 int nativeCompressorSource(const juce::AudioPluginInstance* plugin)noexcept{if(auto* p=dynamic_cast<const Compressor*>(plugin))return p->sourceParameter->source();return -1;}
+void remapNativeCompressorSource(juce::AudioPluginInstance* plugin,int removedTrack)noexcept{if(auto* p=dynamic_cast<Compressor*>(plugin)){const int src=p->sourceParameter->source();if(src==removedTrack)p->sourceParameter->setValue(0.f);else if(src>removedTrack)p->sourceParameter->setValue(src/(float)maxTracks);}}
 void setNativeCompressorDetector(juce::AudioPluginInstance* plugin,const float* signal)noexcept{if(auto* p=dynamic_cast<Compressor*>(plugin))p->detector=signal;}
-void configureNativeCompressorEditor(juce::AudioPluginInstance* plugin,const juce::StringArray& names,std::function<void()> beforeEdit){if(auto* p=dynamic_cast<Compressor*>(plugin)){p->sourceNames=names;p->beforeSourceEdit=std::move(beforeEdit);}}
+void configureNativeCompressorEditor(juce::AudioPluginInstance* plugin,const juce::StringArray& sourceTrackNames,std::function<void()> beforeEdit){if(auto* p=dynamic_cast<Compressor*>(plugin)){p->sourceNames=sourceTrackNames;p->beforeSourceEdit=std::move(beforeEdit);}}
 float nativeCompressorReduction(const juce::AudioPluginInstance* plugin)noexcept{if(auto* native=dynamic_cast<const Compressor*>(plugin))return native->reduction.load(std::memory_order_relaxed);return 0;}
 }

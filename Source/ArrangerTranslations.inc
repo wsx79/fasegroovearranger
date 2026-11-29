@@ -1881,3 +1881,8 @@
 { "Add audio track...", "Aggiungi traccia audio...", "Añadir pista de audio...", "Ajouter une piste audio...", "Audiospur hinzufügen...", "Adicionar faixa de áudio..." },
 { "Add audio track", "Aggiungi traccia audio", "Añadir pista de audio", "Ajouter une piste audio", "Audiospur hinzufügen", "Adicionar faixa de áudio" },
 { "Add a MIDI track, an audio track (a vocal to arrange from, a loop), a sub bass, a counter melody or vocal chops.", "Aggiungi una traccia MIDI, una traccia audio (una voce da cui arrangiare, un loop), un sub bass, una contromelodia o vocal chops.", "Añade una pista MIDI, una pista de audio (una voz para arreglar, un loop), un sub bass, una contramelodía o vocal chops.", "Ajoutez une piste MIDI, une piste audio (une voix à arranger, une boucle), une sub bass, un contre-chant ou des vocal chops.", "Füge eine MIDI-Spur, eine Audiospur (ein Gesang zum Arrangieren, ein Loop), einen Sub-Bass, eine Gegenmelodie oder Vocal Chops hinzu.", "Adicione uma faixa MIDI, uma faixa de áudio (uma voz para arranjar, um loop), um sub bass, uma contramelodia ou vocal chops." },
+{ "Echo / Time", "Eco / Tempo", "Eco / Tiempo", "Écho / Temps", "Echo / Zeit", "Eco / Tempo" },
+{ "Space / Stereo", "Spazio / Stereo", "Espacio / Estéreo", "Espace / Stéréo", "Raum / Stereo", "Espaço / Estéreo" },
+{ "beats", "battiti", "tiempos", "temps", "Schläge", "tempos" },
+{ "feedback", "feedback", "realimentación", "rétroaction", "Feedback", "feedback" },
+{ "WET", "WET", "WET", "WET", "WET", "WET" },

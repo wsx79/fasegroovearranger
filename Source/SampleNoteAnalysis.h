@@ -14,13 +14,15 @@ inline std::vector<SampleNoteRegion> analyseSampleNotes(const SampleAsset& asset
     constexpr int size=4096,window=2048;juce::dsp::FFT fft(12);
     const int stride=std::max(1,(int)std::ceil(asset.rate/11025.));const double rate=asset.rate/stride;
     const int total=asset.frames/stride,hop=std::max((int)(rate*.08),(total+4095)/4096);
-    std::array<float,size*2> spectrum{};std::array<float,window> timeDomain{};std::vector<SampleNoteRegion> result;
+    std::array<float,size*2> spectrum{};std::array<float,window> timeDomain{},hann{};
+    for(int j=0;j<window;++j)hann[(size_t)j]=.5f-.5f*std::cos(2.f*juce::MathConstants<float>::pi*j/(window-1));
+    std::vector<SampleNoteRegion> result;
     for(int centre=0;centre<total;centre+=hop){
         if(epoch&&epoch->load()!=expected)return {};
         spectrum.fill(0);timeDomain.fill(0);double energy=0;int sourceChannel=0;double strongestChannel=0;
         for(int ch=0;ch<asset.audio.getNumChannels();++ch){double channelEnergy=0;for(int j=0;j<window;++j){const int frame=(centre+j-window/2)*stride;if(frame>=0&&frame<asset.frames){const double v=asset.audio.getSample(ch,frame);channelEnergy+=v*v;}}if(channelEnergy>strongestChannel){strongestChannel=channelEnergy;sourceChannel=ch;}}
 
-        for(int j=0;j<window;++j){const int frame=(centre+j-window/2)*stride;if(frame<0||frame>=asset.frames)continue;float value=asset.audio.getSample(sourceChannel,frame);timeDomain[(size_t)j]=value;value*=.5f-.5f*std::cos(2.f*juce::MathConstants<float>::pi*j/(window-1));spectrum[(size_t)j]=value;energy+=value*value;}
+        for(int j=0;j<window;++j){const int frame=(centre+j-window/2)*stride;if(frame<0||frame>=asset.frames)continue;float value=asset.audio.getSample(sourceChannel,frame);timeDomain[(size_t)j]=value;value*=hann[(size_t)j];spectrum[(size_t)j]=value;energy+=value*value;}
         if(energy/window<1.e-7)continue;fft.performFrequencyOnlyForwardTransform(spectrum.data());
         struct Peak {int bin;float magnitude;double hz;};std::vector<Peak> peaks;double totalEnergy=0;
         for(int i=1;i<size/2;++i)totalEnergy+=spectrum[(size_t)i]*spectrum[(size_t)i];
@@ -47,9 +49,23 @@ inline std::vector<SampleNoteRegion> analyseSampleNotes(const SampleAsset& asset
     return result;
 }
 inline juce::String sampleRegionLabel(const std::vector<int>& notes){
-    std::set<int> classes;for(int note:notes)classes.insert(note%12);
-    const std::array<std::pair<const char*,std::vector<int>>,4> chords{{{"",{0,4,7}},{"m",{0,3,7}},{"7",{0,4,7,10}},{"maj7",{0,4,7,11}}}};
-    for(int root:classes)for(const auto& chord:chords){std::set<int> expected;for(int interval:chord.second)expected.insert((root+interval)%12);if(classes==expected)return juce::MidiMessage::getMidiNoteName(root,true,false,3)+chord.first;}
+    std::uint16_t mask=0;for(int note:notes)mask|=(std::uint16_t)(1u<<((note%12+12)%12));
+    struct ChordMask{const char* suffix;std::uint16_t bits;};
+    static constexpr ChordMask chords[]{
+        {"",(1u<<0)|(1u<<4)|(1u<<7)},
+        {"m",(1u<<0)|(1u<<3)|(1u<<7)},
+        {"7",(1u<<0)|(1u<<4)|(1u<<7)|(1u<<10)},
+        {"maj7",(1u<<0)|(1u<<4)|(1u<<7)|(1u<<11)},
+        {"m7",(1u<<0)|(1u<<3)|(1u<<7)|(1u<<10)},
+        {"dim",(1u<<0)|(1u<<3)|(1u<<6)},
+        {"sus2",(1u<<0)|(1u<<2)|(1u<<7)},
+        {"sus4",(1u<<0)|(1u<<5)|(1u<<7)}
+    };
+    for(int root=0;root<12;++root){
+        if(!(mask&(1u<<root)))continue;
+        const std::uint16_t rotated=(std::uint16_t)(((mask>>root)|(mask<<(12-root)))&0x0fffu);
+        for(const auto& chord:chords)if(rotated==chord.bits)return juce::MidiMessage::getMidiNoteName(root,true,false,3)+chord.suffix;
+    }
     juce::StringArray names;for(int note:notes)names.add(juce::MidiMessage::getMidiNoteName(note,true,true,3));return names.joinIntoString(" / ");
 }
 }

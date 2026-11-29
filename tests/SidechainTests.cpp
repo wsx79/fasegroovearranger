@@ -113,7 +113,10 @@ void persistence(){
     auto defaults=defaultBuses();require(readBuses(old,defaults).wasOk(),"legacy buses readable");
     require(defaults[0].sidechainAmount==.63&&defaults[0].sidechainSource==4&&defaults[0].sidechainAttackMs==0&&defaults[0].sidechainReleaseMs==180&&defaults[0].sidechainCurve==1,"old project defaults must preserve its ducking");
     auto invalid=busesJson(p.buses);auto* bus=(*invalid.getArray())[0].getDynamicObject();bus->setProperty("sidechainAttackMs",std::numeric_limits<double>::quiet_NaN());bus->setProperty("sidechainReleaseMs",-9);bus->setProperty("sidechainCurve",99);bus->setProperty("sidechainSource",9999999999.);
-    require(readBuses(invalid,defaults).wasOk()&&defaults[0].sidechainAttackMs==0&&defaults[0].sidechainReleaseMs==10&&defaults[0].sidechainCurve==4&&defaults[0].sidechainSource==17,"malformed sidechain fields are finite and bounded before conversion");
+    require(readBuses(invalid,defaults).wasOk()&&defaults[0].sidechainAttackMs==0&&defaults[0].sidechainReleaseMs==10&&defaults[0].sidechainCurve==4&&defaults[0].sidechainSource==maxTracks-1,"malformed sidechain fields are finite and bounded before conversion");
+    const int added=p.addMidiTrack();p.buses[0].sidechainSource=added;
+    require(projectFromJson(projectJson(p),restored).wasOk()&&restored.buses[0].sidechainSource==added,"added track can persist as group sidechain source");
+    p.deleteMidiTrack(added);require(p.buses[0].sidechainSource==4,"deleting the sidechain source track falls back to Kick");
     std::cout<<"Optional JSON fields, old defaults and invalid metadata PASS\n";
 }
 void realtime(){

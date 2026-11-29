@@ -1,5 +1,12 @@
 # Novità — Fase Groove Arranger
 
+## 0.62.1
+
+- Arrangiamento da voce e riferimento: `Forma dal brano di riferimento` conserva ora forma, tonalità, scala e tempo estratti dall'audio invece di sovrascriverli in generazione; corretti la normalizzazione CMND per le note vocali acute e la discesa al minimo locale nel pitch tracker YIN (con accelerazione 5×–10×); `ARRANGIA DALLA VOCE` condivide un unico seed di kit tra tutte le tracce batteria, aggiorna anche le tracce MIDI su Sampler e i `Vocal chops` aggiunti, eliminando rigenerazioni ridondanti; `Melodia in MIDI` non crea più un passo Undo vuoto al limite tracce.
+- DSP, bus mixer ed effetti nativi: corretto il bypass in modalità Limiter del `Native Compressor` (lascia passare segnali sopra 0 dBFS senza tagli mantenendo l'allineamento di latenza, con meter L/R separati) ed eliminato il drift numerico cumulativo in `LimiterDSP`; `Native Reverb` rispetta `Dry / Wet` su blocchi host di qualunque dimensione; il controllo risorse mancanti e il pacchetto portatile non segnalano più gli effetti nativi (`fga:*`) come plugin mancanti o esterni e includono anche i ritorni A / B; il sidechain di gruppo supporta ora le tracce aggiunte (`18..31`) con rimappatura automatica su eliminazione traccia; l'automazione `Master Tempo` aggiorna il Tempo Delay legacy su Return B e la durata della coda in export.
+- Export MIDI, Studio e UI: l'export SMF cattura i breakpoint esatti fuori griglia del `Master Tempo`, protegge da underflow sui delta-tick e aggiunge Program Change GM per `Sub bass` (GM 38) e `Contromelodia` (GM 81); l'overlay note in Studio riconosce `m7`, `dim`, `sus2` e `sus4` senza allocazioni heap durante il repaint; aggiunta la voce `Aggiungi traccia audio...` nel menu contestuale traccia e localizzate le etichette dei `Native Return Effects`.
+- Performance e qualità codice: fast path senza ramping con stato in registri per `ChannelStrip` EQ, deque monotona circolare `O(1)` in `LimiterDSP`, fast path silenzio/unità in `CompressorDSP` e `MixerBuses`, scansione selettiva `detectorSignals` in `AudioEngine::render`, finestra Hann precalcolata in `SampleNoteAnalysis`, rimozione trend `O(N)` con prefix-sum in `AudioAnalysis`, regex statica in `LoopTempo`, calcolo singolo di `length()` in `Project::normalise` e pulizia dei warning MSVC di shadowing.
+
 ## 0.62.0
 
 - Il pulsante per aggiungere tracce è **+ TRACCIA**: traccia MIDI, **traccia audio** (scegli un file; parte dalla battuta 1, pronta per ARRANGIA DALLA VOCE), sub bass, contromelodia, vocal chops.

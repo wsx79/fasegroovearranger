@@ -11,6 +11,7 @@ public:
     void prepare(double rate,int block);
     void reset();
     void configure(const std::array<BusSettings,4>&,double bpm,double master,bool snap,bool editableReturns=false);
+    void setTempo(double tempo);
     void begin(int count,bool stem=false);
     juce::AudioBuffer<float>& returnBuffer(int bus){return returns[(size_t)bus];}
     bool needsReturnDelay(int samples)const{return samples>0&&returnDelay.getNumSamples()<=samples;}

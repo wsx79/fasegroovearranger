@@ -72,7 +72,7 @@ juce::var busesJson(const std::array<BusSettings,4>& buses){juce::Array<juce::va
 juce::Result readBuses(const juce::var& v,std::array<BusSettings,4>& buses){if(v.isVoid())return juce::Result::ok();auto* a=v.getArray();if(!a||a->size()!=4)return juce::Result::fail("Invalid bus routing.");for(int i=0;i<4;++i){const auto& o=(*a)[i];if(!o.isObject())return juce::Result::fail("Invalid bus settings.");auto& p=buses[(size_t)i];p.name=o.getProperty("name",p.name.c_str()).toString().substring(0,40).toStdString();
     #define N(k) p.k=number(o,#k,p.k)
     N(gain);N(pan);N(amount);N(damping);N(feedback);N(division);N(sidechainAmount);N(sidechainAttackMs);N(sidechainReleaseMs);N(sidechainCurve);
-    p.sidechainSource=(int)std::clamp(number(o,"sidechainSource",4.),0.,17.);
+    p.sidechainSource=(int)std::clamp(number(o,"sidechainSource",4.),0.,(double)(maxTracks-1));
     #undef N
     p.mute=(bool)o["mute"];p.solo=(bool)o["solo"];p.normalise();}return juce::Result::ok();}
 bool extendedProject(const Project& p){if(p.buses!=defaultBuses())return true;return std::any_of(p.tracks.begin(),p.tracks.end(),[](const Track& t){return !t.sampler.isDefault()||t.group>=0||t.sends[0]!=0||t.sends[1]!=0;});}
@@ -139,12 +139,17 @@ bool pendingRecovery(const juce::File& dir,RecoveryOffer& offer){
 }
 void listMissingResources(const Project& project,const juce::File& projectFile,std::vector<MissingResource>& out){
     auto add=[&](const juce::String& track,const char* kind,const juce::String& path){if(path.isEmpty())return;out.push_back({track,kind,path});};
+    auto isNative=[](const std::string& path){return path.rfind("fga:",0)==0;};
+    auto checkEffects=[&](const juce::String& owner,const std::vector<EffectSlot>& effects){
+        for(const auto& fx:effects)if(!fx.path.empty()&&!isNative(fx.path)&&!juce::File(juce::String::fromUTF8(fx.path.c_str())).exists())add(owner,"plugin",juce::String::fromUTF8(fx.path.c_str()));
+    };
     for(const auto& track:project.tracks){
         if(track.instrument=="sample"){const auto file=sampleFile(track,projectFile);if(!track.instrumentPath.empty()&&!file.existsAsFile())add(juce::String::fromUTF8(track.name.c_str()),"sample",file==juce::File()?juce::String::fromUTF8(track.instrumentPath.c_str()):file.getFullPathName());}
-        else if(track.instrument=="plugin"&&!track.instrumentPath.empty()&&!juce::File(juce::String::fromUTF8(track.instrumentPath.c_str())).exists())add(juce::String::fromUTF8(track.name.c_str()),"plugin",juce::String::fromUTF8(track.instrumentPath.c_str()));
-        for(const auto& fx:track.effects)if(!fx.path.empty()&&!juce::File(juce::String::fromUTF8(fx.path.c_str())).exists())add(juce::String::fromUTF8(track.name.c_str()),"plugin",juce::String::fromUTF8(fx.path.c_str()));
+        else if(track.instrument=="plugin"&&!track.instrumentPath.empty()&&!isNative(track.instrumentPath)&&!juce::File(juce::String::fromUTF8(track.instrumentPath.c_str())).exists())add(juce::String::fromUTF8(track.name.c_str()),"plugin",juce::String::fromUTF8(track.instrumentPath.c_str()));
+        checkEffects(juce::String::fromUTF8(track.name.c_str()),track.effects);
     }
-    for(const auto& fx:project.masterEffects.effects)if(!fx.path.empty()&&!juce::File(juce::String::fromUTF8(fx.path.c_str())).exists())add("Master","plugin",juce::String::fromUTF8(fx.path.c_str()));
+    checkEffects("Master",project.masterEffects.effects);
+    for(int b=0;b<2;++b)checkEffects(b==0?"Return A":"Return B",project.returnEffects[(size_t)b].effects);
 }
 juce::Result packagePortableProject(const Project& source,const juce::File& folder,PortableReport& report){
     if(folder.exists()&&!folder.isDirectory())return juce::Result::fail("Choose a folder.");
@@ -158,8 +163,10 @@ juce::Result packagePortableProject(const Project& source,const juce::File& fold
     Project reloaded;auto removePartial=[&]{target.deleteFile();media.deleteRecursively();};
     if(loadProject(target,reloaded).failed()){removePartial();return juce::Result::fail("The portable project could not be read back.");}
     for(const auto& track:reloaded.tracks)if(track.instrument=="sample"&&!track.instrumentPath.empty()&&!sampleFile(track,target).existsAsFile()){removePartial();return juce::Result::fail("A collected sample is not inside the portable folder.");}
-    for(const auto& track:source.tracks){if(track.instrument=="plugin"&&!track.instrumentPath.empty())report.externalPlugins.add(juce::String::fromUTF8(track.name.c_str())+": "+juce::String::fromUTF8(track.instrumentPath.c_str()));for(const auto& fx:track.effects)if(!fx.path.empty())report.externalPlugins.add(juce::String::fromUTF8(fx.pluginName.c_str()));}
-    for(const auto& fx:source.masterEffects.effects)if(!fx.path.empty())report.externalPlugins.add("Master: "+juce::String::fromUTF8(fx.pluginName.c_str()));
+    auto isNative=[](const std::string& path){return path.rfind("fga:",0)==0;};
+    for(const auto& track:source.tracks){if(track.instrument=="plugin"&&!track.instrumentPath.empty()&&!isNative(track.instrumentPath))report.externalPlugins.add(juce::String::fromUTF8(track.name.c_str())+": "+juce::String::fromUTF8(track.instrumentPath.c_str()));for(const auto& fx:track.effects)if(!fx.path.empty()&&!isNative(fx.path))report.externalPlugins.add(juce::String::fromUTF8(fx.pluginName.c_str()));}
+    for(const auto& fx:source.masterEffects.effects)if(!fx.path.empty()&&!isNative(fx.path))report.externalPlugins.add("Master: "+juce::String::fromUTF8(fx.pluginName.c_str()));
+    for(int b=0;b<2;++b)for(const auto& fx:source.returnEffects[(size_t)b].effects)if(!fx.path.empty()&&!isNative(fx.path))report.externalPlugins.add(juce::String(b==0?"Return A: ":"Return B: ")+juce::String::fromUTF8(fx.pluginName.c_str()));
     report.project=target;return juce::Result::ok();
 }
 }

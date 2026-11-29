@@ -12,6 +12,7 @@ int nativeCompressorDetectorSource(const juce::AudioPluginInstance*)noexcept;
 bool nativeCompressorRoutingChanged(const juce::AudioPluginInstance*,int targetLatency,int sourceLatency)noexcept;
 void prepareNativeCompressorRouting(juce::AudioPluginInstance*,int targetLatency,int sourceLatency);
 int nativeCompressorSource(const juce::AudioPluginInstance*)noexcept;
+void remapNativeCompressorSource(juce::AudioPluginInstance*,int removedTrack)noexcept;
 void setNativeCompressorDetector(juce::AudioPluginInstance*,const float*)noexcept;
 void configureNativeCompressorEditor(juce::AudioPluginInstance*,const juce::StringArray&,std::function<void()>);
 float nativeCompressorReduction(const juce::AudioPluginInstance*)noexcept;

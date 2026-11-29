@@ -603,14 +603,14 @@ return false;
         project=saved;select(track,section);changed();undoStack.clear();redoStack.clear();folder.getChildFile("repeated-new-chords.txt").replaceWithText(report);if(!passed)return false;
     }
     {
-        const auto saved=project;const auto undos=undoStack,redos=redoStack;const bool previousDirty=dirty;const int track=selectedTrack,section=selectedSection,selected=selectedClip;const bool noSelection=noClipSelection;const double cursor=editCursor;
+        const auto saved=project;const auto undos=undoStack,redos=redoStack;const bool previousDirty=dirty;const int track=selectedTrack,section=selectedSection,selected=selectedClip;const bool noSelection=noClipSelection;const double savedCursor=editCursor;
         for(auto& t:project.tracks){t.locked=false;for(auto& c:t.clips)c.locked=false;}
         for(auto& c:project.tracks[0].clips){c.notes={{.5,.75,123,117,0}};c.loopLength=0;c.loopSource.clear();}
         const auto before=juce::JSON::toString(projectJson(project),false,17);const auto count=undoStack.size();arrangeButton.onClick();
         bool passed=undoStack.size()==std::min((size_t)40,count+1);
         for(const auto& clip:project.tracks[0].clips)for(const auto& note:clip.notes)passed=passed&&note.pitch==123&&note.velocity==117&&note.length==.75;
         undo(false);passed=passed&&before==juce::JSON::toString(projectJson(project),false,17);
-        project=saved;undoStack=undos;redoStack=redos;dirty=previousDirty;selectedTrack=track;selectedSection=section;selectedClip=selected;noClipSelection=noSelection;editCursor=cursor;audio.publish(project);refreshControls();
+        project=saved;undoStack=undos;redoStack=redos;dirty=previousDirty;selectedTrack=track;selectedSection=section;selectedClip=selected;noClipSelection=noSelection;editCursor=savedCursor;audio.publish(project);refreshControls();
         folder.getChildFile("new-arrangement.txt").replaceWithText(passed?"PASS NEW ARRANGEMENT button reuses MIDI; one-step Undo restores the complete project":"FAIL NEW ARRANGEMENT command or Undo");if(!passed)return false;
     }
     {

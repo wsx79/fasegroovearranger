@@ -484,6 +484,7 @@ void Project::normalise() {
     for(auto& p:sections) {p.bars=std::clamp(p.bars,1,128); p.type=(Section)std::clamp((int)p.type,0,5);}
     if(tracks.size()>maxTracks) tracks.resize(maxTracks);
     while(tracks.size()<trackCount) { Track t; t.kind=(int)tracks.size(); t.name=t.kind==leadTrack?"Lead":t.kind<4?std::array<const char*,4>{"Piano","Bass","Strings","Guitar"}[(size_t)t.kind]:fgd::laneName(t.kind-4); if(t.kind==leadTrack){t.gain=.22;t.engine.density=.42;t.engine.roomForBand=false;t.engine.fillEvery=8;} tracks.push_back(t); }
+    const double songLength=length();   /* once for the whole normalisation pass */
     for(size_t i=0;i<tracks.size();++i) {
         auto& t=tracks[i]; t.kind=(int)i; if(!isManualTrack(t.kind)){t.vocalChops=false;t.part=0;}if(t.vocalChops)t.part=0; if(!t.freeTimeline)t.clips.resize(sections.size());else if(t.clips.size()>4096)t.clips.resize(4096);
         t.sampler.normalise();t.group=std::clamp(t.group,-1,1);for(auto& send:t.sends)send=finite(send,0,0,1);if(t.sampleHash.size()>64)t.sampleHash.clear();
@@ -491,7 +492,6 @@ void Project::normalise() {
         std::array<bool,maxTrackEffects> usedEffects{};
         t.effects.erase(std::remove_if(t.effects.begin(),t.effects.end(),[&](const auto& fx){if(fx.slot<1||fx.slot>maxTrackEffects||usedEffects[(size_t)(fx.slot-1)])return true;usedEffects[(size_t)(fx.slot-1)]=true;return false;}),t.effects.end());
         for(auto& fx:t.effects){if(fx.name.size()>384)fx.name.resize(384);if(fx.pluginName.empty())fx.pluginName="Effect";}
-        const double songLength=length();   /* once per track: it walks every clip */
         t.volume.normalise(songLength);t.panAutomation.normalise(songLength,1.);
         if(t.parameters.size()>(size_t)maxParameterLanes)t.parameters.resize((size_t)maxParameterLanes);
         for(auto& lane:t.parameters){if(lane.slot< -1||lane.slot>maxTrackEffects){lane.slot=0;lane.index=-1;}lane.index=std::max(-1,lane.index);if(t.kind!=0||lane.slot!=-1||lane.index!=0)lane.generatedTone=false;if(lane.name.size()>128)lane.name.resize(128);lane.curve.normalise(songLength,1.);}
@@ -522,16 +522,17 @@ void Project::normalise() {
         if(t.freeTimeline)std::stable_sort(t.clips.begin(),t.clips.end(),[](const Clip& a,const Clip& b){return a.position<b.position;});
     }
     for(auto& section:sections){auto& h=section.harmony;h.key=std::clamp(h.key,-1,11);h.scale=std::clamp(h.scale,-1,12);h.chordCount=std::clamp(h.chordCount,1,8);h.chordSteps=std::clamp(h.chordSteps,8,64);if(h.chordSteps!=8&&h.chordSteps!=16&&h.chordSteps!=32&&h.chordSteps!=64)h.chordSteps=16;for(auto& d:h.degrees)d=std::clamp(d,0,6);for(auto& f:h.freeChords)f=std::clamp(f,-1,35);}for(auto& t:tracks)t.eq.normalise();
-    for(auto& bus:buses)bus.normalise();
+    for(auto& bus:buses){bus.normalise();if(bus.sidechainSource>=(int)tracks.size())bus.sidechainSource=4;}
     for(auto* rack:{&masterEffects,&returnEffects[0],&returnEffects[1]}){
         if(rack->parameters.size()>(size_t)maxParameterLanes)rack->parameters.resize(maxParameterLanes);
-        for(auto& lane:rack->parameters){lane.generatedTone=false;lane.curve.normalise(length(),1.);}
+        for(auto& lane:rack->parameters){lane.generatedTone=false;lane.curve.normalise(songLength,1.);}
     }
-    masterGain=finite(masterGain,.8,0,2); masterAutomation.normalise(length());tempoAutomation.normalise(length(),1.); loopStart=finite(loopStart,0,0,length()); loopEnd=finite(loopEnd,length(),loopStart,length());
+    masterGain=finite(masterGain,.8,0,2); masterAutomation.normalise(songLength);tempoAutomation.normalise(songLength,1.); loopStart=finite(loopStart,0,0,songLength); loopEnd=finite(loopEnd,songLength,loopStart,songLength);
     if(loopEnd-loopStart<1./960.)loop=false;
 }
 bool Project::deleteMidiTrack(int track) {
     if(!isManualTrack(track)||track>=(int)tracks.size())return false;
+    for(int b=0;b<2;++b){auto& src=buses[(size_t)b].sidechainSource;if(src==track)src=4;else if(src>track)--src;}
     tracks.erase(tracks.begin()+track);normalise();return true;
 }
 int Project::addMidiTrack() {

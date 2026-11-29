@@ -29,13 +29,28 @@ inline std::vector<double> trackPitch(const std::vector<float>& input,double rat
     if((int)x.size()<window+maxLag+1)return f0;
     std::vector<double> d((size_t)maxLag+1);
     for(size_t at=0;at+(size_t)(window+maxLag)<x.size();at+=(size_t)hop){
-        double energy=0;for(int i=0;i<window;++i)energy+=x[at+(size_t)i]*x[at+(size_t)i];rms.push_back(std::sqrt(energy/window));
-        for(int tau=minLag;tau<=maxLag;++tau){double sum=0;const float* a=&x[at];const float* b=&x[at+(size_t)tau];for(int i=0;i<window;++i){const double diff=a[i]-b[i];sum+=diff*diff;}d[(size_t)tau]=sum;}
+        double energy=0;const float* a=&x[at];
+        for(int i=0;i<window;++i)energy+=(double)a[i]*a[i];
+        rms.push_back(std::sqrt(energy/window));
+        if(energy<1e-10*window){f0.push_back(0);continue;}
+        auto diffAt=[&](int tau){const float* b=&x[at+(size_t)tau];float sum=0;for(int i=0;i<window;++i){const float diff=a[i]-b[i];sum+=diff*diff;}return (double)sum;};
         double running=0;int best=-1;
-        for(int tau=1;tau<=maxLag;++tau){if(tau<minLag){running+=d[(size_t)tau];continue;}running+=d[(size_t)tau];const double cmnd=d[(size_t)tau]*tau/std::max(1e-12,running);
-            if(cmnd<.15){while(tau+1<=maxLag&&d[(size_t)tau+1]*(tau+1)/std::max(1e-12,running+d[(size_t)tau+1])<cmnd)++tau;best=tau;break;}}
+        for(int tau=1;tau<=maxLag;++tau){
+            d[(size_t)tau]=diffAt(tau);running+=d[(size_t)tau];
+            if(tau<minLag)continue;
+            double cmnd=d[(size_t)tau]*tau/std::max(1e-12,running);
+            if(cmnd<.15){
+                while(tau+1<=maxLag){
+                    const double nextD=diffAt(tau+1);d[(size_t)tau+1]=nextD;
+                    const double nextRun=running+nextD,nextCmnd=nextD*(tau+1)/std::max(1e-12,nextRun);
+                    if(nextCmnd>=cmnd)break;
+                    running=nextRun;cmnd=nextCmnd;++tau;
+                }
+                best=tau;break;
+            }
+        }
         if(best<=minLag||best>=maxLag){f0.push_back(0);continue;}
-        const double a=d[(size_t)best-1],b=d[(size_t)best],c=d[(size_t)best+1],den=a-2*b+c;const double shift=std::abs(den)>1e-12?.5*(a-c)/den:0;
+        const double da=d[(size_t)best-1],db=d[(size_t)best],dc=d[(size_t)best+1],den=da-2*db+dc;const double shift=std::abs(den)>1e-12?.5*(da-dc)/den:0;
         f0.push_back(r/(best+std::clamp(shift,-1.,1.)));
     }
     return f0;

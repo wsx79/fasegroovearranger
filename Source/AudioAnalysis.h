@@ -39,8 +39,10 @@ inline TempoEstimate estimateTempo(const juce::AudioBuffer<float>& audio,double 
     }
     if(flux.size()<64)return result;
     // Remove the slow trend so sustained loudness changes do not look like a pulse.
+    std::vector<double> prefix(flux.size()+1,0.);for(size_t i=0;i<flux.size();++i)prefix[i+1]=prefix[i]+flux[i];
     std::vector<double> onset(flux.size());const int smooth=16;double mean=0;
-    for(size_t i=0;i<flux.size();++i){double local=0;int n=0;for(int k=-smooth;k<=smooth;++k){const long j=(long)i+k;if(j>=0&&j<(long)flux.size()){local+=flux[(size_t)j];++n;}}onset[i]=std::max(0.,flux[i]-local/n);mean+=onset[i];}
+    for(size_t i=0;i<flux.size();++i){const size_t loIdx=i>(size_t)smooth?i-(size_t)smooth:0,hiIdx=std::min(flux.size(),i+(size_t)smooth+1);
+        const double local=(prefix[hiIdx]-prefix[loIdx])/(double)(hiIdx-loIdx);onset[i]=std::max(0.,flux[i]-local);mean+=onset[i];}
     mean/=onset.size();if(mean<=1e-9)return result;
     const double fps=r/hop;auto lagFor=[&](double bpm){return fps*60./bpm;};
     const int lo=(int)std::floor(lagFor(200)),hi=(int)std::ceil(lagFor(60));if(hi+2>=(int)onset.size()/2)return result;

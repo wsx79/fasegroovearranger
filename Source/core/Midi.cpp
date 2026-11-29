@@ -34,11 +34,20 @@ std::vector<std::uint8_t> midiFile(const Project& source,int onlyTrack) {
     for(size_t si=0;si<p.sections.size();++si){auto at=(std::uint32_t)std::llround(p.sectionStart((int)si)*960);
         if(si>0){const auto sig=signature(resolveSectionHarmony(p,(int)si));if(sig!=previous){timed.push_back({at,0x59,{(std::uint8_t)sig.first,(std::uint8_t)(sig.second?1:0)}});previous=sig;}}
         const auto& name=p.sections[si].name;timed.push_back({at,6,Bytes(name.begin(),name.end())});}
-    if(p.tempoAutomation.active()){double sent=p.bpmAt(0);for(double b=.25;b<p.length();b+=.25){const double bpm=std::clamp(p.bpmAt(b),30.,300.);if(std::abs(bpm-sent)<.01)continue;sent=bpm;
-        const auto micro=(std::uint32_t)std::llround(60000000.0/bpm);timed.push_back({(std::uint32_t)std::llround(b*960),0x51,{(std::uint8_t)(micro>>16),(std::uint8_t)(micro>>8),(std::uint8_t)micro}});}}
+    if(p.tempoAutomation.active()){
+        std::vector<double> beats;
+        const double totalBeats=p.length();
+        for(double b=.25;b<totalBeats;b+=.25)beats.push_back(b);
+        for(const auto& pt:p.tempoAutomation.points)if(pt.beat>0.&&pt.beat<totalBeats)beats.push_back(pt.beat);
+        std::sort(beats.begin(),beats.end());
+        double sent=p.bpmAt(0),prevBeat=-1.;
+        for(double b:beats){if(b-prevBeat<1e-6)continue;prevBeat=b;
+            const double bpm=std::clamp(p.bpmAt(b),30.,300.);if(std::abs(bpm-sent)<.01)continue;sent=bpm;
+            const auto micro=(std::uint32_t)std::llround(60000000.0/bpm);
+            timed.push_back({(std::uint32_t)std::llround(b*960),0x51,{(std::uint8_t)(micro>>16),(std::uint8_t)(micro>>8),(std::uint8_t)micro}});}}
     std::stable_sort(timed.begin(),timed.end(),[](const Timed& a,const Timed& b){return a.tick<b.tick;});
-    std::uint32_t last=0;for(const auto& e:timed){meta(conductor,e.tick-last,e.type,e.data);last=e.tick;}
-    auto end=(std::uint32_t)std::llround(p.length()*960);meta(conductor,end-last,0x2f,{});chunk(out,std::move(conductor));
+    std::uint32_t last=0;for(const auto& e:timed){meta(conductor,e.tick>=last?e.tick-last:0u,e.type,e.data);last=std::max(last,e.tick);}
+    auto end=(std::uint32_t)std::llround(p.length()*960);meta(conductor,end>=last?end-last:0u,0x2f,{});chunk(out,std::move(conductor));
     auto all=events(p,onlyTrack);
     for(int row=0;row<(int)p.tracks.size();++row){
         const size_t ti=(size_t)trackAtRow(row);
@@ -52,8 +61,10 @@ std::vector<std::uint8_t> midiFile(const Project& source,int onlyTrack) {
         if(p.tracks.size()>trackCount+10)meta(data,0,0x21,{(std::uint8_t)port});
         // GM hints make exported MIDI immediately useful in a GM player.
         if(isHarmonicTrack((int)ti)){static const int programs[]{4,33,48,26,80};data.insert(data.end(),{0,(std::uint8_t)(0xc0|channel),(std::uint8_t)programs[ti==leadTrack?4:ti]});}
+        else if(p.tracks[ti].part==1){data.insert(data.end(),{0,(std::uint8_t)(0xc0|channel),38});}
+        else if(p.tracks[ti].part==2){data.insert(data.end(),{0,(std::uint8_t)(0xc0|channel),81});}
         last=0;
-        for(const auto& e:all)if(e.track==(int)ti){auto at=(std::uint32_t)std::llround(std::max(0.0,e.beat)*960);variable(data,at-last);last=at;data.push_back((std::uint8_t)((e.controller==128?0xe0:e.controller>=0?0xb0:e.velocity>0?0x90:0x80)|channel));data.push_back((std::uint8_t)(e.controller==128?(e.velocity&127):e.pitch));data.push_back((std::uint8_t)(e.controller==128?((e.velocity>>7)&127):e.velocity));}
+        for(const auto& e:all)if(e.track==(int)ti){auto at=(std::uint32_t)std::llround(std::max(0.0,e.beat)*960);variable(data,at>=last?at-last:0u);last=std::max(last,at);data.push_back((std::uint8_t)((e.controller==128?0xe0:e.controller>=0?0xb0:e.velocity>0?0x90:0x80)|channel));data.push_back((std::uint8_t)(e.controller==128?(e.velocity&127):e.pitch));data.push_back((std::uint8_t)(e.controller==128?((e.velocity>>7)&127):e.velocity));}
         meta(data,std::max(end,last)-last,0x2f,{});chunk(out,std::move(data));
     }
     return out;

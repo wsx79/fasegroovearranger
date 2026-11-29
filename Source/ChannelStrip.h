@@ -87,13 +87,38 @@ public:
     void process(juce::AudioBuffer<float>& audio, int count) {
         if (!active || activeCount <= 0) return;
         count = std::min(count, audio.getNumSamples());
+        if (count <= 0) return;
         if (fading > 0 && (fading -= count) <= 0) { fading = 0; active = false; }   // this block still finishes the ramp
         const int channels = std::min(2, audio.getNumChannels());
+        float* ptrs[2]{};
+        for (int ch = 0; ch < channels; ++ch) ptrs[ch] = audio.getWritePointer(ch);
+        bool anyRamping = false;
+        for (int i = 0; i < activeCount; ++i) anyRamping = anyRamping || filters[i].ramp > 0;
+        if (!anyRamping) {
+            for (int i = 0; i < activeCount; ++i) {
+                auto& f = filters[i];
+                const double b0 = f.b0, b1 = f.b1, b2 = f.b2, a1 = f.a1, a2 = f.a2;
+                for (int ch = 0; ch < channels; ++ch) {
+                    float* p = ptrs[ch];
+                    double z1 = f.z1[ch], z2 = f.z2[ch];
+                    for (int n = 0; n < count; ++n) {
+                        const double x = p[n];
+                        const double y = b0 * x + z1;
+                        z1 = b1 * x - a1 * y + z2;
+                        z2 = b2 * x - a2 * y;
+                        p[n] = (float)y;
+                    }
+                    f.z1[ch] = z1; f.z2[ch] = z2;
+                }
+            }
+            return;
+        }
         for (int n = 0; n < count; ++n) {
             for (int i = 0; i < activeCount; ++i) filters[i].advance();
             for (int ch = 0; ch < channels; ++ch) {
-                auto* p = audio.getWritePointer(ch);
-                for (int i = 0; i < activeCount; ++i) p[n] = filters[i].run(p[n], ch);
+                float x = ptrs[ch][n];
+                for (int i = 0; i < activeCount; ++i) x = filters[i].run(x, ch);
+                ptrs[ch][n] = x;
             }
         }
     }

@@ -447,7 +447,9 @@ void AudioEngine::render(float* const* output,int channels,int count,double beat
     const double samplesPerBeat=sampleRate*60./tempo.load(),end=beat+count/samplesPerBeat;
     const bool dry=dryRender;busGraph.begin(count,onlyTrack>=0||dry);
     if(analysisCapture)for(int track:analysisCapture->selected)analysisCapture->audio[(size_t)track].clear(0,count);
-    for(auto& signal:detectorSignals)std::fill(signal.begin(),signal.begin()+count,0.f);
+    std::uint32_t sidechainMask=0;
+    for(const auto& inst:instruments)for(int k=0;k<inst->effectCount;++k){const int slot=inst->effectOrder[(size_t)k]-1;if(auto* fx=inst->effects[(size_t)slot].plugin.get()){const int src=nativeCompressorDetectorSource(fx);if(src>=0&&src<maxTracks)sidechainMask|=(1u<<src);}}
+    if(sidechainMask)for(int ti=0;ti<maxTracks;++ti)if(sidechainMask&(1u<<ti))std::fill(detectorSignals[(size_t)ti].begin(),detectorSignals[(size_t)ti].begin()+count,0.f);
     bool anySolo=false;for(auto& i:instruments)anySolo=anySolo||i->solo;
     {   // plugin delay compensation is recomputed only when the instruments, their inserts, their reported latencies
         // or the mix change, not on every block (so its delays flush only then)
@@ -509,8 +511,10 @@ void AudioEngine::render(float* const* output,int channels,int count,double beat
                 for(int sample=0;sample<count;++sample){const double time=beat+sample/samplesPerBeat;double phase=std::fmod(time,rates[std::clamp(i.pumpRate,0,3)]);if(i.pumpSource==1){for(;next!=kick.end()&&!(time<next->beat);++next)if(next->controller<0&&next->velocity>0){hasKick=true;lastKick=next->beat;}phase=hasKick?time-lastKick:100;}
                     if(env<0||phase<prevPhase||phase-prevPhase>1.5/samplesPerBeat)env=std::exp(-phase/release);else env*=decay;prevPhase=phase;const float gain=(float)(1-i.pump*env);for(int ch=0;ch<2;++ch)block.setSample(ch,sample,block.getSample(ch,sample)*gain);}}
         }
-        auto& detector=detectorSignals[(size_t)ti];
-        for(int n=0;n<count;++n)detector[(size_t)n]=(!i.mute&&(!anySolo||i.solo))?std::max(std::abs(block.getSample(0,n)),std::abs(block.getSample(1,n))):0;
+        if(sidechainMask&(1u<<ti)){
+            if(!i.mute&&(!anySolo||i.solo)){auto& detector=detectorSignals[(size_t)ti];const float* l=block.getReadPointer(0);const float* r=block.getNumChannels()>1?block.getReadPointer(1):l;
+                for(int n=0;n<count;++n)detector[(size_t)n]=std::max(std::abs(l[n]),std::abs(r[n]));}
+        }
     }
     for(int ti=0;ti<maxTracks;++ti){if(onlyTrack>=0&&ti!=onlyTrack)continue;auto& i=*instruments[(size_t)ti];auto& block=i.scratch;
         const auto* frozen=frozenAudio[(size_t)ti].current;const bool frozenPlaying=frozen&&i.controls&&frozen->session==i.controls->session&&frozen->asset&&frozen->asset->frames>1;
@@ -598,7 +602,7 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* input,int
         // clamp before the cast: a long valid song at a high rate exceeds INT_MAX frames
         // MASTER TEMPO lane: the tempo of each sub-block (at most 256 frames, so a ramp moves smoothly).
         const bool lane=mixes.current&&mixes.current->tempoAutomation.active();
-        if(lane){tempo=bpmFromAutomation(mixes.current->tempoAutomation.valueAt(beat));laneTempo=true;}else if(laneTempo){if(mixes.current)tempo=mixes.current->tempo;laneTempo=false;}
+        if(lane){tempo=bpmFromAutomation(mixes.current->tempoAutomation.valueAt(beat));busGraph.setTempo(tempo.load());laneTempo=true;}else if(laneTempo){if(mixes.current){tempo=mixes.current->tempo;busGraph.setTempo(tempo.load());}laneTempo=false;}
         const int remain=(int)std::clamp(std::ceil((boundary-beat)*sampleRate*60./tempo.load()),1.,(double)std::max(1,blockSize));int n=std::min({count-done,blockSize,remain,lane?256:blockSize});
         float* pointers[2]{};int used=std::min(2,channels);for(int ch=0;ch<used;++ch)pointers[ch]=output[ch]?output[ch]+done:nullptr;
         if(capture.active&&chaseRecord)chaseLiveRecord(beat);inputSegmentOffset=done;processLive(n,beat,capture.active.load());render(pointers,used,n,beat,soloClip);if(capture.active)capture.elapsed=capture.elapsed.load()+n*tempo.load()/(sampleRate*60);click(pointers,used,n,beat);currentBeat=beat+n*tempo.load()/(sampleRate*60.);currentSeconds=currentSeconds.load()+n/sampleRate;done+=n;
@@ -788,6 +792,7 @@ void AudioEngine::removeTrackSlot(int track){
     if(track<0||track>=maxTracks||!isManualTrack(track))return;
     for(int t=track;t<maxTracks;++t)unfreezeTrack(t);
     {const EngineControlLock lock(*this);
+        for(auto& inst:instruments)for(auto& fx:inst->effects)if(fx.plugin)remapNativeCompressorSource(fx.plugin.get(),track);
         std::rotate(instruments.begin()+track,instruments.begin()+track+1,instruments.begin()+maxTracks);
         for(int t=track;t<maxTracks;++t){auto& i=*instruments[(size_t)t];i.kind=t;i.releaseVoices();for(auto& revision:loadRevision[(size_t)t])++revision;
             meters[(size_t)t]=0;trackClip[(size_t)t]=false;liveHeld[(size_t)t].fill(0);livePedal[(size_t)t].fill(false);for(auto& mask:activeKeyMasks[(size_t)t])mask.store(0);for(auto& side:sideMeters[(size_t)t])side.store(0);}
@@ -831,10 +836,10 @@ void AudioEngine::capturePluginStates(Project& p){
     };
     for(size_t ti=0;ti<instruments.size()&&ti<p.tracks.size();++ti){
         auto& track=p.tracks[ti];track.instrumentState=capture((int)ti,0,track.instrumentState,cachedInstrumentStates[ti]);
-        for(auto& fx:track.effects)fx.state=capture((int)ti,fx.slot,fx.state,cachedEffectStates[ti][(size_t)(fx.slot-1)]);
+        for(auto& fx:track.effects)if(fx.slot>0&&fx.slot<=maxTrackEffects)fx.state=capture((int)ti,fx.slot,fx.state,cachedEffectStates[ti][(size_t)(fx.slot-1)]);
     }
-    for(auto& fx:p.masterEffects.effects)fx.state=capture(masterEffectTrack,fx.slot,fx.state,cachedMasterEffectStates[(size_t)(fx.slot-1)]);
-    for(int b=0;b<2;++b)for(auto& fx:p.returnEffects[(size_t)b].effects)fx.state=capture(returnEffectTrack+b,fx.slot,fx.state,cachedEffectStates[(size_t)(returnEffectTrack+b)][(size_t)(fx.slot-1)]);
+    for(auto& fx:p.masterEffects.effects)if(fx.slot>0&&fx.slot<=maxTrackEffects)fx.state=capture(masterEffectTrack,fx.slot,fx.state,cachedMasterEffectStates[(size_t)(fx.slot-1)]);
+    for(int b=0;b<2;++b)for(auto& fx:p.returnEffects[(size_t)b].effects)if(fx.slot>0&&fx.slot<=maxTrackEffects)fx.state=capture(returnEffectTrack+b,fx.slot,fx.state,cachedEffectStates[(size_t)(returnEffectTrack+b)][(size_t)(fx.slot-1)]);
     // Notifications for removed instances must not keep otherwise clean snapshots dirty.
     for(int ti=0;ti<engineTrackCount;++ti)for(int slot=0;slot<=maxTrackEffects;++slot)
         if((slot==0&&!instruments[(size_t)ti]->plugin)||(slot>0&&!effectPlugin(ti,slot)))pluginStateDirty[(size_t)ti][(size_t)slot].value.store(false,std::memory_order_release);
@@ -842,8 +847,8 @@ void AudioEngine::capturePluginStates(Project& p){
 }
 void AudioEngine::reusePluginStates(Project& p){
     if(pluginStateCaptured!=pluginStateGeneration)return;
-    for(auto& fx:p.masterEffects.effects)fx.state=cachedMasterEffectStates[(size_t)(fx.slot-1)];
-    for(int b=0;b<2;++b)for(auto& fx:p.returnEffects[(size_t)b].effects)if((size_t)(returnEffectTrack+b)<cachedEffectStates.size())fx.state=cachedEffectStates[(size_t)(returnEffectTrack+b)][(size_t)(fx.slot-1)];
+    for(auto& fx:p.masterEffects.effects)if(fx.slot>0&&fx.slot<=maxTrackEffects)fx.state=cachedMasterEffectStates[(size_t)(fx.slot-1)];
+    for(int b=0;b<2;++b)for(auto& fx:p.returnEffects[(size_t)b].effects)if(fx.slot>0&&fx.slot<=maxTrackEffects&&(size_t)(returnEffectTrack+b)<cachedEffectStates.size())fx.state=cachedEffectStates[(size_t)(returnEffectTrack+b)][(size_t)(fx.slot-1)];
     for(size_t ti=0;ti<p.tracks.size()&&ti<cachedInstrumentStates.size();++ti){p.tracks[ti].instrumentState=cachedInstrumentStates[ti];for(auto& fx:p.tracks[ti].effects)if(fx.slot>0&&fx.slot<=maxTrackEffects)fx.state=cachedEffectStates[ti][(size_t)(fx.slot-1)];}
 }
 void AudioEngine::restoreHosted(int track,const juce::String& state,int effectSlot){
@@ -926,18 +931,20 @@ juce::Result AudioEngine::renderExport(const Project& source,const juce::File& f
         const auto& settings=track.sampler;const int mode=settings.mode<0?(isDrumTrack((int)ti)?1:0):settings.mode;
         for(size_t ci=0;ci<track.clips.size();++ci)for(const auto& note:track.clips[ci].notes){double from=settings.start,to=settings.end;
             if(mode==2){int slice=note.pitch-settings.sliceBase;if(slice<0||slice>=settings.sliceCount)continue;from=settings.slices[(size_t)slice];to=slice+1<settings.sliceCount?settings.slices[(size_t)slice+1]:settings.end;}
+            const double noteBeat=p.clipStart((int)ti,(int)ci)+note.start;
+            const double noteBpm=p.bpmAt(noteBeat);
             const double pitch=(mode==2?0:note.pitch-track.sampleRoot)+settings.transpose+settings.fine*.01;
-            const double speed=settings.sync?p.settings.bpm/settings.sourceBpm:std::pow(2.,pitch/12.);
+            const double speed=settings.sync?noteBpm/settings.sourceBpm:std::pow(2.,pitch/12.);
             double duration=(to-from)*asset->seconds()/speed;
             // An audio clip plays only its region (trimmed start/end), not the whole file.
             if(track.clips[ci].audioOffset>=0&&track.clips[ci].audioDuration>0)duration=std::min(duration,track.clips[ci].audioDuration/speed+settings.release);
-            if(mode==0){const double gate=note.length*60./p.settings.bpm+settings.release;duration=settings.loop?gate:std::min(duration,gate);}
-            endSeconds=std::max(endSeconds,p.secondsAt(p.clipStart((int)ti,(int)ci)+note.start)+duration);
+            if(mode==0){const double gate=note.length*60./noteBpm+settings.release;duration=settings.loop?gate:std::min(duration,gate);}
+            endSeconds=std::max(endSeconds,p.secondsAt(noteBeat)+duration);
         }
     }
     double effectTail=3.;bool delayUsed=false,reverbUsed=false;for(const auto& track:p.tracks){reverbUsed=reverbUsed||track.sends[0]>0;delayUsed=delayUsed||track.sends[1]>0;}
     if(!p.returnChains&&reverbUsed)effectTail=std::max(effectTail,3.+p.buses[2].amount*12.);
-    if(!p.returnChains&&delayUsed){const auto& delay=p.buses[3];const double repeats=delay.feedback>0?std::ceil(std::log(.00003)/std::log(std::max(.00001,delay.feedback)))+1:1;effectTail=std::max(effectTail,repeats*delay.division*60./p.settings.bpm);}
+    if(!p.returnChains&&delayUsed){const auto& delay=p.buses[3];const double repeats=delay.feedback>0?std::ceil(std::log(.00003)/std::log(std::max(.00001,delay.feedback)))+1:1;effectTail=std::max(effectTail,repeats*delay.division*60./p.bpmAt(p.length()));}
     for(const auto& instrument:instruments){if(instrument->kind>=maxTracks)continue;double tail=3.;if(instrument->mode==2&&instrument->plugin){const double seconds=instrument->plugin->getTailLengthSeconds();if(std::isfinite(seconds)&&seconds>0)tail=std::max(tail,std::min(seconds,120.));}for(int k=0;k<instrument->effectCount;++k){const int id=instrument->effectOrder[(size_t)k]-1;if(auto* fx=instrument->effects[(size_t)id].plugin.get())if(!instrument->effectBypass[(size_t)id]){const double seconds=fx->getTailLengthSeconds();if(std::isfinite(seconds)&&seconds>0)tail+=std::min(seconds,120.);}}effectTail=std::max(effectTail,std::min(tail,120.));}
     if(p.returnChains){double returnTail=0;for(int b=0;b<2;++b){const bool used=std::any_of(p.tracks.begin(),p.tracks.end(),[b](const Track& track){return track.sends[(size_t)b]>0;});if(!used)continue;const auto& rack=*instruments[(size_t)(returnEffectTrack+b)];double tail=0;for(int k=0;k<rack.effectCount;++k){const int id=rack.effectOrder[(size_t)k]-1;if(auto* fx=rack.effects[(size_t)id].plugin.get())if(!rack.effectBypass[(size_t)id]){const double seconds=fx->getTailLengthSeconds();if(std::isfinite(seconds)&&seconds>0)tail=std::min(120.,tail+seconds);}}returnTail=std::max(returnTail,tail);}effectTail=std::min(120.,effectTail+returnTail);}
     if(onlyTrack<0&&!options.dry){const auto& rack=*instruments[(size_t)masterEffectTrack];for(int k=0;k<rack.effectCount;++k){const int index=rack.effectOrder[(size_t)k]-1;if(auto* effect=rack.effects[(size_t)index].plugin.get())if(!rack.effectBypass[(size_t)index]){const double tail=effect->getTailLengthSeconds();if(std::isfinite(tail)&&tail>0)effectTail=std::min(120.,effectTail+tail);}}}
@@ -960,7 +967,7 @@ juce::Result AudioEngine::renderExport(const Project& source,const juce::File& f
     const bool tempoLane=p.tempoAutomation.active();double exportBeat=0;struct TempoRestore{std::atomic<double>& t;double v;~TempoRestore(){t=v;}} tempoRestore{tempo,p.settings.bpm};   // with the MASTER TEMPO lane the position advances at each block's tempo
     for(juce::int64 at=0;at<renderTotal;){if(cancelled())return juce::Result::fail("Export cancelled.");int n=(int)std::min<juce::int64>(tempoLane?std::min(blockSize,256):blockSize,renderTotal-at);buffer.clear();
         const int skip=(int)std::clamp<juce::int64>(compensation-at,0,n);
-        {const EngineControlLock lock(*this);laneTempo=tempoLane;if(tempoLane){tempo=p.bpmAt(exportBeat);currentBeat=exportBeat;currentSeconds=(double)at/sampleRate;exportBeat+=n*tempo.load()/(sampleRate*60.);}else{currentBeat=at*p.settings.bpm/(sampleRate*60.);currentSeconds=(double)at/sampleRate;}render(buffer.getArrayOfWritePointers(),2,n,currentBeat,onlyTrack,true,analysis);}
+        {const EngineControlLock lock(*this);laneTempo=tempoLane;if(tempoLane){tempo=p.bpmAt(exportBeat);busGraph.setTempo(tempo.load());currentBeat=exportBeat;currentSeconds=(double)at/sampleRate;exportBeat+=n*tempo.load()/(sampleRate*60.);}else{currentBeat=at*p.settings.bpm/(sampleRate*60.);currentSeconds=(double)at/sampleRate;}render(buffer.getArrayOfWritePointers(),2,n,currentBeat,onlyTrack,true,analysis);}
         if(!modern&&options.loudnessGuard)guardLimiter.process(buffer,n);
         for(int ch=0;ch<2;++ch)for(int sample=0;sample<n;++sample){
             const float value=buffer.getSample(ch,sample);
