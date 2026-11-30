@@ -741,7 +741,7 @@ void MainComponent::arrangeFromVocal(){
     checkpoint();const int sections=fitToVocal(project,all,seed);
     const auto drumSeed=seed|1u;
     for(int ti=0;ti<(int)project.tracks.size();++ti){const auto& t=project.tracks[(size_t)ti];
-        if(t.locked||(ti>=trackCount&&!t.vocalChops))continue;
+        if(t.locked||(ti>=trackCount&&!t.vocalChops&&t.part<=0))continue;   // Sub bass and Counter melody follow the new chords too
         const bool audioTake=t.freeTimeline&&t.instrument=="sample"&&std::any_of(t.clips.begin(),t.clips.end(),[](const Clip& c){return c.audioOffset>=0;});
         if(audioTake)continue;
         generate(project,Scope::track,ti,0,isDrumTrack(ti)?drumSeed:((seed+(std::uint32_t)ti*0x9e3779b9U)|1u));}
