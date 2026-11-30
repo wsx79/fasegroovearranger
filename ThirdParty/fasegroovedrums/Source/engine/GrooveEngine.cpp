@@ -116,8 +116,8 @@ namespace
             case 6:           // garage: the hats and the rims shuffle harder than the rest
                 if (hats || shakers || l == Lane::rim) swingShare = 1.15;
                 break;
-            case 7:           // afro: straight hands, the congas just behind; the hats swing with the shaker
-                if (hands || shakers || hats || l == Lane::rim) swingShare = 0.5;   // (full-swing hats flammed against the shaker)
+            case 7:           // afro: one swing grid for every lane and for the band (keys, bass, guitar take the same
+                              // value), the congas just behind. Half-swung hands under full-swing hats and keys flammed.
                 if (l == Lane::conga) pushMs = 4.0;
                 break;
             case 10:          // neo soul & broken: the snare well behind, the hats a little
@@ -485,8 +485,8 @@ void GrooveEngine::collectStep (long long step, const DrumSettings& s, const Pre
     auto velocityFor = [&] (int lane, double level, int salt)
     {
         double v = s.velocity * level * (double) s.levels[(size_t) lane] * sectionVelocityScale (s.section);
-        if (s.section == Section::buildup)   // crescendo through the build-up, the snare from almost nothing
-            v *= lane == (int) Lane::snare ? 0.35 + 0.8 * buildProgress : 0.65 + 0.45 * buildProgress;
+        if (s.section == Section::buildup)   // crescendo through the build-up, the snare from almost nothing, up to
+            v *= lane == (int) Lane::snare ? 0.35 + 0.65 * buildProgress : 0.65 + 0.35 * buildProgress;   // the drop's level, never past it (1.15 made the drop a dip)
         // Humanize: the kick and the backbeat stay steady, the rest breathes.
         const bool steadyBackbeat = (lane == (int) Lane::snare || lane == (int) Lane::clap) && stepInBar % 4 == 0;
         const double spread = lane == (int) Lane::kick ? 3.0 : steadyBackbeat ? 5.0 : 12.0;
@@ -575,6 +575,10 @@ void GrooveEngine::collectStep (long long step, const DrumSettings& s, const Pre
         }
         else if (lane == (int) Lane::openHat && symbol == 'x' && ! groove.active)
             level *= stepInBar % 4 == 2 ? 1.0 : 1.0 - 0.15 * std::clamp ((double) s.accentGroove, 0.0, 1.0);   // the "and" sings
+        // Afro shaker and congas speak in accents: the written X loud, the ghosts really soft (the accent
+        // groove had squeezed them all into 63-76).
+        if (resolved.genre == 7 && (lane == (int) Lane::shaker || lane == (int) Lane::conga) && ! groove.active && handVelocity (lane) <= 0 && ! fromFill)
+            level = levelScale * (symbol == 'X' ? 1.05 : symbol == 'g' ? 0.38 : 0.7);
         roll = lane == (int) Lane::kick ? 1 : std::clamp (roll, 1, 4);   // a roll would take the kick off the grid
         if (roll > 1)
         {
@@ -617,7 +621,8 @@ void GrooveEngine::collectStep (long long step, const DrumSettings& s, const Pre
         if (inFill && ! fillKeeps (style, lane, customLanes))
             continue;
         if (lightStart && ((lane == (int) Lane::conga && settingsGenre (s) != 7 && settingsGenre (s) != 13)   // Afro/Latin congas play from the start
-                           || lane == (int) Lane::cowbell || lane == (int) Lane::tom))
+                           || lane == (int) Lane::cowbell
+                           || (lane == (int) Lane::tom && settingsGenre (s) != 7)))   // Afro toms are part of the groove from bar one
             continue;
         if (lane == (int) Lane::kick)
         {
@@ -762,8 +767,10 @@ void GrooveEngine::collectStep (long long step, const DrumSettings& s, const Pre
         }
         else
         {
-            // A fill every bar or two would crash all the time: only when it ends four bars.
-            const bool afterFill = isFillBar (bar - 1) && (s.forcedFillBar >= 0 || mod (sectionBar, 4) == 0);
+            // A fill every bar or two would crash all the time: only when it ends four bars, and only in a main
+            // or a drop (intros, breakdowns, build-ups and outros crashed after every fill).
+            const bool phrased = s.section == Section::main || s.section == Section::drop;
+            const bool afterFill = phrased && isFillBar (bar - 1) && (s.forcedFillBar >= 0 || mod (sectionBar, 4) == 0);
             const bool dropPhrase = s.section == Section::drop && mod (sectionBar, 8) == 0;
             crash = afterFill || dropPhrase;
         }

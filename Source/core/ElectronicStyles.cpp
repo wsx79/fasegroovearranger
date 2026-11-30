@@ -89,7 +89,7 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
         const double human=takeFeel(e.humanize,clip.feel[2],s.humanize);
         const bool offbeat=((int)std::lround(at*4)&1)!=0;
         at+=((int)(random%201)-100)*human*.00015;
-        if(offbeat)at+=(takeFeel(e.swing,clip.feel[1],s.swing))*.25;
+        if(offbeat)at+=(takeFeel(e.swing,clip.feel[1],s.swing))*.25/3.;   // the engines' scale (a third of a 16th at swing 1): the same knob swings the same in every genre
         at=std::clamp(at,0.,beats-1./960.);
         if(isHarmonicTrack(track)){
             // Do not drag an old harmony over the next chord, or humanise its
@@ -118,7 +118,8 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
             // figures that leave the four-to-the-floor kick its downbeats.
             static constexpr int cells[12][12]{{0,3,6,8,11,14,-1},{2,5,6,10,13,14,-1},{0,2,6,8,11,14,-1},{0,3,7,8,10,14,15,-1},{0,3,6,10,12,14,-1},{2,4,7,10,12,15,-1},{0,2,5,8,10,13,-1},{0,3,6,9,11,14,15,-1},
                 {1,2,3,5,6,7,9,10,11,13,14,15},{2,6,10,14,-1},{2,3,6,7,10,11,14,15,-1},{0,2,3,6,8,10,11,14,-1}};
-            const auto figure=draw(motif+97U)%(std::uint32_t)std::size(cells);
+            // the Electro drop rolls: its own rolling or gallop figure, not the main's line again (the two sounded alike)
+            const auto drawn=draw(motif+97U)%(std::uint32_t)std::size(cells);const auto figure=drop&&!techno?(drawn%2?8u:11u):drawn;
             for(int cell:cells[figure]){if(cell<0)break;if(cell!=cells[figure][0]&&(variation+(unsigned)cell*17)%100>(unsigned)(35+density*65))continue;
                 const double at=base+cell*.25;const auto chord=chordPerBar?barChord:chordForBeat(s,begin+at);int pitch=24+chord.rootPc;if(pitch<28)pitch+=12;
                 // Root anchors, with fifth/octave answers inside the same chord.

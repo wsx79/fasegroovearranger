@@ -423,7 +423,7 @@ int main(int argc,char** argv){try{
         bool noFades=true;for(const auto& t:a.tracks){for(double x=intro0;x<intro1;x+=.5)noFades=noFades&&t.volume.valueAt(x)==1;for(double x=outro0;x<outro1;x+=.5)noFades=noFades&&t.volume.valueAt(x)==1;}
         check(noFades,"no fade-in or fade-out in the intro and the outro");
         const auto& strings=a.tracks[2].volume;const double build=a.sectionStart(2),drop=a.sectionStart(3);
-        check(strings.active()&&strings.valueAt(build+1)<.95&&strings.valueAt(drop-.1)>1.05&&strings.valueAt(drop)==1,"a riser through the build-up, back to unity on the drop");
+        check(strings.active()&&strings.valueAt(build+1)<.95&&strings.valueAt(drop-.1)>=.95&&strings.valueAt(drop-.1)<=1.&&strings.valueAt(drop)==1,"a riser through the build-up up to unity, never past the drop level");
         const auto& sweep=a.tracks[3].parameters[0].curve;check(sweep.active()&&sweep.valueAt(build+1)<.4&&sweep.valueAt(drop-.1)>.75,"the plugin parameter sweeps up through the build-up");
         check(a.tracks[4].volume.isDefault()&&a.tracks[1].panAutomation.isDefault(),"kick and bass keep the floor");
         auto c=a;c.tracks[2].volume.locked=true;c.tracks[3].locked=true;const auto lockedStrings=c.tracks[2].volume.points;const auto lockedGuitar=c.tracks[3].panAutomation.points;

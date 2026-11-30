@@ -160,8 +160,8 @@ inline void verifyEditorRegenerate(){
             t.sections={{fga::Section::intro,8,"I"},{fga::Section::main,16,"A"},{fga::Section::buildup,8,"U"},{fga::Section::drop,16,"D"},{fga::Section::outro,8,"O"}};t.normalise();fga::generate(t,fga::Scope::song,0,0,31);
             const int ti=genre==fga::afroHouseGenre?13:genre==fga::deepHouseGenre?11:15;const double finish=t.sectionStart(3)-t.sections[2].dropGap;int riser=0;bool grid=true,quiet=true;
             for(size_t ci=0;ci<t.tracks[(size_t)ti].clips.size();++ci){const double at=t.clipStart(ti,(int)ci);for(const auto& n:t.tracks[(size_t)ti].clips[ci].notes){const double x=at+n.start;
-                if(x>=finish-8-1e-6&&x<finish){++riser;grid=grid&&std::abs(x*4-std::round(x*4))<1e-6;}if(x>=finish&&x<t.sectionStart(3)-1./32.)quiet=false;}}
-            check(riser>=16&&grid,"a riser builds over the last two bars into the drop, on the sixteenth grid");check(quiet,"the riser stops where the band stops");}
+                if(x>=finish-8-1e-6&&x<finish){++riser;const auto& tc=t.tracks[(size_t)ti].clips[ci];const double g=std::round(x*4),sw=((long long)g&1)?.25/3.*fga::takeFeel(t.tracks[(size_t)ti].engine.swing,tc.feel[1],t.settings.swing):0.;grid=grid&&std::abs(x-(g/4+sw))<1e-6;}if(x>=finish&&x<t.sectionStart(3)-1./32.)quiet=false;}}
+            check(riser>=16&&grid,"a riser builds over the last two bars into the drop, on the song's swung sixteenth grid");check(quiet,"the riser stops where the band stops");}
     }
     {   // SUB BASS and COUNTER MELODY: added parts written from the band, following it on every regeneration.
         auto q=fga::newProject(0);q.settings.randomAutomation=false;fga::generate(q,fga::Scope::song,0,0,99);

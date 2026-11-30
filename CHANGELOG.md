@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- One swing grid: keys, bass, guitar and lead take the drums' swing (in Afro House they swung 23-25 ms against the percussion's 12 ms); the family's one swing table (Afro 0.30); Electro and Techno swing on the same scale as every genre (the same knob swung three times as much).
+- The lead swings its own upbeats (it copied the nearest onset's timing and played almost straight).
+- Build-ups rise up to the drop's level, never past it (1.13-1.15 made the drop sound like a dip).
+- "Theme preview" is a short main, not an 8-bar drop right after the intro.
+- Gospel, Neo Soul and Chill are songs: 8- or 16-bar intros and outros with keys and bass from the first bar, verses of at most 32 bars, no DJ break before the verse.
+- A guitar chord mostly doubling the piano in unison moves an octave.
+- Pre-drop conga risers swing and move across the three congas.
+- Scales: Neo Soul draws Dorian and minor progressions too, Disco Dorian funk, Latin a harmonic-minor progression; Afro the new Afro & Latin vamps.
+- Electro drops roll their own bass figure.
+- Engines: Drums (accented Afro shaker and congas, crashes after fills only in mains and drops, Afro toms from bar one), Piano (top voice without leaps of a fifth, Latin Harmonic), Guitar (no Afro chord on the one).
 - Afro House: intros and outros are 32 bars of drums and percussion only (they came out 16 bars, with bass and keys in them); the bass picks lines that leave the four kicks to the kick drum (Afro Syncopation, Afro Tresillo) instead of the Deep Sub Hold; the drums no longer flam hats against the shaker, swing lighter, play the modern rim figure, never put the clap on 1 and 3 and tune their toms.
 - Gospel intros are 16 bars (they often came out 32).
 - Engines: Piano (flat borrowed chord names, harmonic major's iv as m6, Afro & Latin progressions, Clave Stabs on the clave), Drums (Latin Timbales clave, distinct presets, Afro Conga Run, Afro Poly 3:4), Guitar (Afro Pluck, Afro Palm 16ths, Afro Answer Lick).

@@ -326,11 +326,12 @@ namespace
         { "X... .... ..X. ....", 3 }, { "..x. .... .... ..X.", 2 } };
     const Cell swellCells[] {
         { "X... .... .... ....", 6 }, { "X... .... X... ....", 4 }, { ".... .... X... ....", 3 }, { "X... .... .... X...", 3 } };
-    // Afro: tumbao and partido alto, not a straight 16th arp.
+    // Afro: tumbao and partido alto, not a straight 16th arp. Never a chord on the one: the kick has it
+    // (73% of the random Afro guitars struck the downbeat with it).
     const Cell afroCells[] {
-        { "x..x ..x. ..x. .x..", 8 }, { ".x.x ..x. x.x. ..x.", 7 }, { "x.x. ..x. ..x. x...", 5 }, { "..x. x..x ..x. .x.x", 4 },
-        { "x..x ..x. x..x ..x.", 4 }, { "..x. ..x. x... ..x.", 3 }, { "x... ..x. ..x. x..x", 3 }, { ".x.. x..x ..x. .x..", 3 },
-        { "x..x .x.. ..x. x...", 3 }, { "..x. x... ..x. .x.x", 2 } };
+        { "...x ..x. ..x. .x..", 8 }, { ".x.x ..x. x.x. ..x.", 7 }, { "..x. ..x. ..x. x...", 5 }, { "..x. x..x ..x. .x.x", 4 },
+        { "...x ..x. x..x ..x.", 4 }, { "..x. ..x. x... ..x.", 3 }, { "...x ..x. ..x. x..x", 3 }, { ".x.. x..x ..x. .x..", 3 },
+        { ".x.x .x.. ..x. x...", 3 }, { "..x. x... ..x. .x.x", 2 } };
     const Cell afroRoot[] { { "x..x ..x. ..x. x...", 6 }, { "X... ..x. ..x. ....", 4 }, { "x... ..x. x... ..x.", 3 } };
     // Neo-soul and pads: space, not a grid filled in.
     const Cell neoCells[] {

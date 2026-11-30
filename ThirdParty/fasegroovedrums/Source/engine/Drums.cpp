@@ -452,8 +452,9 @@ float genreSwing (int category) noexcept
 {
     // In 16th shuffle: 50 + swing*100/6. 0.36 is 56%, 0.6 is 60%, 0.72 is 62%. Chicago jack sits
     // at 62%; soulful and disco play almost straight.
-    // Afro house shuffles its 16ths lightly (0.36, 56%: the swung shaker); Latin house stays almost straight.
-    static const float swing[] { 0.45f, 0.2f, 0.5f, 0.3f, 0.72f, 0.6f, 0.75f, 0.36f, 0.3f, 0.45f, 0.9f, 0.3f, 0.1f, 0.25f };
+    // Afro house shuffles its 16ths lightly (0.30, 55%: one grid for the whole band, about 12 ms at 122 BPM);
+    // Latin house stays almost straight. The family's one table: Piano and Guitar use the same values.
+    static const float swing[] { 0.45f, 0.2f, 0.5f, 0.3f, 0.72f, 0.6f, 0.75f, 0.3f, 0.3f, 0.45f, 0.9f, 0.3f, 0.1f, 0.25f };
     return category >= 0 && category < (int) std::size (swing) ? swing[category] : 0.2f;
 }
 

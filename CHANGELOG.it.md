@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Un'unica griglia di swing: tastiere, basso, chitarra e lead prendono lo swing della batteria (nell'Afro House swingavano 23-25 ms contro i 12 ms delle percussioni); un'unica tabella dello swing per la famiglia (Afro 0.30); Electro e Techno swingano sulla stessa scala degli altri generi (a parità di manopola swingavano tre volte tanto).
+- Il lead swinga i suoi levare (copiava il tempo della nota vicina e suonava quasi dritto).
+- I build-up salgono fino al livello del drop, mai oltre (1,13-1,15 faceva sembrare il drop un calo).
+- "Theme preview" è un main corto, non un drop di 8 battute subito dopo l'intro.
+- Gospel, Neo Soul e Chill sono canzoni: intro e outro di 8 o 16 battute con tastiere e basso dalla prima battuta, strofe di al massimo 32 battute, nessuna pausa DJ prima della strofa.
+- Un accordo di chitarra che raddoppia il piano all'unisono si sposta di un'ottava.
+- I riser di conga prima del drop swingano e passano tra le tre conga.
+- Scale: il Neo Soul usa anche progressioni doriche e minori, il Disco il funk dorico, il Latin una progressione in minore armonica; l'Afro i nuovi vamp Afro & Latin.
+- I drop Electro hanno una loro figura di basso rullata.
+- Motori: Drums (shaker e conga Afro accentati, crash dopo i fill solo in main e drop, tom Afro dalla prima battuta), Piano (voce alta senza salti di quinta, Latin Harmonic), Guitar (niente accordo Afro sull'1).
 - Afro House: intro e outro sono 32 battute di sola batteria e percussioni (uscivano da 16, con basso e tastiere); il basso sceglie linee che lasciano le quattro casse alla cassa (Afro Syncopation, Afro Tresillo) invece del Deep Sub Hold; la batteria non fa più il flam tra hat e shaker, swinga più leggera, suona la figura rim moderna, non mette mai il clap su 1 e 3 e accorda i tom.
 - Le intro Gospel sono di 16 battute (uscivano spesso da 32).
 - Motori: Piano (accordi in prestito con il bemolle, iv della maggiore armonica come m6, progressioni Afro & Latin, Clave Stabs sulla clave), Drums (clave dei Latin Timbales, preset distinti, Afro Conga Run, Afro Poly 3:4), Guitar (Afro Pluck, Afro Palm 16ths, Afro Answer Lick).

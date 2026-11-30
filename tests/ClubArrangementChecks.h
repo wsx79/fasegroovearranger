@@ -9,15 +9,17 @@ inline void verifyClubProject(const fga::Project& p,int genre,const std::string&
     const auto& profile=fga::genreProfile(genre);
     check(p.settings.bpm>=profile.minBpm&&p.settings.bpm<=profile.maxBpm,"tempo outside genre working range");
     const auto last=p.sections.size()-1;
+    // Gospel, Neo Soul and Chill are songs, not DJ tools: 8/16-bar intros with keys and bass from bar one
+    const bool song=genre==(int)fga::Genre::gospel||genre==(int)fga::Genre::neoSoul||genre==(int)fga::Genre::chill;
     const double outroEnd=p.sections.back().bars*4.;
     for(size_t si=0;si<p.sections.size();++si){
         check(p.sections[si].bars%8==0,"generated club section must have complete eight-bar phrases");
-        check(std::fmod(p.sectionStart((int)si),32.)==0,"DJ phrase boundary drift");
+        if(!song)check(std::fmod(p.sectionStart((int)si),32.)==0,"DJ phrase boundary drift");
         if(si>0&&si<last)check(p.sections[si].type!=fga::Section::intro&&p.sections[si].type!=fga::Section::outro,"mix passages belong at the song edges");
     }
     // The first/final phrase offers a rhythm-only blend. Musical layers are
     // introduced/removed within the same intro/outro, not outside the song.
-    for(int ti:{0,1,2,3,fga::leadTrack}){
+    for(int ti:{0,1,2,3,fga::leadTrack}){if(song)break;
         for(auto n:p.tracks[(size_t)ti].clips.front().notes)check(n.start>=32,"melodic instrument enters before the first mix phrase ends");
         for(auto n:p.tracks[(size_t)ti].clips.back().notes)check(n.start+n.length<=outroEnd-32+1e-8,"held harmony crosses into the final mix phrase");
     }
