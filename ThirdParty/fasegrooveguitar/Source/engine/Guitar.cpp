@@ -1073,7 +1073,7 @@ const std::vector<int>& patternsByCategory()
 float genreSwing (int category) noexcept
 {
     // The same swing per genre as Fase Groove Drums, so the guitar sits in the drums' pocket.
-    static const float swing[] { 0.45f, 0.2f, 0.5f, 0.3f, 0.72f, 0.6f, 0.75f, 0.3f, 0.3f, 0.45f, 0.9f, 0.3f, 0.1f };   // the family table (Drums genreSwing)
+    static const float swing[] { 0.45f, 0.2f, 0.5f, 0.3f, 0.72f, 0.6f, 0.75f, 0.3f, 0.3f, 0.45f, 0.9f, 0.3f, 0.1f, 0.25f };   // the family table (Drums genreSwing), Latin House last
     return category >= 0 && category < (int) std::size (swing) ? swing[category] : 0.2f;
 }
 

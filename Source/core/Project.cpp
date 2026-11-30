@@ -2127,7 +2127,7 @@ static void chordTake(Clip& c,std::uint32_t salt,double beats,bool anticipate){
 }
 // Latin House guitar plays a montuno of its own instead of the Afro guitar cells the engine shares:
 // a two-bar syncopated figure (the take picks one of three), on the chords the engine voiced.
-static void latinMontuno(Clip& c,double beats){
+static void latinMontuno(Clip& c,double beats,double swing=0){   // swing: the band's delay of an upbeat 16th, in beats
     if(c.notes.size()<3)return;
     static const char* const cells[]{"x.x..x.x.x..x.x...x..x.x.x.x.x.x","..x.x..x..x.x..x..x.x..x.x..x.x.","x..x.x.x..x..x.x.x..x.x.x..x.x.x"};
     const char* cell=cells[mix(c.motifSeed^0x6d0e7a1fU)%3];
@@ -2147,7 +2147,7 @@ static void latinMontuno(Clip& c,double beats){
         else{const Note& top=voices.back();play.push_back(top);
             if((step/2)%2==0)play.push_back(voices[voices.size()-2]);
             else{Note low=top;low.pitch=top.pitch-12;if(low.pitch>=voices.front().pitch)play.push_back(low);else play.push_back(voices[voices.size()-2]);}}
-        for(const auto& n:play){Note m=n;m.start=at;m.length=std::min(.22,beats-at);m.velocity=std::clamp(n.velocity+(step%4==0?6:step%2?-8:0),1,127);out.push_back(m);}}
+        for(const auto& n:play){Note m=n;m.start=std::min(beats-1./32.,at+(step%2?swing:0.));m.length=std::min(.22,beats-m.start);m.velocity=std::clamp(n.velocity+(step%4==0?6:step%2?-8:0),1,127);out.push_back(m);}}
     if(out.size()>=3){c.notes=out;tidyNotes(c,beats);}
 }
 static void pianoMotif(Clip& c,const Project& p,double length){
@@ -2694,7 +2694,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
             if(ti==1&&e.pattern<0&&!isElectronicGenre(s.genre))bassApproach(clip,p,p.clipStart(ti,(int)si),beats);
             if(ti==0&&e.pattern<0){pianoMotif(clip,p,beats);pianoTake(clip,p,beats);}
             if(ti==2&&e.pattern<0&&!isElectronicGenre(s.genre))chordTake(clip,0x51a77e55U,beats,false);   // string pads: each take its own voicing and restrike (no anticipation: a pad holds its chord)
-            if(ti==3&&e.pattern<0&&s.genre==latinHouseGenre&&!p.settings.guitarLead)latinMontuno(clip,beats);   // a chosen pattern plays as written
+            if(ti==3&&e.pattern<0&&s.genre==latinHouseGenre&&!p.settings.guitarLead)latinMontuno(clip,beats,.25/3.*takeFeel(e.swing,clip.feel[1],s.swing));   // a chosen pattern plays as written; on the band's swing (it was straight)
             if(t.engine.humanizeSeed&&(!isDrumTrack(ti)||isElectronicGenre(p.settings.genre)))applyFeelSeed(clip,t.engine.humanizeSeed,takeFeel(t.engine.humanize,clip.feel[2],p.settings.humanize));
             if(ti==2){varyStringsTake(clip);clip.stringsStyleAtGeneration=s.stringsMode;}
             if((ti!=0&&ti!=2&&ti!=3&&ti!=leadTrack)||period>0)livePerformance(clip,p,ti,beats);   // band loops: the passes leave them as written

@@ -1,5 +1,10 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- The Latin guitar montuno plays on the band's swing (it was straight).
+- Engines: Guitar (no Afro chord on the one from the added chord part), Drums (accented plain Afro shaker and conga lines), Piano (Afro Phrygian label).
+
 ## 0.64.0
 
 - One swing grid: keys, bass, guitar and lead take the drums' swing (in Afro House they swung 23-25 ms against the percussion's 12 ms); the family's one swing table (Afro 0.30); Electro and Techno swing on the same scale as every genre (the same knob swung three times as much).

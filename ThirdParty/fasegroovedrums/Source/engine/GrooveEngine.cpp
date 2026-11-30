@@ -578,7 +578,7 @@ void GrooveEngine::collectStep (long long step, const DrumSettings& s, const Pre
         // Afro shaker and congas speak in accents: the written X loud, the ghosts really soft (the accent
         // groove had squeezed them all into 63-76).
         if (resolved.genre == 7 && (lane == (int) Lane::shaker || lane == (int) Lane::conga) && ! groove.active && handVelocity (lane) <= 0 && ! fromFill)
-            level = levelScale * (symbol == 'X' ? 1.05 : symbol == 'g' ? 0.38 : 0.7);
+            level = levelScale * (symbol == 'X' ? 1.05 : symbol == 'g' ? 0.38 : stepInBar % 2 != 0 ? 0.55 : stepInBar % 4 == 2 ? 0.8 : 0.68);   // a line of plain x still speaks: the "and" up, the 16ths down
         roll = lane == (int) Lane::kick ? 1 : std::clamp (roll, 1, 4);   // a roll would take the kick off the grid
         if (roll > 1)
         {

@@ -626,6 +626,16 @@ namespace
                     return;
 
         Random r (seed * 2654435761u + 0x9E3779B9u);
+        // Afro: offbeat chanks, never a chord on the one with the kick (the added "X..." stab put it there in 73% of seeds)
+        if (genre == afro)
+        {
+            auto& chank = p[Lane::chank];
+            const auto offbeats = compact (r.chance (0.5f) ? "..x. ..x. ..x. ..x." : "..x. ..x. ..x. .x..");
+            for (size_t i = 0; i < chank.size(); ++i)
+                if (offbeats[i % offbeats.size()] != '.' && chank[i] == '.')
+                    chank[i] = offbeats[i % offbeats.size()];
+            return;
+        }
         const Lane lane = genre == dance ? Lane::power : genre == gospel ? Lane::strumDown : Lane::stab;
         const auto cell = compact (r.pick ({ "X... .... .... ....", "X... .... ..x. ....", "X... .... .... ..x.",
                                              "X... ..x. .... ....", "X... .... x... ...." }));
