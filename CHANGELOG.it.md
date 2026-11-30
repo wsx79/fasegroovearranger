@@ -1,5 +1,9 @@
 # Novità — Fase Groove Arranger
 
+## 0.63.0
+
+- ARRANGIA DALLA VOCE riscrive anche `Sub bass` e `Counter melody` sui nuovi accordi (dalla 0.62.1 restavano sugli accordi precedenti e potevano stonare).
+
 ## 0.62.1
 
 - Arrangiamento da voce e riferimento: `Forma dal brano di riferimento` conserva ora forma, tonalità, scala e tempo estratti dall'audio invece di sovrascriverli in generazione; corretti la normalizzazione CMND per le note vocali acute e la discesa al minimo locale nel pitch tracker YIN (con accelerazione 5×–10×); `ARRANGIA DALLA VOCE` condivide un unico seed di kit tra tutte le tracce batteria, aggiorna anche le tracce MIDI su Sampler e i `Vocal chops` aggiunti, eliminando rigenerazioni ridondanti; `Melodia in MIDI` non crea più un passo Undo vuoto al limite tracce.

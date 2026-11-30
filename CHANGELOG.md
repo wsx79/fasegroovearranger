@@ -1,5 +1,9 @@
 # Changelog — Fase Groove Arranger
 
+## 0.63.0
+
+- ARRANGE FROM VOCAL also rewrites `Sub bass` and `Counter melody` on the new chords (since 0.62.1 they kept the previous chords and could sound out of key).
+
 ## 0.62.1
 
 - Vocal & reference arrangement: `Song form from reference` now preserves the reference audio's detected form, key, scale and tempo instead of overwriting them on generation; fixed YIN pitch-tracker CMND normalization for high vocal notes and local-minimum descent while speeding up analysis 5×–10×; `ARRANGE FROM VOCAL` now shares one drum-kit seed across all drum lanes, updates Sampler-based MIDI tracks and added `Vocal chops`, and removes redundant regeneration passes; `Melody to MIDI` no longer pushes an empty Undo step at the track limit.
