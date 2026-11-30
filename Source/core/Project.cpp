@@ -2643,6 +2643,13 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
                 gs.tempo=s.bpm; gs.roomForBand=true; gs.numChords=ps.progressionLength; gs.fillEveryBars=e.fillEvery; gs.variationEvery=e.variationEvery; gs.fillStyle=(fgg::FillStyle)(e.fillStyle<0?(int)fgg::FillStyle::mix:std::min(e.fillStyle,fgg::numFillStyles-1));
                 gs.velocity=e.velocity;gs.accentGroove=(float)e.accent;gs.strumMs=(float)(e.strum*80);gs.grooveBars=e.grooveBars;gs.segmentOrder=e.segments;gs.letRing=e.letRing;gs.roomForBand=e.roomForBand;gs.pushChanges=e.pushChanges;gs.strumAfterFill=e.afterFill;
                 for(size_t l=0;l<12;++l){gs.levels[l]=(float)e.laneLevel[l];gs.laneSwing[l]=(float)e.laneSwing[l];gs.laneShift[l]=(float)e.laneShift[l];gs.octaves[l]=e.laneOctave[l];gs.muted[l]=e.laneMute[l];}
+                // Piano House and '90s: the piano's right hand sits where the guitar's high shapes do (24% and 45% of the guitar
+                // notes were unisons with it, now about 15% and 27%). The high lanes (stab, chank, scratch, slide, arpeggio) move
+                // an octave: down under the Piano House keys, up above the '90s octave triads. A lane the user moved keeps its octave.
+                if(std::all_of(e.laneOctave.begin(),e.laneOctave.end(),[](int o){return o==0;})){
+                    if(s.genre==(int)Genre::pianoHouse)for(int l:{2,3,4,5,7})gs.octaves[(size_t)l]=-1;
+                    // '90s: the piano's octave triads span two octaves from the middle down: the guitar's high shapes ring above them
+                    if(s.genre==(int)Genre::ninetiesHouse)for(int l:{2,3,4,5,7})gs.octaves[(size_t)l]=1;}
                 sgk::GrooveSettings colour;colour.extension=(sgk::Extension)s.extension;colour.section=(sgk::Section)engineType;const auto ext=sgk::GrooveEngine::sectionExtension(colour);
                 for(int i=0;i<ps.progressionLength;++i) gs.chords[(size_t)i]=bandChord(ps.keyRoot,(int)ps.scale,ps.progression[(size_t)i],ps.freeChords[(size_t)i],ext);
                 if(mixing){gs.fillEveryBars=0;gs.variationEvery=0;}

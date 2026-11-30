@@ -1,7 +1,8 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.66.0
 
+- The guitar has its own register in Piano House and '90s: its high shapes (stab, chank, scratch, slide, arpeggio) play an octave under the Piano House keys and above the '90s octave triads (unisons with the piano fall from 24% to about 15% and from 45% to about 27%).
 - Keys no longer strike some notes twice 29 ms apart: the piano motif grouped an arpeggiated chord as two attacks and copied the whole chord for each (7% of the notes in Afro, 3-4% in '90s, Latin and Piano House; it was also the keys' extra swing in Afro).
 - Electro drops differ in keys, guitar and drums too, not only bass and lead.
 

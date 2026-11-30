@@ -1,7 +1,8 @@
 # Novità — Fase Groove Arranger
 
-## Unreleased
+## 0.66.0
 
+- La chitarra ha un suo registro in Piano House e '90s: le forme alte (stab, chank, scratch, slide, arpeggio) suonano un'ottava sotto le tastiere Piano House e sopra le triadi in ottava del '90s (gli unisoni col piano scendono dal 24% a circa il 15% e dal 45% a circa il 27%).
 - Le keys non suonano più alcune note due volte a 29 ms di distanza: il motivo del piano divideva un accordo arpeggiato in due attacchi e copiava l'accordo intero per ciascuno (7% delle note in Afro, 3-4% in '90s, Latin e Piano House; era anche lo swing in più delle keys Afro).
 - I drop Electro cambiano anche keys, chitarra e batteria, non solo basso e lead.
 
