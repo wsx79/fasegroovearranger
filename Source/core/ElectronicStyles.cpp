@@ -119,7 +119,7 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
             static constexpr int cells[12][12]{{0,3,6,8,11,14,-1},{2,5,6,10,13,14,-1},{0,2,6,8,11,14,-1},{0,3,7,8,10,14,15,-1},{0,3,6,10,12,14,-1},{2,4,7,10,12,15,-1},{0,2,5,8,10,13,-1},{0,3,6,9,11,14,15,-1},
                 {1,2,3,5,6,7,9,10,11,13,14,15},{2,6,10,14,-1},{2,3,6,7,10,11,14,15,-1},{0,2,3,6,8,10,11,14,-1}};
             // the Electro drop rolls: its own rolling or gallop figure, not the main's line again (the two sounded alike)
-            const auto drawn=draw(motif+97U)%(std::uint32_t)std::size(cells);const auto figure=drop&&!techno?(drawn%2?8u:11u):drawn;
+            const auto drawn=draw(motif+97U)%(std::uint32_t)std::size(cells);static constexpr unsigned dropFigures[4]{8u,9u,10u,11u};const auto figure=drop&&!techno?dropFigures[(drawn+(unsigned)std::lround(std::max(0.,begin)/32.))%4u]:drawn;   // four rolling, offbeat and gallop figures: one drop is not the next
             for(int cell:cells[figure]){if(cell<0)break;if(cell!=cells[figure][0]&&(variation+(unsigned)cell*17)%100>(unsigned)(35+density*65))continue;
                 const double at=base+cell*.25;const auto chord=chordPerBar?barChord:chordForBeat(s,begin+at);int pitch=24+chord.rootPc;if(pitch<28)pitch+=12;
                 // Root anchors, with fifth/octave answers inside the same chord.
@@ -201,7 +201,7 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
             else if(lane==2){if(!breakdown){hit(1,techno?89:111);hit(3,techno?95:115);if(variant%3==1&&bar%4==3)hit(2.75,52);if(variant%3==2&&bar%4==1)hit(3.875,58);if(techno&&variant%4==2&&bar%2==1)hit(3.75,62);}}
             else if(lane==4){const int steps=techno||variant%2?16:8;for(int step=0;step<steps;++step){if(breakdown&&step%4!=2)continue;if(step%2&&(density<.35||(draw(motif+unsigned(step)*53U)%5==0)))continue;hit(step*4./steps,(step%4==2?85:techno?58:70)+(int)(variation%8));}}
             else if(lane==5){if(!breakdown&&!build)for(int beat=0;beat<4;++beat)if(beat==0||(draw(motif+unsigned(beat)*71U)%5!=0))hit(beat+.5,drop?96:80);}
-            else if(lane==6){if(drop&&(techno||bar%8>=4)){const int pattern=variant%3;if(pattern==0){hit(1,techno?85:75);hit(3,techno?90:82);if(bar%4==3)hit(3.75,65);}else for(int beat=0;beat<4;++beat)hit(beat+(pattern==1?.5:.0),techno?80:67);}}
+            else if(lane==6){if(drop&&(techno||bar%8>=4)){const int pattern=(variant+(techno?0:(int)std::lround(std::max(0.,begin)/32.)))%3;if(pattern==0){hit(1,techno?85:75);hit(3,techno?90:82);if(bar%4==3)hit(3.75,65);}else for(int beat=0;beat<4;++beat)hit(beat+(pattern==1?.5:.0),techno?80:67);}}
             else if(lane==7){if(!breakdown)for(int step=1;step<16;step+=2)if((variation+step*31)%100<(unsigned)(density*100))hit(step*.25,54+(step%4)*7);}
             else if(lane==3){if(!mixing&&!breakdown&&bar%2==variant%2){hit(1.75,65);if(techno)hit(3.25,60);}}
             else if(lane==8){if(!techno&&drop&&bar%2==0){hit(.5,68);hit(2.5,75);}}

@@ -1958,7 +1958,11 @@ static void ensembleVoicing(Project& p,const std::function<bool(int,int)>& inSco
         for(size_t ci=0;ci<gt.clips.size();++ci){auto& c=gt.clips[ci];if(c.locked||c.notes.empty()||!inScope(3,(int)ci))continue;const double at=p.clipStart(3,(int)ci);
             std::map<long,std::vector<size_t>> chords;for(size_t i=0;i<c.notes.size();++i)chords[std::lround(c.notes[i].start*8)].push_back(i);
             for(const auto& [onset,idx]:chords){int same=0,low=128,high=-1;for(size_t i:idx){const auto& n=c.notes[i];low=std::min(low,n.pitch);high=std::max(high,n.pitch);if(unison(n.pitch,at+n.start,at+n.start+n.length))++same;}
-                if(same*2<=(int)idx.size()||same==0)continue;const int shift=high+12<=84?12:low-12>=48?-12:0;if(!shift)continue;for(size_t i:idx)c.notes[i].pitch+=shift;}
+                if(same==0)continue;
+                // a few doubled notes in a fuller chord: those notes leave the guitar (the piano already plays them), the rest stays where it is
+                if(same*2<=(int)idx.size()){for(size_t i:idx){auto& n=c.notes[i];if(!unison(n.pitch,at+n.start,at+n.start+n.length))continue;
+                    for(int q:{n.pitch+12,n.pitch-12})if(q>=48&&q<=84&&!unison(q,at+n.start,at+n.start+n.length)&&std::none_of(idx.begin(),idx.end(),[&](size_t k){return c.notes[k].pitch==q;})){n.pitch=q;break;}}continue;}   // a few doubled notes: each moves an octave, the chord keeps its size
+                const int shift=high+12<=84?12:low-12>=48?-12:0;if(!shift)continue;for(size_t i:idx)c.notes[i].pitch+=shift;}
             tidyNotes(c,p.clipLength(3,(int)ci));}}}}
     auto& guitar=p.tracks[3];
     if(!guitar.locked&&!bass.empty())for(size_t ci=0;ci<guitar.clips.size();++ci){auto& c=guitar.clips[ci];if(c.locked||!inScope(3,(int)ci))continue;const double at=p.clipStart(3,(int)ci);
@@ -2071,7 +2075,9 @@ static void livePerformance(Clip& c,const Project& p,int ti,double beats){
     static constexpr double driftMs[legacyTrackCount+1]{5.5,4.5,8,5.5, 0,2,2,3,3.5,3,3,4,4,4,3.5,3,0, 7};
     const int slot=ti==leadTrack?legacyTrackCount:ti;if(slot<0||slot>legacyTrackCount)return;
     const auto& t=p.tracks[(size_t)ti];const double human=takeFeel(t.engine.humanize,c.feel[2],p.settings.humanize);if(human<=.01)return;   // HUMANIZE 0: exactly as written
-    const double scale=(isElectronicGenre(p.settings.genre)?.5:1.)*std::clamp(.6+human*1.6,.6,1.4),ms=driftMs[slot]*scale;
+    // Afro House plays on one tight grid with its percussion: the band's late drift (keys sat about 7 ms behind) shrinks to a hair
+    const double genreScale=isElectronicGenre(p.settings.genre)?.5:p.settings.genre==(int)Genre::afroHouse&&(ti<4||ti==leadTrack)?.3:1.;
+    const double scale=genreScale*std::clamp(.6+human*1.6,.6,1.4),ms=driftMs[slot]*scale;
     const double beat=60000./std::max(30.,p.settings.bpm);   // ms per beat
     std::uint32_t r=mix(c.seed^mix((std::uint32_t)ti*0x9e3779b1U+0x51ed270bU));auto dice=[&](){return nextDice(r);};
     // the drift: one value per beat, each pulled back toward zero (it wanders, it does not run away)

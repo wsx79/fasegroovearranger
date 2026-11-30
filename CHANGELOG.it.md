@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Nell'Afro House tastiere, basso, chitarra e lead restano solo un soffio dietro la griglia (le tastiere stavano circa 7 ms dietro le percussioni).
+- Le note della chitarra all'unisono col piano si spostano di un'ottava, una per una, e l'accordo resta intero (Piano House e '90s raddoppiavano ancora fino al 44%).
+- I drop Electro sono diversi tra loro: ognuno sceglie la sua figura di basso (quattro figure rullate, in levare e al galoppo) e il suo pattern di percussioni.
 - Il montuno Latin della chitarra suona sullo swing della band (era dritto).
 - Motori: Guitar (niente accordo Afro sull'1 dalla parte di accordi aggiunta), Drums (linee Afro di shaker e conga senza accenti scritti ora accentate), Piano (nome di Afro Phrygian).
 

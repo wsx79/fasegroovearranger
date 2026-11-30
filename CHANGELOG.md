@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Afro House keys, bass, guitar and lead drift behind the grid by a hair only (keys sat about 7 ms behind the percussion).
+- Guitar notes doubling the piano in unison move an octave, one by one, the chord keeping its size (Piano House and '90s still doubled up to 44%).
+- Electro drops differ from each other: each draws its own bass figure (four rolling, offbeat and gallop figures) and percussion pattern.
 - The Latin guitar montuno plays on the band's swing (it was straight).
 - Engines: Guitar (no Afro chord on the one from the added chord part), Drums (accented plain Afro shaker and conga lines), Piano (Afro Phrygian label).
 
