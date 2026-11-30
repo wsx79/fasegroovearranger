@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## Unreleased
+
+- Spariscono del tutto le note doppie delle keys: il motivo del piano raggruppa un accordo arpeggiato per sedicesimo (sulla griglia da 1/32 un accordo diviso a cavallo di un 32° suonava ancora due volte, l'1-2% delle note).
+- Windows: la barra del titolo scura si applica una volta per finestra (veniva reimpostata su tutte le finestre 20 volte al secondo).
+- SYNC è tradotto nel browser dei campioni; pulsanti e manopole hanno un nome per i lettori di schermo.
+
 ## 0.66.0
 
 - La chitarra ha un suo registro in Piano House e '90s: le forme alte (stab, chank, scratch, slide, arpeggio) suonano un'ottava sotto le tastiere Piano House e sopra le triadi in ottava del '90s (gli unisoni col piano scendono dal 24% a circa il 15% e dal 45% a circa il 27%).

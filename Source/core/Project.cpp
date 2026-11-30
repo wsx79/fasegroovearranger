@@ -2160,7 +2160,7 @@ static void pianoMotif(Clip& c,const Project& p,double length){
     if(isElectronicGenre(p.settings.genre)||c.notes.size()<8)return;
     {   // decisions read the written grid (1/32), so a feel that moves a chord a few ms never changes them
         const int bars=(int)std::floor(length/4+1e-9);auto q=[](double x){return std::round(x*8)/8;};
-        auto groups=[&](int bar){std::vector<std::vector<Note>> g;for(const auto& n:c.notes){if(q(n.start)<bar*4-1e-9||q(n.start)>=bar*4+4-1e-9)continue;if(g.empty()||q(n.start)-q(g.back().front().start)>1e-9)g.push_back({});g.back().push_back(n);}return g;};   // one group per attack on the 1/32 grid: an arpeggiated chord (ms apart) is one attack, not two
+        auto groups=[&](int bar){std::vector<std::vector<Note>> g;for(const auto& n:c.notes){if(q(n.start)<bar*4-1e-9||q(n.start)>=bar*4+4-1e-9)continue;if(g.empty()||std::lround(n.start*4)!=std::lround(g.back().front().start*4))g.push_back({});g.back().push_back(n);}return g;};   // one group per attack on the 16th grid: an arpeggiated chord (ms apart, even across a 32nd) is one attack, not two
         std::sort(c.notes.begin(),c.notes.end(),byStartPitch);
         bool changed=false;
         for(int phrase=0;phrase+2<bars;phrase+=4){const int from=phrase,to=phrase+2;const auto src=groups(from),dst=groups(to);
@@ -2168,7 +2168,7 @@ static void pianoMotif(Clip& c,const Project& p,double length){
             if(q(dst.front().front().start)-to*4>1.+1e-9||q(dst.back().front().start)-to*4<2.-1e-9)continue;   // a bar with a gap keeps its own notes
             double srcV=0,dstV=0;int sn=0,dn=0;for(const auto& g:src)for(const auto& n:g){srcV+=n.velocity;++sn;}for(const auto& g:dst)for(const auto& n:g){dstV+=n.velocity;++dn;}const double scale=(dstV/dn)/std::max(1.,srcV/sn);
             std::vector<Note> made;double lastAt=-1;
-            for(const auto& g:src){const double rel=g.front().start-from*4,at=to*4+rel;if(std::abs(q(at)-lastAt)<1e-9)continue;lastAt=q(at);   // the chord is copied once per attack (twice, it struck its notes again 29 ms later)
+            for(const auto& g:src){const double rel=g.front().start-from*4,at=to*4+rel;if(std::abs(std::round(at*4)/4-lastAt)<1e-9)continue;lastAt=std::round(at*4)/4;   // the chord is copied once per attack (twice, it struck its notes again 29 ms later)
                 const std::vector<Note>* chord=&dst.front();for(const auto& d:dst)if(q(d.front().start)<=q(at)+1e-6)chord=&d;   // the chord this bar holds at that moment
                 double len=0;for(const auto& n:g)len=std::max(len,n.length);len=std::min(len,to*4+4-at-1./64.);if(len<1./32.)continue;
                 const int vel=(int)std::lround(g.front().velocity*scale);

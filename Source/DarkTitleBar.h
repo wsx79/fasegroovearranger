@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <set>
 #if JUCE_WINDOWS
  #ifndef NOMINMAX
   #define NOMINMAX 1
@@ -31,10 +32,14 @@ inline void applyDarkTitleBar(juce::Component&){}
 // later. Cheap enough for the UI timer: a handful of pointers and a set lookup.
 inline void applyDarkTitleBarToAll(){
    #if JUCE_WINDOWS
+    // each native window once (it ran 20 times a second on every window): a handle seen before is skipped,
+    // and handles of closed windows are forgotten so a reused one is dressed again
+    static std::set<void*> done;std::set<void*> open;
     for(int i=0;i<juce::TopLevelWindow::getNumTopLevelWindows();++i)
         if(auto* window=juce::TopLevelWindow::getTopLevelWindow(i))
             if(dynamic_cast<juce::DocumentWindow*>(window)!=nullptr)
-                applyDarkTitleBar(*window);
+                if(auto* peer=window->getPeer())if(void* handle=peer->getNativeHandle()){open.insert(handle);if(done.insert(handle).second)applyDarkTitleBar(*window);}
+    for(auto it=done.begin();it!=done.end();)it=open.count(*it)?std::next(it):done.erase(it);
    #endif
 }
 }

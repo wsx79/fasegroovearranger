@@ -1886,3 +1886,4 @@
 { "beats", "battiti", "tiempos", "temps", "Schläge", "tempos" },
 { "feedback", "feedback", "realimentación", "rétroaction", "Feedback", "feedback" },
 { "WET", "WET", "WET", "WET", "WET", "WET" },
+{ "SYNC", "SINCRO", "SINCRO", "SYNCHRO", "SYNC", "SINCRONIA" },

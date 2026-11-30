@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- Keys double strikes are gone for good: the piano motif groups an arpeggiated chord by 16th (on the 1/32 grid a chord split across a 32nd still struck twice, 1-2% of the notes).
+- Windows: the dark title bar is applied once per window (it was set on every window 20 times a second).
+- SYNC is translated in the sample browser; buttons and knobs have names for screen readers.
+
 ## 0.66.0
 
 - The guitar has its own register in Piano House and '90s: its high shapes (stab, chank, scratch, slide, arpeggio) play an octave under the Piano House keys and above the '90s octave triads (unisons with the piano fall from 24% to about 15% and from 45% to about 27%).
