@@ -116,8 +116,8 @@ namespace
             case 6:           // garage: the hats and the rims shuffle harder than the rest
                 if (hats || shakers || l == Lane::rim) swingShare = 1.15;
                 break;
-            case 7:           // afro: straight hands, the congas just behind
-                if (hands || shakers || l == Lane::rim) swingShare = 0.5;
+            case 7:           // afro: straight hands, the congas just behind; the hats swing with the shaker
+                if (hands || shakers || hats || l == Lane::rim) swingShare = 0.5;   // (full-swing hats flammed against the shaker)
                 if (l == Lane::conga) pushMs = 4.0;
                 break;
             case 10:          // neo soul & broken: the snare well behind, the hats a little
@@ -663,6 +663,9 @@ void GrooveEngine::collectStep (long long step, const DrumSettings& s, const Pre
         int note = s.notes[(size_t) lane];
         if (lane == (int) Lane::conga && (settingsGenre (s) == 7 || settingsGenre (s) == 13))   // Afro House, Latin House
             note = nearNote (lane, stepInBar == 7 || stepInBar == 15 ? 1 : symbol == 'g' ? -1 : 0);   // 64 Low Conga, 62 Mute Hi Conga
+        // ...and their toms are tuned: high in the first half of the bar, the floor tom answering at its end
+        if (lane == (int) Lane::tom && (settingsGenre (s) == 7 || settingsGenre (s) == 13))
+            note = nearNote (lane, stepInBar >= 12 ? -2 : stepInBar < 6 ? 2 : 0);   // 43 / 45 / 47
         add (lane, symbol, note, 1.0, false, roll);
     }
     // The open hat and the closed hat on the same step: the open hat (one hi-hat can't play both, and the

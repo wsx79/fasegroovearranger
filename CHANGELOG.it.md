@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## Unreleased
+
+- Afro House: intro e outro sono 32 battute di sola batteria e percussioni (uscivano da 16, con basso e tastiere); il basso sceglie linee che lasciano le quattro casse alla cassa (Afro Syncopation, Afro Tresillo) invece del Deep Sub Hold; la batteria non fa più il flam tra hat e shaker, swinga più leggera, suona la figura rim moderna, non mette mai il clap su 1 e 3 e accorda i tom.
+- Le intro Gospel sono di 16 battute (uscivano spesso da 32).
+- Motori: Piano (accordi in prestito con il bemolle, iv della maggiore armonica come m6, progressioni Afro & Latin, Clave Stabs sulla clave), Drums (clave dei Latin Timbales, preset distinti, Afro Conga Run, Afro Poly 3:4), Guitar (Afro Pluck, Afro Palm 16ths, Afro Answer Lick).
+
 ## 0.63.0
 
 - ARRANGIA DALLA VOCE riscrive anche `Sub bass` e `Counter melody` sui nuovi accordi (dalla 0.62.1 restavano sugli accordi precedenti e potevano stonare).

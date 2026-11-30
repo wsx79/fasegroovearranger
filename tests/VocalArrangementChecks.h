@@ -126,7 +126,7 @@ inline void verifyReviewFixes2(){
         double bass=1e9,strings=1e9;for(const auto& n:p.tracks[1].clips[0].notes)bass=std::min(bass,n.start);for(const auto& n:p.tracks[2].clips[0].notes)strings=std::min(strings,n.start);check(strings>=bass-4,"a 32-bar Afro/Latin intro brings the strings in with the bass, not before");}
     for(int g:{fga::latinHouseGenre,fga::afroHouseGenre})for(int bars:{8,16}){auto p=fga::newProject(g);p.settings.randomAutomation=false;p.sections={{fga::Section::intro,bars,"Intro"},{fga::Section::main,16,"Main"}};p.normalise();fga::generate(p);
         double bass=1e9,strings=1e9;for(const auto& n:p.tracks[1].clips[0].notes)bass=std::min(bass,n.start);for(const auto& n:p.tracks[2].clips[0].notes)strings=std::min(strings,n.start);
-        check((bars<16||bass<36)&&strings>=bass-4,"a short Afro/Latin intro: rhythm-only DJ blend, then the bass, and no strings alone before it");}
+        check(g==fga::afroHouseGenre?bass>=bars*4&&strings>=bars*4:(bars<16||bass<36)&&strings>=bass-4,"a short Latin intro: rhythm-only DJ blend, then the bass, and no strings alone before it; an Afro intro is drums and percussion only");}
     {auto p=fga::newProject(fga::latinHouseGenre);for(std::uint32_t seed=1;seed<=20;++seed){const int scale=p.settings.scale;fga::randomiseHarmony(p,seed);check(p.settings.scale==scale,"Latin RANDOM CHORDS keeps the song's mode");}}
     {fga::VolumeAutomation a;a.enabled=true;a.points={{0,.2,0},{1.5,1.4,.5},{3,.6,-.3},{8,1,0}};std::vector<float> out(300);a.render(out.data(),300,-.2,1./37.);
         bool same=true;for(int s=0;s<300;++s)same=same&&std::abs(out[(size_t)s]-(float)a.valueAt(-.2+s/37.))<1e-5f;check(same,"automation rendered over a block equals valueAt sample by sample");}

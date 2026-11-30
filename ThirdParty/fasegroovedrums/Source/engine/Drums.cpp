@@ -195,8 +195,8 @@ const std::vector<DrumPattern>& drumPatterns()
                 { { K, "x... x... x... x..." }, { C, ".... x... .... x..." }, { CH, "..x. ..xg ..x. ..xg" },
                   { R, "x..x ..x. x..x ..x." }, { TM, ".... .... .... ..xg" } }),
         groove ("Deep Night", "Deep",
-                { { K, "x... x... x... x..." }, { C, ".... x... .... x..x" }, { CH, "x.x. x.x. x.x. x.x." },
-                  { OH, ".... .... .... .x.." }, { SH, "g.gx g.xx ..xx g.xx" } }),
+                { { K, "x... x... x... x..." }, { R, ".... x... .... x..g" }, { CH, "..x. ..x. ..x. ..xg" },   /* a dry rim and offbeat hats: not the Soulful Shaker again */
+                  { OH, ".... .... .... ..x." }, { SH, "g.gx g.xx ..xx g.xx" }, { TM, ".... .... .... .... .... .... .... ..x." } }),
         groove ("Deep Shuffle", "Deep",
                 { { K, "x... x... x... x... x... x... x... x..g" }, { C, ".... x... .... x..." }, { CH, ".xxx .xxx .xxx .xxx" },
                   { R, ".... .... .... ...x" } }),
@@ -323,13 +323,13 @@ const std::vector<DrumPattern>& drumPatterns()
 
         // ---- '90s Piano House: the 909 open hat on every offbeat, clap and snare together ----
         groove ("90s Italo", "'90s Piano House",
-                { { K, fourFloor }, { C, backbeat }, { S, ".... x... .... x..." }, { OH, "..x. ..x. ..x. ..x." },
-                  { CH, "x... x... x... x..." }, { T, "..xx ..x. ..xx ..x." } }),
+                { { K, fourFloor }, { C, backbeat }, { OH, "..x. ..x. ..x. ..x." },   /* 8th hats and no snare layer: not the Euro Dance */
+                  { CH, "x.xx x.x. x.xx x.x." }, { T, "..xx ..x. ..xx ..x." } }),
         groove ("Jersey 909", "'90s Piano House",
                 { { K, "X... X... X... X... X... X... X... X.x." }, { C, backbeat }, { S, ".... x... .... x..." },
                   { OH, "..x. ..x. ..x. ..x." }, { CH, "...x .... ...x .x.." }, { T, "..xx ..x. ..xx ..x." } }),
         groove ("Rave Piano", "'90s Piano House",
-                { { K, fourFloor }, { C, backbeat }, { OH, "..x. ..x. ..x. ..x." }, { T, "xxxx xxxx xxxx xxxx" } }),
+                { { K, fourFloor }, { C, ".... X... .... X..x" }, { OH, offbeats }, { CH, "xgxx xgxx xgxx xgxx" }, { CR, crashBar1 } }),   /* 16th hats and a crash: the Gospel Tambourine's 16th tambourine stays there */
         groove ("Classic Club 90s", "'90s Piano House",
                 { { K, "X... X... X... X... X... X... X... X.x." }, { C, backbeat }, { CH, "..x. ..x. ..x. ..xx" },
                   { OH, ".... .... .... .x.." }, { T, "..xx ..x. ..xx ..x." } }),
@@ -389,7 +389,7 @@ const std::vector<DrumPattern>& drumPatterns()
         groove ("Afro Tresillo", "Afro House",
                 { { K, "X... X... X... X... X..x ..x. X... X..." }, { C, ".... x... .... ...." }, { S, "...g ..x. ...g ..x." }, { OH, offbeats },
                   { SH, "gxXx gxXx gxXx gxXx" }, { TM, ".... .... ..x. x..x" }, { CG, "..g. .x.. ..g. .x.." } }),
-        groove ("Afro Bongos", "Afro House",
+        groove ("Afro Conga Run", "Afro House",   /* it plays the three congas, not bongos (was "Afro Bongos") */
                 { { K, "X... X... X... X..x" }, { C, ".... .... .... x..." }, { R, ".... x... .... ...." }, { S, ".... ...g .... ..g." }, { OH, offbeats },
                   { SH, "g.Xx g.Xx g.Xx g.XX" }, { CG, "x.gx .x.g x.gx ..x. x.gx .x.g x.gx .xx." } }),
         groove ("Afro Tom Loop", "Afro House",
@@ -404,8 +404,15 @@ const std::vector<DrumPattern>& drumPatterns()
                 { { K, fourFloor }, { C, backbeat }, { RD, "x.x. xx.x .xx. x.x." }, { CB, "x... x... x... x..." },
                   { CG, "..g. x.Xx ..g. x.Xx" }, { SH, "..x. ..x. ..x. ..x." } }),
         groove ("Latin Timbales", "Latin House",
-                { { K, fourFloor }, { C, backbeat }, { R, "x..x ..x. ..x. x... .... x... x... ...." }, { CB, "x.x. x.x. x.x. x.x." },
+                { { K, fourFloor }, { C, backbeat }, { R, "x... ..x. .... x... .... x... x... ...." }, { CB, "x.x. x.x. x.x. x.x." },   /* the 3-2 son clave on the rim */
                   { TM, ".... .... .... ..xx .... .... .... xxXX" }, { CG, ".... ..x. .... x.x." } }),
+
+        // ---- Afro additions (appended: presets are saved by index) ----
+        // Three against four: congas every three 16ths and a dotted-quarter bell over the straight kick.
+        groove ("Afro Poly 3:4", "Afro House",
+                { { K, fourFloor }, { C, ".... .... .... x..." }, { OH, offbeats }, { SH, "g.Xx g.Xx g.Xx g.Xx" },
+                  { CG, "x..x ..x. .x.. x..x ..x. .x.. x..x ..x." }, { CB, "x... ..x. .... x... ..x. .... x... ..x." },
+                  { TM, ".... .... .... .... .... .... ..x. x..x" } }),
     };
     return patterns;
 }
@@ -445,8 +452,8 @@ float genreSwing (int category) noexcept
 {
     // In 16th shuffle: 50 + swing*100/6. 0.36 is 56%, 0.6 is 60%, 0.72 is 62%. Chicago jack sits
     // at 62%; soulful and disco play almost straight.
-    // Afro house shuffles its 16ths (60%, the swung shaker); Latin house stays almost straight.
-    static const float swing[] { 0.45f, 0.2f, 0.5f, 0.3f, 0.72f, 0.6f, 0.75f, 0.6f, 0.3f, 0.45f, 0.9f, 0.3f, 0.1f, 0.25f };
+    // Afro house shuffles its 16ths lightly (0.36, 56%: the swung shaker); Latin house stays almost straight.
+    static const float swing[] { 0.45f, 0.2f, 0.5f, 0.3f, 0.72f, 0.6f, 0.75f, 0.36f, 0.3f, 0.45f, 0.9f, 0.3f, 0.1f, 0.25f };
     return category >= 0 && category < (int) std::size (swing) ? swing[category] : 0.2f;
 }
 

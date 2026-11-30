@@ -1028,6 +1028,8 @@ int mixEntry(int genre,int track,int bars) {
         {24,24,32,24}
     };
     static_assert(std::size(harmony)==(int)Genre::danceStabs+1);
+    // Afro House intros and outros are the DJ's 32 bars of drums and percussion: no harmony in them.
+    if(genre==(int)Genre::afroHouse&&(track<4||track==leadTrack))return bars;
     int entry=0;
     if(track==leadTrack)entry=24;
     else if(track<4)entry=harmony[engineGenre(genre)][isAfroLatinGenre(genre)&&track==2?1:track];   // Afro/Latin: the strings come in with the bass, never a pad over drums alone
@@ -1266,6 +1268,9 @@ void varyForm(Project& p,std::uint32_t seed) {
         const int io[]{16,32},bb[]{8,16},body[]{16,24,32,48};
         const int* choices=body;int count=4;
         if(type==Section::intro||type==Section::outro){choices=io;count=2;}
+        // Afro House mixes in and out over 32 bars; a Gospel intro is a short 16-bar lead-in
+        if((type==Section::intro||type==Section::outro)&&p.settings.genre==(int)Genre::afroHouse){choices=io+1;count=1;}
+        if(type==Section::intro&&p.settings.genre==(int)Genre::gospel){choices=io;count=1;}
         else if(type==Section::breakdown||type==Section::buildup){choices=bb;count=2;}
         const int grid=type==Section::main||type==Section::drop?phrase:8;
         const int shortPhrase[]{8,16};const bool preview=p.sections[i].name=="Theme preview"||p.sections[i].name=="Theme response";
@@ -1278,6 +1283,7 @@ void varyForm(Project& p,std::uint32_t seed) {
         const int* choices=body;int count=4;
         if(type==Section::intro||type==Section::outro){choices=io;count=2;}
         else if(type==Section::breakdown||type==Section::buildup){choices=bb;count=2;}
+        if(type==Section::outro&&p.settings.genre==(int)Genre::afroHouse)count=0;   // the 32-bar mix-out stays
         for(int k=0;k<count;++k)if(choices[k]!=next.back()&&choices[k]%8==0){next.back()=choices[k];break;}
     }
     for(size_t i=0;i<next.size();++i)if(next[i]!=p.sections[i].bars)resizeFormSection(p,(int)i,next[i]);
@@ -1408,7 +1414,7 @@ void newSongHarmony(Project& p,std::uint32_t seed) {
     s.key=(before.key+1+(int)(mix(seed+907U)%11))%12;
     static const std::vector<int> bassLines[]{
         {8,12,13}, {10,11,23}, {7,16,17}, {10,11,23}, {13,14,22},
-        {8,12,13,14}, {9,18,19}, {8,15,16}, {0,1,2,3,20,21,22},   /* Afro: offbeat, its own groove, the deep sub hold (no pumping octaves) */
+        {8,12,13,14}, {9,18,19}, {8,15,24,25}, {0,1,2,3,20,21,22},   /* Afro: offbeat, its own groove, Afro Syncopation, Afro Tresillo (lines that leave the kicks free) */
         {8,12,13}, {4,5,10,23}, {7,16,17}, {8,12,13,14}
     };
     static const std::vector<int> latinBass{2,9,12};   // root/fifth/octave anticipations, no boogie or gospel walks

@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- Afro House: intros and outros are 32 bars of drums and percussion only (they came out 16 bars, with bass and keys in them); the bass picks lines that leave the four kicks to the kick drum (Afro Syncopation, Afro Tresillo) instead of the Deep Sub Hold; the drums no longer flam hats against the shaker, swing lighter, play the modern rim figure, never put the clap on 1 and 3 and tune their toms.
+- Gospel intros are 16 bars (they often came out 32).
+- Engines: Piano (flat borrowed chord names, harmonic major's iv as m6, Afro & Latin progressions, Clave Stabs on the clave), Drums (Latin Timbales clave, distinct presets, Afro Conga Run, Afro Poly 3:4), Guitar (Afro Pluck, Afro Palm 16ths, Afro Answer Lick).
+
 ## 0.63.0
 
 - ARRANGE FROM VOCAL also rewrites `Sub bass` and `Counter melody` on the new chords (since 0.62.1 they kept the previous chords and could sound out of key).

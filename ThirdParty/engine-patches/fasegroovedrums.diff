@@ -32,8 +32,8 @@
 +        groove ("Afro Tresillo", "Afro House",
                  { { K, "X... X... X... X... X..x ..x. X... X..." }, { C, ".... x... .... ...." }, { S, "...g ..x. ...g ..x." }, { OH, offbeats },
                    { SH, "gxXx gxXx gxXx gxXx" }, { TM, ".... .... ..x. x..x" }, { CG, "..g. .x.. ..g. .x.." } }),
--        groove ("Afro Bongos", "Afro & Latin",
-+        groove ("Afro Bongos", "Afro House",
+-        groove ("Afro Conga Run", "Afro & Latin",   /* it plays the three congas, not bongos (was "Afro Bongos") */
++        groove ("Afro Conga Run", "Afro House",   /* it plays the three congas, not bongos (was "Afro Bongos") */
                  { { K, "X... X... X... X..x" }, { C, ".... .... .... x..." }, { R, ".... x... .... ...." }, { S, ".... ...g .... ..g." }, { OH, offbeats },
                    { SH, "g.Xx g.Xx g.Xx g.XX" }, { CG, "x.gx .x.g x.gx ..x. x.gx .x.g x.gx .xx." } }),
 -        groove ("Afro Tom Loop", "Afro & Latin",
@@ -45,7 +45,16 @@
                  { { K, fourFloor }, { S, ".... x... .... x..g" }, { CH, "x.xg x.xg x.xg x.xx" }, { OH, "..g. ..x. ..g. ..x." },
                    { CG, "...x ..x. .x.. x..x" }, { R, "..x. .... .... .x.." } }),
  
-@@ -410,24 +410,10 @@
+@@ -409,7 +409,7 @@
+ 
+         // ---- Afro additions (appended: presets are saved by index) ----
+         // Three against four: congas every three 16ths and a dotted-quarter bell over the straight kick.
+-        groove ("Afro Poly 3:4", "Afro & Latin",
++        groove ("Afro Poly 3:4", "Afro House",
+                 { { K, fourFloor }, { C, ".... .... .... x..." }, { OH, offbeats }, { SH, "g.Xx g.Xx g.Xx g.Xx" },
+                   { CG, "x..x ..x. .x.. x..x ..x. .x.. x..x ..x." }, { CB, "x... ..x. .... x... ..x. .... x... ..x." },
+                   { TM, ".... .... .... .... .... .... ..x. x..x" } }),
+@@ -417,24 +417,10 @@
      return patterns;
  }
  

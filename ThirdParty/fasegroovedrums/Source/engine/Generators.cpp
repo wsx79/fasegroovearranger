@@ -539,7 +539,7 @@ DrumPattern makeRandomPattern (std::uint32_t seed, float density, int genre)
         if (accent.chance (0.6f))
             setLoop (Lane::tom, accent.pick ({ ".... ..x. .... .x.. .... ..x. ..x. x...", "...x .... ..x. .... ...x .... .x.. ..x.",
                                                 ".... .... ..x. ...x .... .... ..x. x.x." }));
-        p[Lane::rim].assign ((size_t) randomBeatLength, '.');
+        // (the modern afro rim figure written above stays: it was cleared here, so it never played)
         // (no clave here: the figure once labelled "3:2 son clave" had four strokes in its first bar, so it
         // was not one, and the clave belongs to Latin House; Afro keeps its rim on the sparse line above)
         (void) accent.chance (0.3f);   // the draw stays, so the layers after it are unchanged
@@ -550,9 +550,9 @@ DrumPattern makeRandomPattern (std::uint32_t seed, float density, int genre)
         switch (accent.nextInt (8))
         {
             // From the first kick: the clap (or snap) on all four beats with the kick, a soft snare on 2 and 4;
-            // on 1 and 3 with a dry rim on 2 and 4; or an accent on the one every other bar over the backbeat.
+            // on 2 and 4 with a dry rim on the offbeats of 1 and 3; or an accent on the one every other bar over the backbeat.
             case 5:  setBar (Lane::clap, "x... x... x... x..."); setBar (Lane::snare, ".... g... .... g..."); break;
-            case 6:  setBar (Lane::clap, "x... .... x... ...."); if (! clave) setBar (Lane::rim, ".... x... .... x..."); break;
+            case 6:  setBar (Lane::clap, ".... x... .... x..."); if (! clave) setBar (Lane::rim, "..x. .... ..x. ...."); break;   // (a clap on 1 and 3 was a misplaced backbeat)
             case 7:  setLoop (Lane::clap, "X... x... .... x... .... x... .... x..."); setLoop (Lane::snare, "g... .... .... .... .... .... .... ...."); break;
             case 0:  setBar (Lane::clap, ".... x... .... x..."); setBar (Lane::snare, ".... g... .... g..."); break;   // clap + snare layer
             case 1:  setBar (Lane::clap, ".... x... .... ...."); if (! clave) setBar (Lane::rim, ".... .... .... x..."); break;   // clap and rimshot take turns

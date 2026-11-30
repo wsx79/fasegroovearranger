@@ -499,7 +499,7 @@ int main(int argc,char** argv){try{
                 continue;
             }
             check(song.settings.stringsMode!=0,"genres that use strings leave the style on");
-            for(size_t i=0;i<song.sections.size();++i)if(song.sections[i].bars>=8)check(!song.tracks[2].clips[i].notes.empty(),"strings sound in every section of eight bars or more");
+            for(size_t i=0;i<song.sections.size();++i)if(song.sections[i].bars>=8&&!(genre==(int)fga::Genre::afroHouse&&(song.sections[i].type==fga::Section::intro||song.sections[i].type==fga::Section::outro)))check(!song.tracks[2].clips[i].notes.empty(),"strings sound in every section of eight bars or more");
             const int drop=findSection(song,fga::Section::drop);
             const auto& bed=song.tracks[2].clips[(size_t)drop];
             const bool holds=song.settings.stringsMode==(int)sgk::StringsMode::pad||song.settings.stringsMode==(int)sgk::StringsMode::highPad||song.settings.stringsMode==(int)sgk::StringsMode::widePad||song.settings.stringsMode==(int)sgk::StringsMode::discoOctaves;

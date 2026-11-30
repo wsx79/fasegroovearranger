@@ -1004,6 +1004,14 @@ const std::vector<GuitarPattern>& guitarPatterns()
                 { { ST, "X... ..X. ..X. X..." }, { SC, ".g.. g... g... .g.." } }),
         groove ("Offbeat Power", "Dance Stabs",
                 { { PW, offbeats }, { RT, "X... X... X... X..." } }),
+
+        // ---- Afro additions (appended: grooves are saved by index) ----
+        groove ("Afro Pluck", "Afro & Latin",   // single plucked chord tones around the clave, the root on the one
+                { { AR, "x..x ..x. .x.. x.x." }, { RT, "X... .... .... ...." } }),
+        groove ("Afro Palm 16ths", "Afro & Latin",   // a palm-muted root in 16ths, the accents on the "e" and the "a"
+                { { RT, "gXgx gXgg gXgx gXgX" }, { CK, ".... ..x. .... ..x." } }),
+        groove ("Afro Answer Lick", "Afro & Latin",   // offbeat chanks, a short lick answering at the end of bar 2
+                { { CK, "..x. ..x. ..x. ..x. ..x. ..x. ..x. ...." }, { LK, ".... .... .... .... .... .... ..x. x.x." } }),
     };
     return patterns;
 }

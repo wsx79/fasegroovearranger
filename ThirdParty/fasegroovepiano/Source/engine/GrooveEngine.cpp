@@ -325,8 +325,8 @@ const std::vector<GroovePattern>& groovePatterns()
         { "Latin Montuno",
           compact ("x.x. .x.x .x.x .x.x x.x. .x.x .x.x x.x."),
           compact ("x... ..x. ...x ..x. x... ..x. ...x ..x."), "Afro & Latin" },
-        { "Clave Stabs",
-          compact ("X..x ..X. ..x. x... X..x ..X. ..x. x..."),
+        { "Clave Stabs",   // on the 3-2 son clave (it doubled the Afro House Keys right hand)
+          compact ("X... ..X. .... X... .... X... X... ...."),
           compact ("x... .... x... .... x... .... x... ...."), "Afro & Latin" },
         { "Afro Deep Groove",
           compact ("..x= .x.. x=.. .x.. ..x= .x.. x=.. .x>="),
@@ -690,7 +690,7 @@ int userPatternIndex() noexcept
 const std::vector<const char*>& progressionCategories()
 {
     static const std::vector<const char*> categories { "Soulful & Gospel", "Circle of 5ths", "Deep house",
-                                                       "Modal & exotic", "Jackin' & funky", "Chromatic & borrowed" };
+                                                       "Modal & exotic", "Jackin' & funky", "Chromatic & borrowed", "Afro & Latin" };
     return categories;
 }
 
@@ -812,6 +812,11 @@ const std::vector<ProgressionPreset>& progressionPresets()
         { "Dorian Fall  i - VII - v - IV",           1, { 0, 6, 4, 3 }, "Deep house" },
         { "Dorian Echo  i - ii - IV - ii",           1, { 0, 1, 3, 1 }, "Deep house" },
         { "Dorian Fold  IV - III - i",               1, { 3, 2, 0 }, "Deep house" },
+        // Afro house: one long minor 9th, the minor loop, the Phrygian shade, the Dorian lift
+        { "Afro Vamp  i m9",                         1, { 0, 0 }, "Afro & Latin" },
+        { "Afro Minor Loop  i - VII - VI - VII",     2, { 0, 6, 5, 6 }, "Afro & Latin" },
+        { "Afro Phrygian  i - bII - bVII - i",       5, { 0, 1, 6, 0 }, "Afro & Latin" },
+        { "Afro Dorian  i - IV - VII - i",           1, { 0, 3, 6, 0 }, "Afro & Latin" },
     };
 
     return presets;
@@ -999,6 +1004,9 @@ const std::vector<BassLine>& bassLines()
         { "Nu Disco Arpeggio",       "Disco",   compact ("R.3. 5.O. R.3. 5.O. R.3. 5.O. 7.5. 3.A.") },
         { "Funky Octave Skip",       "Funky",   compact ("R..O G.R. O.GR .O.. R..O G.R. O.GR 5.SA") },
         { "Soulful Hold & Push",     "Soulful", compact ("R==. ...5 R==. ..O. R==. ...5 6==. ..A.") },
+        // Afro house: lines that leave the four kicks to the kick drum
+        { "Afro Syncopation",        "Afro",    compact ("..R. ..R5 ..R. .R.O ..R. ..R5 ..R. .5.A") },
+        { "Afro Tresillo",           "Afro",    compact ("R..R ..R. ...R ..5. R..R ..R. ...R .7A.") },
     };
     return lines;
 }
