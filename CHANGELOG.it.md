@@ -1,6 +1,6 @@
 # Novità — Fase Groove Arranger
 
-## Unreleased
+## 0.67.0
 
 - Spariscono del tutto le note doppie delle keys: il motivo del piano raggruppa un accordo arpeggiato per sedicesimo (sulla griglia da 1/32 un accordo diviso a cavallo di un 32° suonava ancora due volte, l'1-2% delle note).
 - Windows: la barra del titolo scura si applica una volta per finestra (veniva reimpostata su tutte le finestre 20 volte al secondo).

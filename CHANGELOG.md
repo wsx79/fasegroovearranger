@@ -1,6 +1,6 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.67.0
 
 - Keys double strikes are gone for good: the piano motif groups an arpeggiated chord by 16th (on the 1/32 grid a chord split across a 32nd still struck twice, 1-2% of the notes).
 - Windows: the dark title bar is applied once per window (it was set on every window 20 times a second).
