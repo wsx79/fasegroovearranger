@@ -1,6 +1,6 @@
 # Novità — Fase Groove Arranger
 
-## Unreleased
+## 0.64.0
 
 - Un'unica griglia di swing: tastiere, basso, chitarra e lead prendono lo swing della batteria (nell'Afro House swingavano 23-25 ms contro i 12 ms delle percussioni); un'unica tabella dello swing per la famiglia (Afro 0.30); Electro e Techno swingano sulla stessa scala degli altri generi (a parità di manopola swingavano tre volte tanto).
 - Il lead swinga i suoi levare (copiava il tempo della nota vicina e suonava quasi dritto).

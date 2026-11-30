@@ -1,6 +1,6 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.64.0
 
 - One swing grid: keys, bass, guitar and lead take the drums' swing (in Afro House they swung 23-25 ms against the percussion's 12 ms); the family's one swing table (Afro 0.30); Electro and Techno swing on the same scale as every genre (the same knob swung three times as much).
 - The lead swings its own upbeats (it copied the nearest onset's timing and played almost straight).
