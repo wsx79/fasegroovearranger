@@ -1,6 +1,6 @@
 # Novità — Fase Groove Arranger
 
-## Unreleased
+## 0.65.0
 
 - Nell'Afro House tastiere, basso, chitarra e lead restano solo un soffio dietro la griglia (le tastiere stavano circa 7 ms dietro le percussioni).
 - Le note della chitarra all'unisono col piano si spostano di un'ottava, una per una, e l'accordo resta intero (Piano House e '90s raddoppiavano ancora fino al 44%).

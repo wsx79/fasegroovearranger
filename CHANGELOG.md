@@ -1,6 +1,6 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.65.0
 
 - Afro House keys, bass, guitar and lead drift behind the grid by a hair only (keys sat about 7 ms behind the percussion).
 - Guitar notes doubling the piano in unison move an octave, one by one, the chord keeping its size (Piano House and '90s still doubled up to 44%).
