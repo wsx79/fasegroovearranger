@@ -1,5 +1,10 @@
 # Novità — Fase Groove Arranger
 
+## Unreleased
+
+- Le keys non suonano più alcune note due volte a 29 ms di distanza: il motivo del piano divideva un accordo arpeggiato in due attacchi e copiava l'accordo intero per ciascuno (7% delle note in Afro, 3-4% in '90s, Latin e Piano House; era anche lo swing in più delle keys Afro).
+- I drop Electro cambiano anche keys, chitarra e batteria, non solo basso e lead.
+
 ## 0.65.0
 
 - Nell'Afro House tastiere, basso, chitarra e lead restano solo un soffio dietro la griglia (le tastiere stavano circa 7 ms dietro le percussioni).

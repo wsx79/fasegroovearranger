@@ -70,7 +70,9 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
     const bool techno=s.genre==technoGenre,mixing=role==Section::intro||role==Section::outro,breakdown=role==Section::breakdown,build=role==Section::buildup,drop=role==Section::drop;
     const auto& e=p.tracks[(size_t)track].engine;const double density=std::clamp(takeFeel(e.density,clip.feel[0],s.density)*(section>=0&&section<(int)p.sections.size()?energyScale(p.sections[(size_t)section].energy):1.),0.,1.);
     clip.notes.clear();if(density<=0)return true;
-    const auto motif=clip.motifSeed?clip.motifSeed:clip.seed;const int variant=(int)(draw(motif)%8);
+    // An Electro drop is not the last one again: its place in the song turns the motif, so keys, guitar and drums
+    // (not only bass and lead) take another figure in each drop.
+    const auto motif=(clip.motifSeed?clip.motifSeed:clip.seed)+(drop&&!techno?(std::uint32_t)std::lround(std::max(0.,begin)/32.)*0x9e3779b9U:0U);const int variant=(int)(draw(motif)%8);
     // Independent musical choices give a vocabulary of phrases rather than eight
     // bundles in which rhythm, contour and accompaniment always move together.
     const auto rhythm=draw(motif+401U),contour=draw(motif+809U),reply=draw(motif+1201U);

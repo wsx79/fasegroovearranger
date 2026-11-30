@@ -1,5 +1,10 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- Keys no longer strike some notes twice 29 ms apart: the piano motif grouped an arpeggiated chord as two attacks and copied the whole chord for each (7% of the notes in Afro, 3-4% in '90s, Latin and Piano House; it was also the keys' extra swing in Afro).
+- Electro drops differ in keys, guitar and drums too, not only bass and lead.
+
 ## 0.65.0
 
 - Afro House keys, bass, guitar and lead drift behind the grid by a hair only (keys sat about 7 ms behind the percussion).
