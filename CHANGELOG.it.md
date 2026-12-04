@@ -1,5 +1,9 @@
 # Novità — Fase Groove Arranger
 
+## Unreleased
+
+- Accessibilità: pulsanti e manopole hanno un nome per i lettori di schermo (il loro tooltip o la didascalia), dal modulo comune.
+
 ## 0.68.0
 
 - Il pocket conserva lo swing: ottavi, sedicesimi in levare e terzine hanno ognuno il proprio posizionamento (un pocket unico per sedicesimi e terzine riportava i levare swingati sulla griglia, 3-5 ms più piatti in ogni genere), e i keys Afro tengono il tempo dei loro accordi arpeggiati (le note alte venivano raddrizzate, 0 ms contro gli 11,5 della band).
