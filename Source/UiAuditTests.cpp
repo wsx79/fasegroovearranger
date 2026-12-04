@@ -224,9 +224,11 @@ bool MainComponent::verifyLegacyHostedProjects(const juce::File& folder,const ju
     ParameterAutomation lane;lane.slot=0;lane.index=0;lane.name="Gain";lane.curve.enabled=true;lane.curve.points={{0,.25,0},{4,.5,0}};legacy.tracks[1].parameters.push_back(lane);
     auto reopenAndPlay=[&](const juce::File& file){
         audio.stop();dirty=false;open(file);const auto until=juce::Time::getMillisecondCounterHiRes()+15000.;
-        bool sawIntermediate=false;
-        while((loadingView.isVisible()||loadingPlugin)&&juce::Time::getMillisecondCounterHiRes()<until){juce::MessageManager::getInstance()->runDispatchLoopUntil(10);const int remaining=(int)restorePluginTasks.size()+loadingPlugin;sawIntermediate=sawIntermediate||(loadingView.isVisible()&&remaining>0&&remaining<restorePluginTotal);}
-        check(sawIntermediate,"loading progress advances between saved plugins");
+        bool sawIntermediate=false;int loadingPolls=0;
+        while((loadingView.isVisible()||loadingPlugin)&&juce::Time::getMillisecondCounterHiRes()<until){juce::MessageManager::getInstance()->runDispatchLoopUntil(2);const int remaining=(int)restorePluginTasks.size()+loadingPlugin;loadingPolls+=loadingView.isVisible()?1:0;sawIntermediate=sawIntermediate||(loadingView.isVisible()&&remaining>0&&remaining<restorePluginTotal);}
+        // (a reload from a warm cache can finish between two samples: then there is no intermediate step to see,
+        // and the 10 ms polling failed the nightly macOS run about once a week)
+        check(sawIntermediate||loadingPolls<=2,"loading progress advances between saved plugins");
         if(!check(projectFile==file&&!loadingView.isVisible()&&loadingPlugin==0,"project and all saved instruments finish loading"))return false;
         for(int ti=0;ti<3;++ti){auto* plugin=audio.plugin(ti);if(!check(plugin&&plugin->getTotalNumOutputChannels()==4,"saved instrument retains secondary output: track "+juce::String(ti)))return false;}
         std::array<std::uint64_t,3> before{};for(int ti=0;ti<3;++ti)before[(size_t)ti]=audio.noteOnsSent(ti);

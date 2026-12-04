@@ -2059,14 +2059,21 @@ static void bassApproach(Clip& c,const Project& p,double at,double beats){
 // 0.012 beats (about 6 ms) of the take's own median placement on that kind of step, so the part keeps its feel (behind,
 // ahead, swung) without random scatter. The lead's dynamics follow the phrase: each velocity stays within 6 of
 // the mean of its neighbours. The guitar keeps its strums as they are.
-static void tightenPocket(std::vector<Note>& notes,int ti){
+static void tightenPocket(std::vector<Note>& notes,int ti,bool keepRolls=false){
     if(notes.size()<4||ti==3)return;
-    auto grid=[](double b){const double a=std::round(b*4)/4,t=std::round(b*6)/6;return std::abs(b-a)<=std::abs(b-t)+1e-9?a:t;};
-    std::array<std::vector<double>,2> offsets;for(const auto& n:notes){const double g=grid(n.start);offsets[(size_t)(std::abs(std::fmod(g*2,1.))>1e-6?1:0)].push_back(n.start-g);}
-    std::array<double,2> pocket{};for(int k=0;k<2;++k){auto& o=offsets[(size_t)k];if(o.empty())continue;std::nth_element(o.begin(),o.begin()+(long)o.size()/2,o.end());pocket[(size_t)k]=o[o.size()/2];}
-    for(auto& n:notes){const double g=grid(n.start),off=n.start-g;if(std::abs(off)>.06)continue;const double target=pocket[(size_t)(std::abs(std::fmod(g*2,1.))>1e-6?1:0)];
+    // three kinds of step, each with its own pocket: 8ths, the upbeat 16ths (where the swing lives) and triplets
+    // (one pocket for 16ths and triplets pulled swung upbeats back to the grid: Afro keys played straight)
+    auto kindOf=[](double b,double& g){const double a=std::round(b*4)/4,t=std::round(b*6)/6;
+        if(std::abs(b-a)<=std::abs(b-t)+1e-9){g=a;return ((long long)std::llround(a*4)&1)?1:0;}g=t;return 2;};
+    // an arpeggiated chord (its notes a few ms apart) keeps the engine's timing: its upper notes read as upbeat
+    // 16ths and were pulled onto the grid with them
+    std::vector<bool> rolled(notes.size(),false);
+    if(keepRolls&&ti==0)for(size_t i=0;i<notes.size();++i)for(size_t k=0;k<notes.size();++k)if(k!=i&&std::abs(notes[k].start-notes[i].start)<1./24.&&std::abs(notes[k].start-notes[i].start)>1./256.){rolled[i]=true;break;}
+    std::array<std::vector<double>,3> offsets;for(size_t i=0;i<notes.size();++i){if(rolled[i])continue;double g=0;const int k=kindOf(notes[i].start,g);offsets[(size_t)k].push_back(notes[i].start-g);}
+    std::array<double,3> pocket{};for(int k=0;k<3;++k){auto& o=offsets[(size_t)k];if(o.empty())continue;std::nth_element(o.begin(),o.begin()+(long)o.size()/2,o.end());pocket[(size_t)k]=o[o.size()/2];}
+    for(size_t i=0;i<notes.size();++i){if(rolled[i])continue;auto& n=notes[i];double g=0;const int k=kindOf(n.start,g);const double off=n.start-g;if(std::abs(off)>.06)continue;const double target=pocket[(size_t)k];
         const double start=std::max(0.,g+target+std::clamp(off-target,-.012,.012));   /* a clamp, so a second pass changes nothing */
-        if(std::any_of(notes.begin(),notes.end(),[&](const Note& o){return &o!=&n&&o.pitch==n.pitch&&o.start<n.start+n.length&&o.start+o.length>std::min(start,n.start)-1./32.&&(o.start<n.start||o.start<start+n.length);}))continue;   /* never into a note of the same pitch */n.start=start;}   /* the whole note moves: its length stays */
+        if(std::any_of(notes.begin(),notes.end(),[&](const Note& o){return &o!=&n&&o.pitch==n.pitch&&o.start<n.start+n.length&&o.start+o.length>std::min(start,n.start)-1./32.&&(o.start<n.start||o.start<start+n.length);}))continue;   /* never into a note of the same pitch */n.start=start;}
     if(ti==leadTrack&&notes.size()>=3){std::vector<int> v;for(const auto& n:notes)v.push_back(n.velocity);
         for(size_t i=1;i+1<notes.size();++i){const double mean=.5*(v[i-1]+v[i+1]);notes[i].velocity=std::clamp((int)std::lround(std::clamp((double)v[i],mean-6,mean+6)),1,127);}}   /* within 6 of its neighbours: idempotent too */
 }
@@ -2588,7 +2595,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
             const int harmonicBars=(int)std::ceil(harmonicBeats/4.);
             auto harmonicNotes=[&](const auto& events,auto filter){
                 auto notes=notesFrom(events,harmonicBeats,filter);
-                if(ti==0||ti==2||ti==leadTrack)tightenPocket(notes,ti);   // the engine's take, played in a pocket
+                if(ti==0||ti==2||ti==leadTrack)tightenPocket(notes,ti,s.genre==(int)Genre::afroHouse);   /* Afro keys keep their rolled chords' timing (on the band's swing) */   // the engine's take, played in a pocket
                 if(prefix>0){
                     notes.erase(std::remove_if(notes.begin(),notes.end(),[&](const Note& n){return n.start+n.length<=prefix||n.start>=prefix+beats;}),notes.end());
                     for(auto& n:notes){const double end=std::min(n.start+n.length,prefix+beats);n.start=std::max(n.start,prefix);n.length=end-n.start;n.start-=prefix;}

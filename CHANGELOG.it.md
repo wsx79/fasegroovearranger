@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## Unreleased
+
+- Il pocket conserva lo swing: ottavi, sedicesimi in levare e terzine hanno ognuno il proprio posizionamento (un pocket unico per sedicesimi e terzine riportava i levare swingati sulla griglia, 3-5 ms più piatti in ogni genere), e i keys Afro tengono il tempo dei loro accordi arpeggiati (le note alte venivano raddrizzate, 0 ms contro gli 11,5 della band).
+- Windows: anche una nuova finestra che riceve l'handle di una appena chiusa ha la barra del titolo scura.
+- Il test notturno dell'host nativo non fallisce più quando i plugin salvati si ricaricano più in fretta del campionamento.
+
 ## 0.67.0
 
 - Spariscono del tutto le note doppie delle keys: il motivo del piano raggruppa un accordo arpeggiato per sedicesimo (sulla griglia da 1/32 un accordo diviso a cavallo di un 32° suonava ancora due volte, l'1-2% delle note).

@@ -3,6 +3,7 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <set>
+#include <utility>
 #if JUCE_WINDOWS
  #ifndef NOMINMAX
   #define NOMINMAX 1
@@ -34,11 +35,12 @@ inline void applyDarkTitleBarToAll(){
    #if JUCE_WINDOWS
     // each native window once (it ran 20 times a second on every window): a handle seen before is skipped,
     // and handles of closed windows are forgotten so a reused one is dressed again
-    static std::set<void*> done;std::set<void*> open;
+    // keyed by the window's peer and its handle: a new window that gets the handle of one just closed is dressed too
+    using Key=std::pair<const void*,void*>;static std::set<Key> done;std::set<Key> open;
     for(int i=0;i<juce::TopLevelWindow::getNumTopLevelWindows();++i)
         if(auto* window=juce::TopLevelWindow::getTopLevelWindow(i))
             if(dynamic_cast<juce::DocumentWindow*>(window)!=nullptr)
-                if(auto* peer=window->getPeer())if(void* handle=peer->getNativeHandle()){open.insert(handle);if(done.insert(handle).second)applyDarkTitleBar(*window);}
+                if(auto* peer=window->getPeer())if(void* handle=peer->getNativeHandle()){const Key key{peer,handle};open.insert(key);if(done.insert(key).second)applyDarkTitleBar(*window);}
     for(auto it=done.begin();it!=done.end();)it=open.count(*it)?std::next(it):done.erase(it);
    #endif
 }

@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- The pocket keeps the swing: 8ths, upbeat 16ths and triplets each have their own placement (one pocket for 16ths and triplets pulled swung upbeats back to the grid, 3-5 ms flatter in every genre), and Afro keys keep their rolled chords' timing (their top notes were pulled straight, 0 ms against the band's 11.5).
+- Windows: a new window that gets the handle of one just closed has a dark title bar too.
+- The nightly native-host test no longer fails when saved plugins reload faster than it samples.
+
 ## 0.67.0
 
 - Keys double strikes are gone for good: the piano motif groups an arpeggiated chord by 16th (on the 1/32 grid a chord split across a 32nd still struck twice, 1-2% of the notes).
