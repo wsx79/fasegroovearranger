@@ -1,6 +1,6 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.68.0
 
 - The pocket keeps the swing: 8ths, upbeat 16ths and triplets each have their own placement (one pocket for 16ths and triplets pulled swung upbeats back to the grid, 3-5 ms flatter in every genre), and Afro keys keep their rolled chords' timing (their top notes were pulled straight, 0 ms against the band's 11.5).
 - Windows: a new window that gets the handle of one just closed has a dark title bar too.
