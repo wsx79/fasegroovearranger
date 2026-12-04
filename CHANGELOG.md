@@ -1,7 +1,8 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.69.0
 
+- The kick's rest in the middle of a long drop or main is no longer a rule: about half of them in Piano House, Soulful, Gospel, Disco and '90s, one in seven in Jackin', Garage, Afro, Techno and Electro, never in the song's first main or drop (every 32-bar drop had it, always in the same place).
 - Changing the chords changes the whole song: the chorus, the breaks and the lifts (First break, Soulful chorus, Lift, Closing return...) answer the new main progression. They kept their old chords, in every genre. Sections whose chords you set by hand, or fitted to a vocal or an audio take, keep theirs.
 - Accessibility: buttons and knobs have names for screen readers (their tooltip or caption), from the shared module.
 

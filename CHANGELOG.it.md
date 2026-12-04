@@ -1,7 +1,8 @@
 # Novità — Fase Groove Arranger
 
-## Unreleased
+## 0.69.0
 
+- La pausa del kick a metà di un drop o di un main lungo non è più una regola: circa metà delle volte in Piano House, Soulful, Gospel, Disco e '90s, una su sette in Jackin', Garage, Afro, Techno ed Electro, mai nel primo main o drop del brano (ogni drop di 32 battute la aveva, sempre nello stesso punto).
 - Cambiando gli accordi cambia tutto il brano: chorus, break e lift (First break, Soulful chorus, Lift, Closing return...) rispondono alla nuova progressione principale. Restavano con gli accordi vecchi, in tutti i generi. Le sezioni con accordi scelti a mano, o adattati a una voce o a un audio, tengono i loro.
 - Accessibilità: pulsanti e manopole hanno un nome per i lettori di schermo (il loro tooltip o la didascalia), dal modulo comune.
 

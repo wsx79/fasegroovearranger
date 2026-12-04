@@ -1081,7 +1081,15 @@ void shapeBandRoles(Clip& clip,const Project& p,int track,int section) {
     // climbs, empties out in the middle (the kick rests for a few bars, the answering parts leave,
     // then everything comes back) and ends on its loudest eight bars.
     if(const int blocks=sec.bars/8;blocks>=3&&clip.loopLength<=0){
-        const int dip=blocks>=4?blocks/2:-1;const double kickRest=blocks>=6?16.:8.;
+        // The empty middle is a choice, not a rule (every long drop had it, always in the same place): about half of
+        // the long sections in the genres that breathe (Piano House, Soulful, Gospel, Disco, '90s...), one in seven
+        // where the kick is the groove (Jackin', Garage, Afro, Techno, Electro), never in the song's first main or drop.
+        // Drawn per song and section, so every track agrees.
+        const auto g=(Genre)normaliseGenre(genre);
+        const bool groove=g==Genre::jackinHouse||g==Genre::pianoJack||g==Genre::ukGarage||g==Genre::afroHouse||g==Genre::techno||g==Genre::electroHouse;
+        bool firstBody=true;for(int i=0;i<section;++i)if(p.sections[(size_t)i].type==Section::main||p.sections[(size_t)i].type==Section::drop){firstBody=false;break;}
+        const bool breathe=!firstBody&&(int)(mix(p.settings.seed^(0x2f6b1d3dU+(std::uint32_t)section*0x9e3779b9U))%100)<(groove?14:50);
+        const int dip=blocks>=4&&breathe?blocks/2:-1;const double kickRest=blocks>=6?16.:8.;
         clip.notes.erase(std::remove_if(clip.notes.begin(),clip.notes.end(),[&](const Note& n){const int block=(int)(n.start/32+1e-6);const double in=n.start-block*32.;
             if(block==dip){if(track==4)return in<kickRest-1./32.;if(track==leadTrack||track==3||track==10||track==12||track==14||track==15)return true;if(track==5||track==6)return in<kickRest-1./32.;}
             if(block==dip-1&&(track==4||track==1))return in>=32.-2.-1./32.;   // the last two beats before the dip: the floor drops away
