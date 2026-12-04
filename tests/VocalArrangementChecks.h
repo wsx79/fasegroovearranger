@@ -36,6 +36,14 @@ inline void verifyVocalArrangement(){
     auto j=fga::newProject((int)fga::Genre::jackinHouse);fga::fitToVocal(j,a,7);fga::applyGenre(j,(int)fga::Genre::deepHouse);
     bool renamed=true;for(const auto& sec:j.sections)renamed=renamed&&sec.name.find("Jack")==std::string::npos&&sec.name!="Quick break";
     check(renamed,"a vocal-fitted Jackin form reads as Deep House after the genre change");
+    {   // a chord change reaches the chorus, the breaks and the lifts (their automatic chords answer the main progression)
+        auto q=fga::newProject((int)fga::Genre::soulful);fga::generate(q,fga::Scope::song,0,0,77);
+        int drop=-1;for(int si=0;si<(int)q.sections.size();++si)if(q.sections[(size_t)si].type==fga::Section::drop&&q.sections[(size_t)si].harmony.automatic){drop=si;break;}
+        if(drop>=0){const auto before=fga::activeHarmony(q,drop);const auto notes=q.tracks[0].clips[(size_t)drop].notes;
+            q.settings.degrees={5,3,0,4,5,3,0,4};q.settings.freeChords.fill(-1);q.settings.chordCount=4;fga::applyInstrumentChange(q,0,true);
+            const auto after=fga::activeHarmony(q,drop);bool differs=after.chordCount!=before.chordCount;for(int i=0;i<8&&!differs;++i)differs=after.degrees[(size_t)i]!=before.degrees[(size_t)i]||after.freeChords[(size_t)i]!=before.freeChords[(size_t)i];
+            check(differs&&q.tracks[0].clips[(size_t)drop].notes!=notes,"a chord change also changes the chorus (and the breaks and lifts) that answer it");}
+    }
     std::cout<<"PASS arrange from vocal: notes, key, phrases, chords, lead answers\n";
 }
 // MASTER TEMPO lane: off by default (constant BPM), user points only; time map and MIDI tempo map.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Cambiando gli accordi cambia tutto il brano: chorus, break e lift (First break, Soulful chorus, Lift, Closing return...) rispondono alla nuova progressione principale. Restavano con gli accordi vecchi, in tutti i generi. Le sezioni con accordi scelti a mano, o adattati a una voce o a un audio, tengono i loro.
 - Accessibilità: pulsanti e manopole hanno un nome per i lettori di schermo (il loro tooltip o la didascalia), dal modulo comune.
 
 ## 0.68.0

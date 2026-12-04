@@ -1368,7 +1368,9 @@ static void sectionHarmonies(Project& p,std::uint32_t seed){
     // rotated to start on it.
     const auto& choices=genreProgressions(s.genre);std::vector<Settings> drops;
     auto onTonic=[](Settings a){const int n=std::clamp(a.chordCount,1,8);for(int r=0;r<n;++r)if(a.degrees[(size_t)r]==0&&a.freeChords[(size_t)r]<0){std::rotate(a.degrees.begin(),a.degrees.begin()+r,a.degrees.begin()+n);std::rotate(a.freeChords.begin(),a.freeChords.begin()+r,a.freeChords.begin()+n);return std::optional<Settings>(a);}return std::optional<Settings>();};
-    if(!loop){const auto first=mix(seed+4111U)%choices.size();
+    // the answer depends on the question: the main progression enters the choice, so new main chords bring a new chorus
+    std::uint32_t mainHash=(std::uint32_t)s.key*31U+(std::uint32_t)s.scale*17U+(std::uint32_t)s.chordCount;for(int i=0;i<8;++i)mainHash=mix(mainHash+(std::uint32_t)(s.degrees[(size_t)i]+1)*131U+(std::uint32_t)(s.freeChords[(size_t)i]+2)*977U);
+    if(!loop){const auto first=mix(seed+4111U+mainHash)%choices.size();
         for(size_t n=0;n<choices.size()&&drops.size()<2;++n){Settings answer=s;chooseProgression(answer,choices[(first+n)%choices.size()]);answer.key=s.key;
             if(answer.scale!=s.scale||sameHarmony(answer,s)||answer.chordCount<2)continue;const auto tonic=onTonic(answer);if(!tonic||sameHarmony(*tonic,s))continue;   // rotated, it must still contrast with the main part
             if(std::any_of(drops.begin(),drops.end(),[&](const Settings& d){return sameHarmony(d,*tonic);}))continue;drops.push_back(*tonic);}}
@@ -2731,6 +2733,11 @@ void applyInstrumentChange(Project& p,int track,bool harmony) {
         generate(p,Scope::track,track,0,0);
         return;
     }
+    // The chorus, the breaks and the lifts answer the main progression: their automatic chords follow the new
+    // one (they kept the old chords, so a chord change left First break, chorus, Lift and Closing return as they
+    // were). Sections whose chords were set by hand, or fitted to a vocal or an audio take, keep them.
+    {const bool harmonyLocked=std::any_of(p.tracks.begin(),p.tracks.end(),[](const Track& t){return isHarmonicTrack(t.kind)&&std::any_of(t.clips.begin(),t.clips.end(),[&](const Clip& c){return (t.locked||c.locked)&&!c.notes.empty();});});
+     if(!harmonyLocked)sectionHarmonies(p,p.settings.seed);}
     for(int ti=0;ti<(int)p.tracks.size();++ti){
         const auto& t=p.tracks[(size_t)ti];
         if(!(ti==track&&hasGenerator(t))&&!(isHarmonicTrack(ti)||t.vocalChops||t.part>0))continue;
