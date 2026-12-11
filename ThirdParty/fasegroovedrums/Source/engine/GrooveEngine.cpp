@@ -486,7 +486,7 @@ void GrooveEngine::collectStep (long long step, const DrumSettings& s, const Pre
     {
         double v = s.velocity * level * (double) s.levels[(size_t) lane] * sectionVelocityScale (s.section);
         if (s.section == Section::buildup)   // crescendo through the build-up, the snare from almost nothing, up to
-            v *= lane == (int) Lane::snare ? 0.35 + 0.65 * buildProgress : 0.65 + 0.35 * buildProgress;   // the drop's level, never past it (1.15 made the drop a dip)
+            v *= lane == (int) Lane::snare ? 0.35 + 0.65 * buildProgress : 0.97 + 0.03 * buildProgress;   // the snare roll grows (an added element); the kit keeps its level (it started at 0.65)   // the drop's level, never past it (1.15 made the drop a dip)
         // Humanize: the kick and the backbeat stay steady, the rest breathes.
         const bool steadyBackbeat = (lane == (int) Lane::snare || lane == (int) Lane::clap) && stepInBar % 4 == 0;
         const double spread = lane == (int) Lane::kick ? 3.0 : steadyBackbeat ? 5.0 : 12.0;

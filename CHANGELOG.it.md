@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## Unreleased
+
+- Un Lift abbassa l'energia, mai il volume: il build-up (e le ultime otto battute di una strofa che porta a un drop) non entra più come un fader. Le tastiere tengono l'espressione piena (il CC11 saliva da 60), percussioni e corsia del volume tengono il loro livello (salivano da 0,82 e da 0,72-0,86), e i motori Piano, Guitar, Lead e Drums suonano il build-up al livello della sezione con al massimo un leggero crescendo (partivano da 0,65-0,9). L'energia cala con le parti che escono: basso e cassa nelle ultime battute, il riser, la pausa prima del drop. Il nuovo `--lift-audit` rende brani con un Lift e controlla il loudness a breve termine (LUFS-S) al suo ingresso.
+- VOCE PRESENTE si sente: in una battuta cantata della strofa tastiere e chitarra ritmica lasciano alla voce i sedicesimi fra battiti e ottavi, e le tastiere suonano più piano (il comping continuava pieno sotto il cantante).
+- Il basso sceglie tra cinque e sette linee idiomatiche per genere (erano tre o quattro), e nel drop una nota breve in levare su due salta l'ottava.
+
 ## 0.70.0
 
 - Le canzoni di un genere non sono più una canzone sola: circa metà delle volte tastiere, chitarra e batteria suonano uno dei groove curati dei plugin per quel genere (solo il Piano ne ha più di 200) invece del generatore casuale, e una rigenerazione non riprende mai il groove che aveva (deve anche suonare come un'altra figura).

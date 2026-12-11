@@ -7,6 +7,38 @@
 #include <iostream>
 
 namespace fga {
+// LIFT AUDIT: a song with a build-up (a Lift) per genre, rendered through the guide mix; the short-term loudness
+// (LUFS-S: K-weighted, 3 s windows, BS.1770) entering the Lift against the end of the section before it. A lift lowers
+// the energy, never the level: the drop at its start must stay within 1 LU.
+inline bool writeLiftAudit(const juce::File& folder){
+    if(folder.createDirectory().failed())return false;
+    AudioEngine audio(AudioEngine::Offline{});juce::AudioFormatManager formats;formats.registerBasicFormats();
+    juce::String report="genre\tlift_start_s\tbefore_lufs\tentry_lufs\tdelta_lu\n";bool ok=true;
+    for(int genre:{0,1,3,4,5,7,9,15}){
+        auto p=newProject(genre);p.settings.randomAutomation=false;generate(p,Scope::song,0,0,1234U+(unsigned)genre);p.clearLoop();
+        int lift=-1;for(int si=1;si<(int)p.sections.size();++si)if(p.sections[(size_t)si].type==Section::buildup){lift=si;break;}if(lift<0)continue;
+        const auto wav=folder.getChildFile("lift-"+juce::String(genre)+".wav");double peak=0;
+        if(audio.exportAudio(p,wav,-1,false,[]{return false;},[](double){},&peak).failed())return false;
+        std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(wav));if(!reader)return false;
+        const double rate=reader->sampleRate;const auto total=(int)reader->lengthInSamples;juce::AudioBuffer<float> buffer(2,total);if(!reader->read(&buffer,0,total,0,true,true))return false;
+        // K-weighting (BS.1770): a high shelf (+4 dB above ~1.7 kHz) then a 38 Hz high-pass, designed for this rate
+        auto biquad=[](std::vector<double>& x,double b0,double b1,double b2,double a1,double a2){double z1=0,z2=0;for(auto& v:x){const double y=b0*v+z1;z1=b1*v-a1*y+z2;z2=b2*v-a2*y;v=y;}};
+        std::vector<double> power((size_t)total,0.);
+        for(int ch=0;ch<2;++ch){std::vector<double> x((size_t)total);for(int i=0;i<total;++i)x[(size_t)i]=buffer.getSample(ch,i);
+            {const double f0=1681.974450955533,G=3.999843853973347,Q=.7071752369554196,K=std::tan(juce::MathConstants<double>::pi*f0/rate),Vh=std::pow(10.,G/20),Vb=std::pow(Vh,.4996667741545416);
+             const double a0=1+K/Q+K*K;biquad(x,(Vh+Vb*K/Q+K*K)/a0,2*(K*K-Vh)/a0,(Vh-Vb*K/Q+K*K)/a0,2*(K*K-1)/a0,(1-K/Q+K*K)/a0);}
+            {const double f0=38.13547087602444,Q=.5003270373238773,K=std::tan(juce::MathConstants<double>::pi*f0/rate);const double a0=1+K/Q+K*K;biquad(x,1/a0,-2/a0,1/a0,2*(K*K-1)/a0,(1-K/Q+K*K)/a0);}
+            for(int i=0;i<total;++i)power[(size_t)i]+=x[(size_t)i]*x[(size_t)i];}
+        std::vector<double> prefix((size_t)total+1,0.);for(int i=0;i<total;++i)prefix[(size_t)i+1]=prefix[(size_t)i]+power[(size_t)i];
+        auto lufs=[&](double endSeconds){const int end=std::clamp((int)std::lround(endSeconds*rate),0,total),begin=std::max(0,end-(int)std::lround(3*rate));const double mean=(prefix[(size_t)end]-prefix[(size_t)begin])/std::max(1,end-begin);return -.691+10*std::log10(std::max(1e-12,mean));};
+        const double start=p.secondsAt(p.sectionStart(lift));const double before=lufs(start);
+        double entry=1e9;for(double t=.5;t<=4.;t+=.5)entry=std::min(entry,lufs(start+t));   // the quietest 3 s window in the Lift's first four seconds
+        const double delta=before-entry;ok=ok&&delta<=1.;
+        report+=juce::String(genres()[(size_t)genre])+"\t"+juce::String(start,2)+"\t"+juce::String(before,2)+"\t"+juce::String(entry,2)+"\t"+juce::String(delta,2)+"\n";
+        std::cout<<"LIFT genre="<<genre<<" start="<<start<<"s before="<<before<<" entry="<<entry<<" delta="<<delta<<" LU"<<std::endl;
+    }
+    folder.getChildFile("lift-audit.tsv").replaceWithText(report);return ok;
+}
 // Eight-bar genre examples with free harmonic clips crossing a local progression
 // change. Store the actual project/MIDI and render its guide mix without redraws.
 inline bool writeHarmonyRecheckAudio(const juce::File& folder){

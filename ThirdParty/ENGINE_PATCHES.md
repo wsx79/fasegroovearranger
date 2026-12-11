@@ -47,3 +47,4 @@
 - `LeadSettings::stepsPerChord`: shared harmonic duration (8/16/32/64 sixteenth steps). The current harmonic slot, anticipation and loop length follow it; standalone defaults to 16. All melodic phrase generation and the guide synth are vendored from Lead.
 - The same shared `BandTheory.inl` and the appended `mMaj7`, `dim7` and `dom7b9` chord types as the guitar.
 - A note out of range folds by octaves (it kept its pitch class) instead of being clamped to 36/108, which turned every high note into the same pitch outside the chord.
+- A build-up plays at the section's level: `sectionVelocityScale(buildup)` is 1.0 (0.95) and the build-up gain a slight crescendo 0.97 to 1.03 (it ramped from 0.65), as in Piano, Guitar and Drums: a lift lowers the energy, never the level.

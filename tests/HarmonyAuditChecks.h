@@ -65,6 +65,6 @@ inline void verifyHarmonyAudit(){
     project.sections={{Section::main,32,"Main"},{Section::main,32,"Main 2"}};project.normalise();for(auto& t:project.tracks){t.engine.pedalCC=false;for(auto& c:t.clips)c.notes.clear();}project.tracks[0].engine.pedalCC=true;for(auto& clip:project.tracks[0].clips)clip.notes={{0,.25,60,100,0}};
     int expressions=0;for(const auto& event:events(project,0))if(event.controller==11)++expressions;check(expressions==1,"constant expression emits one CC11 across adjacent clips");
     project.sections[1].type=Section::buildup;expressions=0;int previousCC=-1;for(const auto& event:events(project,0))if(event.controller==11){check(event.velocity!=previousCC,"expression events only contain actual value changes");previousCC=event.velocity;++expressions;}
-    check(expressions>2&&expressions<=70&&previousCC==127,"build expression ramp and final reset survive CC11 compression");
-    project.sections[0].type=Section::buildup;int boundaryEvents=0;for(const auto& event:events(project,0))if(event.controller==11&&event.beat==128){++boundaryEvents;check(event.velocity==60,"next build starts at its requested expression");}check(boundaryEvents==1,"adjacent builds do not emit conflicting expression values at the same tick");
+    check(expressions==1&&previousCC==127,"a build-up keeps full expression: no CC11 fade (a lift lowers the energy, never the level)");
+    project.sections[0].type=Section::buildup;int boundaryEvents=0;for(const auto& event:events(project,0))if(event.controller==11&&event.beat==128){++boundaryEvents;check(event.velocity==127,"the next build-up stays at full expression");}check(boundaryEvents<=1,"adjacent builds do not emit conflicting expression values at the same tick");
 }

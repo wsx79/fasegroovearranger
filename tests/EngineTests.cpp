@@ -73,6 +73,7 @@ int main(int argc,char** argv){
         if(argc==3&&juce::String(argv[1])=="--harmony-recheck-audio")return fga::writeHarmonyRecheckAudio(juce::File(argv[2]))?0:1;
         if(argc==3&&juce::String(argv[1])=="--arrangement-audit")return fga::writeArrangementAudit(juce::File(argv[2]))?0:1;
         if(argc==3&&juce::String(argv[1])=="--development-audit")return fga::writeDevelopmentAudit(juce::File(argv[2]))?0:1;
+        if(argc==3&&juce::String(argv[1])=="--lift-audit")return fga::writeLiftAudit(juce::File(argv[2]))?0:1;
         if(argc==3&&juce::String(argv[1])=="--club-audit")return fga::writeClubAudioAudit(juce::File(argv[2]))?0:1;
         if(argc==3&&juce::String(argv[1])=="--electronic-audit"){
             const juce::File folder(argv[2]);check(folder.createDirectory().wasOk(),"electronic audit folder");

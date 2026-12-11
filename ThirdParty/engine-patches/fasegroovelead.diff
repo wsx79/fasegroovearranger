@@ -1,3 +1,14 @@
+--- a/Source/engine/Generators.cpp
++++ b/Source/engine/Generators.cpp
+@@ -102,7 +102,7 @@
+     {
+         case Section::intro:     return 0.85;
+         case Section::breakdown: return 0.75;
+-        case Section::buildup:   return 0.95;
++        case Section::buildup:   return 1.0;   // a lift lowers the energy, never the level
+         case Section::drop:      return 1.08;
+         case Section::outro:     return 0.85;
+         case Section::main:
 --- a/Source/engine/GrooveEngine.cpp
 +++ b/Source/engine/GrooveEngine.cpp
 @@ -315,7 +315,7 @@
@@ -26,6 +37,15 @@
  
      // Every N bars the last bar plays a variation of the groove (the turnaround).
      const bool varied = s.variationEvery > 0 && mod (bar, s.variationEvery) == s.variationEvery - 1
+@@ -460,7 +461,7 @@
+     auto velocityFor = [&] (int lane, double level, int salt)
+     {
+         const double sectionGain = sectionVelocityScale (s.section)
+-            * (s.section == Section::buildup ? 0.65 + 0.45 * (double) pos / (double) std::max (1, len - 1) : 1.0);
++            * (s.section == Section::buildup ? 0.97 + 0.06 * (double) pos / (double) std::max (1, len - 1) : 1.0);   // a slight crescendo, no dip (it started at 0.65)
+         const double laneGain = (double) s.levels[(size_t) lane] * laneLevel (lane);
+         double v = s.velocity * level * laneGain * sectionGain;
+         v += human * 12.0 * (noise (step, seedSalt + salt + 7) - 0.5) * 2.0;
 @@ -534,7 +535,7 @@
  
          const bool chordHit = isChordLane (lane);

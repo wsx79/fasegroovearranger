@@ -472,7 +472,7 @@ void GrooveEngine::collectStep (long long step, const GuitarSettings& s, const G
     auto velocityFor = [&] (int lane, double level, int salt)
     {
         const double sectionGain = sectionVelocityScale (s.section)
-            * (s.section == Section::buildup ? 0.65 + 0.45 * (double) pos / (double) std::max (1, len - 1) : 1.0);
+            * (s.section == Section::buildup ? 0.97 + 0.06 * (double) pos / (double) std::max (1, len - 1) : 1.0);   // a slight crescendo, no dip (it started at 0.65)
         const double laneGain = (double) s.levels[(size_t) lane] * laneLevel (lane);
         double v = s.velocity * level * laneGain * sectionGain;
         v += human * 12.0 * (noise (step, seedSalt + salt + 7) - 0.5) * 2.0;

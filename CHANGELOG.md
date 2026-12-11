@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- A Lift lowers the energy, never the level: the build-up (and the last eight bars of a verse into a drop) no longer fades in like a fader. The keys keep full expression (CC11 ramped from 60), the percussion and the volume lane keep their level (they rose from 0.82 and 0.72-0.86), and the Piano, Guitar, Lead and Drums engines play the build-up at the section's level with at most a slight crescendo (they started at 0.65-0.9). The energy drops with the parts that leave: bass and kick in the last bars, the riser, the stop before the drop. A new `--lift-audit` renders songs with a Lift and checks their short-term loudness (LUFS-S) entering it.
+- VOCALS PRESENT is heard: in a sung bar of a verse the keys and the rhythm guitar leave the 16ths between the beats and the 8ths to the voice, and the keys play softer (the comping went on in full under the singer).
+- The bass chooses from five to seven idiomatic lines per genre (three or four before), and in a drop every other short upbeat note jumps the octave.
+
 ## 0.70.0
 
 - Songs of a genre are no longer one song: about half the time the keys, the guitar and the drums play one of the plugins' own curated grooves of the genre (the Piano alone has 200+) instead of the random generator, and a regeneration never takes the groove it had (it must also sound like another figure).
