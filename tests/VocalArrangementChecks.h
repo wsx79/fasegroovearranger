@@ -3,6 +3,8 @@
 // ARRANGE FROM VOCAL on a synthetic voice: a sung C-E-G / F-A-C / G-B-D line (harmonics and
 // vibrato, 120 BPM), then a rest bar. Notes, key, phrases and the chords fitted under them.
 #pragma once
+#include <array>
+#include <set>
 #include "../Source/core/VocalArrangement.h"
 #include "../Source/core/ElectronicStyles.h"
 inline void verifyVocalArrangement(){
@@ -43,6 +45,21 @@ inline void verifyVocalArrangement(){
             q.settings.degrees={5,3,0,4,5,3,0,4};q.settings.freeChords.fill(-1);q.settings.chordCount=4;fga::applyInstrumentChange(q,0,true);
             const auto after=fga::activeHarmony(q,drop);bool differs=after.chordCount!=before.chordCount;for(int i=0;i<8&&!differs;++i)differs=after.degrees[(size_t)i]!=before.degrees[(size_t)i]||after.freeChords[(size_t)i]!=before.freeChords[(size_t)i];
             check(differs&&q.tracks[0].clips[(size_t)drop].notes!=notes,"a chord change also changes the chorus (and the breaks and lifts) that answer it");}
+    }
+    {   // Variety: ten new songs of a genre are not one song. The keys' bar figure changes (on average less than 60% of
+        // its 16ths shared from one song to the next), the keys take more than one character, and the plugins' curated
+        // grooves are among the takes.
+        auto fold=[](const fga::Clip& c){std::array<int,16> h{};int bars=0;for(const auto& n:c.notes){const int k=(int)std::lround(n.start*4);h[(size_t)(((k%16)+16)%16)]++;bars=std::max(bars,(int)(n.start/4)+1);}
+            std::set<int> out;for(int k=0;k<16;++k)if(h[(size_t)k]*2>=std::max(1,bars))out.insert(k);return out;};
+        for(int g=0;g<fga::numGenres;++g){if(fga::isElectronicGenre(g))continue;auto q=fga::newProject(g);double shared=0;std::set<int> prev;std::set<std::pair<int,int>> characters;bool curated=false;
+            for(unsigned seed=1;seed<=10;++seed){fga::generate(q,fga::Scope::song,0,0,seed*7919U);
+                int mi=-1;for(int si=0;si<(int)q.sections.size();++si)if(q.sections[(size_t)si].type==fga::Section::main){mi=si;break;}if(mi<0)mi=1;
+                const auto f=fold(q.tracks[0].clips[(size_t)mi]);if(seed>1){std::set<int> u=f;u.insert(prev.begin(),prev.end());int in=0;for(int x:f)in+=(int)prev.count(x);shared+=u.empty()?1.:double(in)/u.size();}prev=f;
+                characters.insert({(int)std::lround(q.tracks[0].engine.gate*100),q.tracks[0].engine.centre});
+                curated=curated||q.tracks[0].engine.pattern>=0||q.tracks[3].engine.pattern>=0||q.tracks[4].engine.pattern>=0;}
+            check(shared/9<.6,"ten new songs change the keys' figure");if(shared/9>=.6)std::cout<<"  genre "<<g<<" shared "<<shared/9<<"\n";
+            check(characters.size()>=2,"the keys take more than one character across songs");
+            check(curated,"the plugins' curated grooves are among the takes");}
     }
     std::cout<<"PASS arrange from vocal: notes, key, phrases, chords, lead answers\n";
 }

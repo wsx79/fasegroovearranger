@@ -1,5 +1,14 @@
 # Novità — Fase Groove Arranger
 
+## 0.70.0
+
+- Le canzoni di un genere non sono più una canzone sola: circa metà delle volte tastiere, chitarra e batteria suonano uno dei groove curati dei plugin per quel genere (solo il Piano ne ha più di 200) invece del generatore casuale, e una rigenerazione non riprende mai il groove che aveva (deve anche suonare come un'altra figura).
+- Le tastiere prendono un carattere per canzone tra quelli del genere: stab corti, comp medio, accordi tenuti, brillantezza in alto, accordi caldi in basso o un riff in ottava (prima avevano la stessa durata e lo stesso registro in ogni canzone).
+- Le tastiere casuali scrivono da sedici figure da una battuta per genere (erano otto), con pause, pick-up e risposte.
+- Il ritornello si apre: nei drop le tastiere raddoppiano all'ottava sopra la nota alta degli accordi in battere.
+- Una nota di chitarra raddoppiata all'ottava non cade mai su una nota uguale dello strum; con VOCE PRESENTE niente di tastiere, archi e chitarra resta sopra il Do6 in strofe e ritornelli.
+- Un test di varietà: dieci canzoni nuove di ogni genere devono cambiare la figura delle tastiere, usare più di un carattere e includere groove curati.
+
 ## 0.69.0
 
 - La pausa del kick a metà di un drop o di un main lungo non è più una regola: circa metà delle volte in Piano House, Soulful, Gospel, Disco e '90s, una su sette in Jackin', Garage, Afro, Techno ed Electro, mai nel primo main o drop del brano (ogni drop di 32 battute la aveva, sempre nello stesso punto).

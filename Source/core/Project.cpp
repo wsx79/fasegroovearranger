@@ -1105,6 +1105,17 @@ void shapeBandRoles(Clip& clip,const Project& p,int track,int section) {
     for(int i=0;i<(int)p.sections.size();++i)if(p.sections[(size_t)i].type==Section::main||p.sections[(size_t)i].type==Section::drop){++total;if(i<section)++preceding;}
     const double development=total>1?double(preceding)/(total-1):0.;
     if(track!=1&&track!=4)for(auto& n:clip.notes)n.velocity=std::clamp((int)std::lround(n.velocity*(1.+.12*development)),1,127);
+    // The chorus opens up: in a drop the keys double the top of their on-beat and 8th chords an octave higher, so
+    // the drop is not the verse's loop on other chords (not under a singer, not into the voice's range)
+    if(track==0&&sec.type==Section::drop&&!isElectronicGenre(genre)&&!p.settings.vocalsPresent&&clip.loopLength<=0){
+        std::sort(clip.notes.begin(),clip.notes.end(),[](const Note& a,const Note& b){return a.start<b.start||(a.start==b.start&&a.pitch<b.pitch);});
+        std::vector<Note> added;
+        for(size_t i=0;i<clip.notes.size();){size_t j=i+1;while(j<clip.notes.size()&&clip.notes[j].start-clip.notes[i].start<1./24.)++j;
+            if(j-i>=2&&std::abs(clip.notes[i].start*2-std::round(clip.notes[i].start*2))<.06){size_t top=i;for(size_t k=i;k<j;++k)if(clip.notes[k].pitch>clip.notes[top].pitch)top=k;
+                Note o=clip.notes[top];o.pitch+=12;o.velocity=std::max(1,o.velocity-12);
+                if(o.pitch<=81&&std::none_of(clip.notes.begin()+(long)i,clip.notes.begin()+(long)j,[&](const Note& x){return x.pitch==o.pitch;}))added.push_back(o);}
+            i=j;}
+        clip.notes.insert(clip.notes.end(),added.begin(),added.end());std::sort(clip.notes.begin(),clip.notes.end(),[](const Note& a,const Note& b){return a.start<b.start||(a.start==b.start&&a.pitch<b.pitch);});}
     const bool later=development>=.5;
     auto active=[&](double start){const int bar=(int)(start/4),phrase=bar%8;
         const int block=bar/8;

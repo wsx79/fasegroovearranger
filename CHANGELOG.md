@@ -1,5 +1,14 @@
 # Changelog — Fase Groove Arranger
 
+## 0.70.0
+
+- Songs of a genre are no longer one song: about half the time the keys, the guitar and the drums play one of the plugins' own curated grooves of the genre (the Piano alone has 200+) instead of the random generator, and a regeneration never takes the groove it had (it must also sound like another figure).
+- The keys take a character per song from the genre's idioms: short stabs, a mid comp, chords held long, a high sparkle, low warm chords or an octave riff (they kept one length and one register in every song).
+- The random keys write from sixteen one-bar figures per genre (eight before), with rests, pick-ups and answers.
+- The chorus opens up: in a drop the keys double the top of their on-beat chords an octave higher.
+- A guitar note doubled an octave never lands on a strum note of the same pitch; with VOCALS PRESENT nothing of keys, strings and guitar stays above C6 in verses and choruses.
+- A variety test: ten new songs of every genre must change the keys' figure, use more than one character and include curated grooves.
+
 ## 0.69.0
 
 - The kick's rest in the middle of a long drop or main is no longer a rule: about half of them in Piano House, Soulful, Gospel, Disco and '90s, one in seven in Jackin', Garage, Afro, Techno and Electro, never in the song's first main or drop (every 32-bar drop had it, always in the same place).
