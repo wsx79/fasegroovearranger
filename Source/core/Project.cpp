@@ -1368,6 +1368,56 @@ static const std::vector<int>& genreProgressions(int genre){
 // the same key, the breakdown takes two of its chords at half the speed, and the build-up's phrase turns
 // on the dominant into the drop. Loop genres (Deep, Afro, Chill) keep the main loop in the drop; the
 // electronic ones keep one loop everywhere. Sections with chords set by hand stay as they are.
+// Each new song gives the keys a character of their own, drawn from the genre's idioms: short stabs, a mid comp,
+// chords held long, a high sparkle, low warm chords or an octave riff. The rhythm and the chords already change
+// from song to song; without this the keys kept one length and one register in every song of a genre.
+static void pianoRole(Project& p,std::uint32_t seed){
+    if(isElectronicGenre(p.settings.genre)||p.tracks.empty()||p.tracks[0].locked)return;
+    enum Role{stab,comp,held,high,low,octave};
+    const auto g=(Genre)normaliseGenre(p.settings.genre);
+    std::vector<Role> roles;
+    switch(g){
+        case Genre::jackinHouse:case Genre::pianoJack:roles={stab,comp,high,octave};break;
+        case Genre::pianoHouse:case Genre::ninetiesHouse:roles={stab,comp,high,octave,held};break;
+        case Genre::deepHouse:roles={held,comp,low,high};break;
+        case Genre::soulful:case Genre::gospel:roles={comp,held,high,low};break;
+        case Genre::ukGarage:roles={stab,comp,high};break;
+        case Genre::afroHouse:case Genre::latinHouse:roles={comp,high,held,stab};break;
+        case Genre::discoHouse:roles={stab,comp,octave,high};break;
+        case Genre::neoSoul:roles={held,comp,low,high};break;
+        case Genre::chill:roles={held,low,high};break;
+        default:roles={comp,stab,held};break;}
+    if(p.settings.vocalsPresent)roles.erase(std::remove(roles.begin(),roles.end(),high),roles.end());   // the singer's range stays free
+    auto& e=p.tracks[0].engine;const auto& a=genreSound(p.settings.genre);const int base=g==Genre::chill?67:64;
+    auto shape=[&](Role r,double& gate,int& centre,bool& top){top=g==Genre::ninetiesHouse;switch(r){
+        case stab:gate=std::max(.12,a.gate*.55);centre=base+3;break;
+        case comp:gate=a.gate;centre=base;break;
+        case held:gate=std::max(.85,a.gate);centre=base-2;break;
+        case high:gate=std::min(.5,a.gate*.8+.05);centre=base+6;break;
+        case low:gate=std::max(.6,a.gate);centre=base-6;break;
+        case octave:gate=std::max(.18,a.gate*.6);centre=base+3;top=true;break;}};
+    // never the character the keys had: a new song sounds new
+    size_t at=(size_t)(mix(seed^0x3c6ef372U)%roles.size());
+    for(size_t k=0;k<roles.size();++k){double gate=0;int centre=0;bool top=false;shape(roles[(at+k)%roles.size()],gate,centre,top);
+        if(std::abs(gate-e.gate)<1e-6&&centre==e.centre&&roles.size()>1)continue;e.gate=gate;e.centre=centre;e.octaveTop=top;break;}
+}
+// A new song is not always the random riff: about half the time a part plays one of the plugin's own curated
+// grooves of the genre (the Piano alone has 200+), so two songs of the same genre no longer share one small
+// vocabulary. A regeneration never picks the groove it had. -1: the genre's random generator.
+static int curatedGroove(int ti,int genre,std::uint32_t seed,int previous,const std::function<bool(int)>& accept={}){
+    if(isElectronicGenre(genre))return -1;
+    std::vector<int> pool;
+    if(ti==0){const auto& all=sgk::groovePatterns();const std::string cat=sgk::grooveCategories()[(size_t)std::clamp(engineGenre(genre),0,(int)sgk::grooveCategories().size()-1)];
+        for(int i=0;i<(int)all.size();++i)if(all[(size_t)i].category==cat)pool.push_back(i);}
+    else if(ti==3)pool=fgg::patternsOfCategory(engineGenre(genre));
+    else if(isDrumTrack(ti)){const auto& by=fgd::presetsByGenre();const int g=drumGenre(genre);if(g>=0&&g<(int)by.size())pool=by[(size_t)g];}
+    if(pool.empty())return -1;
+    const auto r=mix(seed^0x6a09e667U);
+    if(r%100>=55)return previous>=0?-1:(int)(r%100)<20?pool[(size_t)((r>>8)%pool.size())]:-1;   // after a curated groove, back to the generator; else sometimes a groove anyway
+    // the first groove (from a seeded place in the list) that is not the last one and that the caller accepts
+    for(size_t k=0;k<pool.size();++k){const int candidate=pool[(size_t)(((r>>8)+k)%pool.size())];if(candidate==previous&&pool.size()>1)continue;if(accept&&!accept(candidate))continue;return candidate;}
+    return -1;
+}
 static void sectionHarmonies(Project& p,std::uint32_t seed){
     const auto& s=p.settings;if(isElectronicGenre(s.genre))return;
     const bool loop=s.genre==deepHouseGenre||s.genre==(int)Genre::afroHouse||s.genre==(int)Genre::chill;
@@ -1971,8 +2021,8 @@ static void ensembleVoicing(Project& p,const std::function<bool(int,int)>& inSco
                 if(same==0)continue;
                 // a few doubled notes in a fuller chord: those notes leave the guitar (the piano already plays them), the rest stays where it is
                 if(same*2<=(int)idx.size()){for(size_t i:idx){auto& n=c.notes[i];if(!unison(n.pitch,at+n.start,at+n.start+n.length))continue;
-                    for(int q:{n.pitch+12,n.pitch-12})if(q>=48&&q<=84&&!unison(q,at+n.start,at+n.start+n.length)&&std::none_of(idx.begin(),idx.end(),[&](size_t k){return c.notes[k].pitch==q;})){n.pitch=q;break;}}continue;}   // a few doubled notes: each moves an octave, the chord keeps its size
-                const int shift=high+12<=84?12:low-12>=48?-12:0;if(!shift)continue;for(size_t i:idx)c.notes[i].pitch+=shift;}
+                    for(int q:{n.pitch+12,n.pitch-12})if(q>=48&&q<84&&!unison(q,at+n.start,at+n.start+n.length)&&std::none_of(c.notes.begin(),c.notes.end(),[&](const Note& o){return &o!=&n&&o.pitch==q&&std::abs(o.start-n.start)<1./16.;})){n.pitch=q;break;}   /* never onto a strum note of the same pitch (a flam) */}continue;}   // a few doubled notes: each moves an octave, the chord keeps its size
+                const int shift=high+12<84?12:low-12>=48?-12:0;if(!shift)continue;for(size_t i:idx)c.notes[i].pitch+=shift;}
             tidyNotes(c,p.clipLength(3,(int)ci));}}}}
     auto& guitar=p.tracks[3];
     if(!guitar.locked&&!bass.empty())for(size_t ci=0;ci<guitar.clips.size();++ci){auto& c=guitar.clips[ci];if(c.locked||!inScope(3,(int)ci))continue;const double at=p.clipStart(3,(int)ci);
@@ -2283,14 +2333,15 @@ static void vocalSpace(Project& p,const std::function<bool(int,int)>& fresh){
                     if(type==Section::main&&singer)continue;                         // the singer's half of the phrase
                     if(type==Section::breakdown&&bar%2==0)continue;                  // answers only
                     if(type==Section::drop){const double beat=std::fmod(rel,1.);if(beat>.05&&beat<.95&&n.length<.5)continue;n.velocity=std::max(1,(int)std::lround(n.velocity*.88));}
+                    if(ti!=leadTrack&&(type==Section::main||type==Section::drop))while(n.pitch>=84)n.pitch-=12;   // a solo guitar answers under the voice's range too
                 }else if(type==Section::main||type==Section::drop){
                     if(n.pitch>=84){
                         // Out of the voice's 2-5 kHz presence band by re-voicing: the top note folds into the chord an
                         // octave down unless that lands on (or a semitone from) a note already sounding there; then the
                         // chord drops it, as long as something else still sounds with it.
-                        const int low=n.pitch-12;bool clash=false,others=false;
+                        int low=n.pitch-12;while(low>=84)low-=12;bool clash=false,others=false;   // as many octaves as it takes (a curated octave lane reaches C7)
                         for(const auto& o:c.notes){if((o.pitch==n.pitch&&o.start==n.start)||o.start>=n.start+n.length||n.start>=o.start+o.length)continue;others=true;if(std::abs(o.pitch-low)<=1)clash=true;}
-                        if(!clash)n.pitch=low;else if(others)continue;
+                        if(!clash||!others)n.pitch=low;else continue;   // alone, it still folds (a lone note from C6 up stayed in the voice's range)
                     }
                     if(type==Section::main)n.velocity=std::max(1,(int)std::lround(n.velocity*.9));
                 }
@@ -2506,6 +2557,12 @@ void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
     rhythmSection(p,scope,track,section,lastClip);   // last: the bass locks to the kick after the band passes have voiced around it
     // the added parts follow the band they are written from: a new bass, piano or lead rewrites them too
     {const bool source=scope==Scope::song||((scope==Scope::track||scope==Scope::clip||scope==Scope::section)&&(track==0||track==1||track==leadTrack));if(source)generateParts(p,Scope::song,0,0);else generateParts(p,scope,track,section,lastClip);}
+    // VOCALS PRESENT, last word: whatever pass wrote it (a curated groove's octave lane, a fill), keys, strings and
+    // guitar stay under the voice's presence range (C6) in verses and choruses
+    if(p.settings.vocalsPresent)for(int ti:{0,2,3}){if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& t=p.tracks[(size_t)ti];
+        for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;const int si=p.sectionAtBeat(p.clipStart(ti,(int)ci)+.01);
+            if(si<0||(p.sections[(size_t)si].type!=Section::main&&p.sections[(size_t)si].type!=Section::drop))continue;bool moved=false;
+            for(auto& n:c.notes)while(n.pitch>=84){n.pitch-=12;moved=true;}if(moved)tidyNotes(c,p.clipLength(ti,(int)ci));}}
     // An explicit regeneration (a seed) also rolls the automation of that scope, when asked for.
     if(seed&&p.settings.randomAutomation)randomiseAutomationRange(p,scope,track,section,seed,-1,lastClip>=0?p.clipStart(track,lastClip)+p.clipLength(track,lastClip):-1.);
     if(scope==Scope::song)addElectronicToneAutomation(p);
@@ -2536,7 +2593,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
         varySongTempo(p,seed);renewForm(p);varyForm(p,seed);fitFormToTarget(p);
         if(shape(p)!=userForm){   // a form the user wrote stays as written (renewForm kept it)
             // the genre's shape, but never the last song's form again: then the opening break stays, or the drawn form as it is
-            Project natural=p;naturalForm(natural);if(shape(natural)==userForm){natural=p;naturalForm(natural,false);}if(shape(natural)!=userForm)p=natural;}if(!harmonyLocked)sectionHarmonies(p,seed);p.refitAudioClips();
+            Project natural=p;naturalForm(natural);if(shape(natural)==userForm){natural=p;naturalForm(natural,false);}if(shape(natural)!=userForm)p=natural;}if(!harmonyLocked)sectionHarmonies(p,seed);p.refitAudioClips();pianoRole(p,seed);
     }
     if(scope==Scope::song)partitionHarmonyClips(p,scope,track,section);
     const auto& s=p.settings;
@@ -2585,7 +2642,14 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
                     for(int segment=0;segment<4;++segment)if(e.segmentLocked[(size_t)segment])sgk::copySegment(target,source,segment);
                     sgk::repairHolds(target.rightHand);sgk::repairHolds(target.leftHand);
                     setPianoPattern(e,target);
-                }else e.pattern=-1;
+                }else{
+                    // a piano groove must be audibly another figure than the take it replaces (sparse Deep grooves came out alike)
+                    std::function<bool(int)> accept;
+                    if(ti==0){auto attacks=[](const std::string& rh){std::set<int> a;for(int i=0;i<32&&!rh.empty();++i){const char c=rh[(size_t)i%rh.size()];if(c!='.'&&c!='='&&c!='g')a.insert(i);}return a;};
+                        const auto before=attacks(sgk::GrooveEngine::basePattern(pianoEngineSettings(p,0,clip.seed,clip.motifSeed)).rightHand);
+                        accept=[before,attacks](int candidate){if(candidate<0||candidate>=(int)sgk::groovePatterns().size())return false;const auto now=attacks(sgk::groovePatterns()[(size_t)candidate].rightHand);
+                            std::vector<int> d;std::set_symmetric_difference(before.begin(),before.end(),now.begin(),now.end(),std::back_inserter(d));return d.size()>=6;};}
+                    e.pattern=(scope==Scope::song||(scope==Scope::track&&!isDrumTrack(ti)))&&(ti==0||ti==3||isDrumTrack(ti))?curatedGroove(ti,s.genre,mix(seed+(isDrumTrack(ti)?0x51ed27U:(std::uint32_t)ti*0x9e37U)),e.pattern,accept):-1;}
                 e.riffSeed=0;
                 if(scope==Scope::song)e.density=-1;
                 prepared=true;
