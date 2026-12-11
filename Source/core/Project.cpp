@@ -2492,7 +2492,9 @@ static void bandRoles(Project& p,const std::function<bool(int,int)>& inScope){
     if((int)p.tracks.size()<4||isElectronicGenre(p.settings.genre)||p.settings.guitarLead)return;auto& g=p.tracks[3];if(g.locked||g.mute||p.tracks[0].mute)return;
     std::vector<double> piano;{const auto& t=p.tracks[0];for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(0,(int)ci);for(const auto& n:t.clips[ci].notes)piano.push_back(at+n.start);}}
     std::sort(piano.begin(),piano.end());if(piano.empty())return;
-    auto pianoAt=[&](double b){auto it=std::lower_bound(piano.begin(),piano.end(),b-1./32.);return it!=piano.end()&&*it<=b+1./32.;};
+    // on the 16th grid: the humanized timing of either part never decides which strums are shared (NEW FEEL changed the harmony)
+    std::set<long long> pianoSteps;for(double b:piano)pianoSteps.insert(std::llround(b*4));
+    auto pianoAt=[&](double b){return pianoSteps.count(std::llround(b*4))>0;};
     for(size_t ci=0;ci<g.clips.size();++ci){auto& c=g.clips[ci];if(c.locked||c.loopLength>0||c.notes.size()<4||!inScope(3,(int)ci))continue;const double at=p.clipStart(3,(int)ci);
         const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].type==Section::drop)continue;
         std::sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});
