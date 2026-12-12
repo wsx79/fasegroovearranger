@@ -1921,6 +1921,56 @@ static void leadMotifs(Project& p,const std::function<bool(int,int)>& fresh){
             place(block(phrase),phrase,phrase+16,false);place(block(phrase+8),phrase+8,phrase+24,true);}
         if(changed){std::sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});tidyNotes(c,length);}}
 }
+// THE HOOK: a song has one. A two-bar figure per song (syncopated, a long note, a peak, rests), written in chord
+// tones so it follows the harmony, comes back every two bars in every drop, its last return closing on another tail.
+// The lead's phrases never returned (similarity 0.17)
+// while the band stayed put: a hit is the other way round. Regenerating the lead draws another hook.
+static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
+    if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre))return;auto& t=p.tracks[(size_t)leadTrack];
+    if(t.locked||t.instrument=="sample"||t.engine.pattern>=0)return;
+    struct H{double at,len;int tone;};
+    static const std::vector<std::vector<H>> hooks{
+        {{.5,.5,0},{1,.5,1},{1.75,1.25,2},{3.5,.5,1},{4.75,.25,3},{5,.75,4},{5.75,1.75,2}},
+        {{0,.75,2},{.75,.25,1},{1.5,.5,2},{2,1.5,3},{4.5,.5,4},{5,.5,3},{5.5,2,1}},
+        {{.75,.25,0},{1,1,2},{2.5,.5,3},{3,.5,2},{4,.5,4},{4.75,.75,3},{5.5,.5,2},{6,1.5,0}},
+        {{0,1.5,4},{1.75,.25,3},{2,.5,2},{2.75,.75,1},{4.5,.5,2},{5,.5,3},{5.75,1.25,2}},
+        {{.5,.25,2},{.75,.25,3},{1,1,4},{2.5,1,2},{4.5,.25,1},{4.75,.25,2},{5,1.5,3},{7,.5,1}},
+        {{.25,.5,1},{1,.5,2},{1.5,.5,3},{2,2,4},{5,.5,3},{5.5,.5,2},{6,1.5,1}}};
+    static const std::vector<H> tail{{4.5,.5,3},{5,.5,4},{5.5,.5,5},{6,1.75,4}};   // the last return lifts to the peak and holds it
+    // one hook per song: drawn from the first drop's (or verse's) lead take, so a lead regeneration draws another
+    std::uint32_t seed=0;for(int want:{(int)Section::drop,(int)Section::main})for(size_t ci=0;ci<t.clips.size()&&!seed;++ci){const int si=p.sectionAtBeat(p.clipStart(leadTrack,(int)ci)+.01);if(si>=0&&(int)p.sections[(size_t)si].type==want&&!t.clips[ci].notes.empty())seed=t.clips[ci].seed?t.clips[ci].seed:1u;}
+    if(!seed)return;
+    // six figures, each drawn an 8th later or not, a degree higher or not, and mirrored or not: 48 hooks
+    const auto v=mix(seed^0x2545f491U);std::vector<H> hook=hooks[(size_t)(v%hooks.size())];
+    {int top=0;for(const auto& h:hook)top=std::max(top,h.tone);const double late=((v>>8)&1)?.5:0.;const int up=(int)((v>>9)&1);const bool mirror=((v>>10)&1)!=0;
+     for(auto& h:hook){h.at+=late;if(mirror)h.tone=top-h.tone;h.tone+=up;if(h.at+h.len>8.)h.len=std::max(.25,8.-h.at);}}
+    const int lo=std::max(60,t.engine.rangeLow),hi=std::min(p.settings.vocalsPresent?83:86,t.engine.rangeHigh);
+    for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.notes.size()<4||!fresh(leadTrack,(int)ci))continue;
+        const double at=p.clipStart(leadTrack,(int)ci),length=p.clipLength(leadTrack,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0)continue;const auto type=p.sections[(size_t)si].type;
+        if(type!=Section::drop)continue;const bool drop=true;   // the hook is the chorus's: verses keep the lead's answers in the second half of each phrase
+        double first=1e9,last=0;for(const auto& n:c.notes){first=std::min(first,n.start);last=std::max(last,n.start+n.length);}   // where the lead plays: its entries and stops stay
+        const double from=std::floor(first/32+1e-9)*32;if(from>=length-4)continue;   // eight-bar phrases from the section start
+        auto pitchOf=[&](int tone,double beat){const auto ch=chordAtBeat(activeHarmony(p,std::max(0,p.sectionAtBeat(at+beat+.01))),at+beat+.01);
+            std::vector<int> pcs{0,ch.third,ch.fifth,ch.seventh>0?ch.seventh:12};std::vector<int> pitches;for(int q=lo;q<=hi;++q){const int iv=((q-ch.rootPc)%12+12)%12;if(std::find(pcs.begin(),pcs.end(),iv)!=pcs.end()||iv==0)pitches.push_back(q);}
+            if(pitches.empty())return -1;size_t base=0;while(base<pitches.size()&&pitches[base]<(drop?67:60))++base;const size_t at2=std::min(pitches.size()-1,base+(size_t)std::max(0,tone));return pitches[at2];};
+        std::vector<Note> out;const int peak=[&]{int m=0;for(const auto& h:hook)m=std::max(m,h.tone);return m;}();
+        for(double phrase=from;phrase<length-1e-6&&phrase<last;phrase+=32){
+            // drop: the hook four times over eight bars (its fourth return with the lifted tail); verse: its first bar, lower,
+            // on bars 5 and 7 (the answer half of the phrase: the first half is the singer's, or the band's)
+            const int reps=drop?4:2;
+            for(int r=0;r<reps;++r){const double o=drop?phrase+r*8:phrase+16+r*8;if(o>=length-1e-6||o>=last)break;
+                for(const auto& h:hook){if(!drop&&h.at>=4)break;if(drop&&r==reps-1&&h.at>=4)break;
+                    const double b=o+h.at;if(b>=length-1./32.||b<first-.5||b>=last-1./32.)continue;const int q=pitchOf(drop?h.tone:std::max(0,h.tone-1),b);if(q<0)continue;   // never before the lead entered, never into a stop
+                    out.push_back({b,std::min(h.len*.92,std::min(length,last)-b),q,std::clamp((drop?96:82)+(h.tone==peak?8:0)-(h.len>=1.?4:0),1,127),0});}
+                if(drop&&r==reps-1)for(const auto& h:tail){const double b=o+h.at;if(b>=length-1./32.||b<first-.5||b>=last-1./32.)continue;const int q=pitchOf(h.tone,b);if(q>=0)out.push_back({b,std::min(h.len*.92,std::min(length,last)-b),q,std::clamp(98+(h.tone>=5?6:0),1,127),0});}}
+        }
+        if(out.size()<3)continue;
+        // NEW FEEL and humanize stay: each hook note takes the micro-timing of the engine's nearest onset
+        for(auto& n:out){const Note* near=nullptr;for(const auto& o:c.notes)if(!near||std::abs(o.start-n.start)<std::abs(near->start-n.start))near=&o;
+            if(near&&std::abs(near->start-n.start)<.25){const double off=near->start-std::round(near->start*4)/4;if(std::abs(off)<.06)n.start=std::max(0.,n.start+off);}}
+        c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=from-1./32.;}),c.notes.end());
+        c.notes.insert(c.notes.end(),out.begin(),out.end());std::sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});tidyNotes(c,length);}
+}
 static void shapeLeadMelody(Project& p,const std::function<bool(int,int)>& fresh){
     if((int)p.tracks.size()<=leadTrack)return;auto& t=p.tracks[(size_t)leadTrack];
     if(t.locked||t.engine.pattern>=0||isElectronicGenre(p.settings.genre))return;   // electronic leads keep their own engine path
@@ -2581,7 +2631,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
             if(shaped&&c.bandSource==source&&ci<(*shaped)[(size_t)k].size()&&engineOutput((*shaped)[(size_t)k][ci])==c.bandResult){c.notes=(*shaped)[(size_t)k][ci];kept.insert({ti,(int)ci});}
             else if(freshIn(ti,(int)ci))c.bandSource=source;}}   // a clip this pass does not rewrite keeps its record
     const auto fresh=[&](int ti,int ci){return !kept.count({ti,ci})&&freshIn(ti,ci);};
-    sectionTension(p,fresh);pianoClearsBass(p,fresh);shapeLeadMelody(p,fresh);leadMotifs(p,fresh);bandInterplay(p,fresh);repeatVariations(p,fresh);vocalSpace(p,fresh);ensembleVoicing(p,fresh);leadAnswer(p,fresh);if(!isElectronicGenre(p.settings.genre))trimHoldovers(p,fresh);bassOnChordTones(p,articulate);bandRoles(p,fresh);finalVoicing(p,fresh);
+    sectionTension(p,fresh);pianoClearsBass(p,fresh);shapeLeadMelody(p,fresh);leadMotifs(p,fresh);leadHook(p,fresh);bandInterplay(p,fresh);repeatVariations(p,fresh);vocalSpace(p,fresh);ensembleVoicing(p,fresh);leadAnswer(p,fresh);if(!isElectronicGenre(p.settings.genre))trimHoldovers(p,fresh);bassOnChordTones(p,articulate);bandRoles(p,fresh);finalVoicing(p,fresh);
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
         for(size_t ci=0;ci<clips.size();++ci)if(!clips[ci].locked&&clips[ci].loopLength<=0&&fresh(ti,(int)ci))livePerformance(clips[ci],p,ti,p.clipLength(ti,(int)ci));}
     // only the takes this generation wrote: another clip of the track, or a locked one, keeps its articulation as it is
