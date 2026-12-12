@@ -1,5 +1,14 @@
 # Novità — Fase Groove Arranger
 
+## 0.74.0
+
+- Il Lift è una salita. Nei generi in cui suonava come una strofa (Soulful, Deep, Gospel, Afro, Disco, Neo Soul, Chill, Latin) partiva più pieno del drop e poi si svuotava, così il drop non arrivava. Ora parte dal livello del break e aggiunge una parte ogni quarto della sua durata: hat chiusi, cassa a metà tempo e pedale di basso tenuto; poi le percussioni; poi clap, cassa in quattro e hat a sedicesimi; infine un rullo di rullante che accelera e il basso a crome. Le tastiere suonano accordi, prima a semiminime poi a crome, che salgono di registro e velocity. Il lead tace fino a un pickup di tre note che entra nel drop, e gli open hat aspettano il drop. Misurato su 170 lift: 54 note per battuta all'inizio, 65 alla fine, 68 nel drop (prima 85, 54 e 69). PRE-DROP SILENCE e SNARE ROLL continuano a valere.
+- Gli accordi del lift sono un pedale verso la dominante (IV, poi V; bVII in Afro e Dorico), non una terza progressione diversa sia dal break sia dal drop.
+- L'hook si muove sulla scala, non sull'accordo: una nota sul tempo o lunga cade su una nota dell'accordo, una breve in mezzo è di passaggio o un'appoggiatura. Le sue otto battute vanno A, A (prima battuta, poi risponde la band), B (una terza sopra), A' con la coda che sale, e la prima frase parte da un pickup di due note. I movimenti di un tono o meno nel lead dei drop passano dal 33% al 53%.
+- Un piano unico per la band: in ogni frase di quattro battute di strofa o drop suonano al massimo tre parti melodiche. Quando suonerebbero insieme tastiere, archi, chitarra e lead, la chitarra tace una frase e gli archi la successiva, in tutti i generi. Il pad resta tra Do3 e Sol4, a tre voci (fondamentale, terza, settima o quinta) che vanno alla nota più vicina dell'accordo successivo, e la chitarra ritmica resta sotto il Do5. Note simultanee nei drop da Sol3 in su: da 3,3 a 2,5.
+- Dinamica dentro la battuta: la cassa spinge su uno e tre, l'hat chiuso accenta i levare e alleggerisce i sedicesimi in mezzo, e il basso suona una nota fantasma prima del tre una battuta sì e una no.
+- Il controllo dei semitoni del lead contro la band si decide per mezza battuta, così NEW FEEL non ne cambia mai le note.
+
 ## 0.73.0
 
 - La canzone ha un hook: una figura di due battute del lead (sincopata, con una nota lunga e un culmine) scelta per brano tra 48 forme, esposta in ogni drop e chiusa da una coda alla fine di ogni frase da otto battute.

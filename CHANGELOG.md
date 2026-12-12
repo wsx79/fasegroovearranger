@@ -1,5 +1,14 @@
 # Changelog — Fase Groove Arranger
 
+## 0.74.0
+
+- The Lift is a build-up. In the genres whose lift played like a verse (Soulful, Deep, Gospel, Afro, Disco, Neo Soul, Chill, Latin) it started fuller than the drop and then thinned, so the drop did not arrive. Now it starts at the break's level and adds a part every quarter of its length: closed hats, a half-time kick and a held bass pedal; then the percussion; then the clap, the four-on-the-floor kick and 16th hats; then an accelerating snare roll and the bass in 8ths. The keys play chords, quarters then 8ths, that climb in register and velocity. The lead rests until a three-note pickup into the drop, and the open hats wait for the drop. Measured over 170 lifts: 54 notes a bar at the start, 65 at the end, 68 in the drop (it was 85, 54 and 69). PRE-DROP SILENCE and SNARE ROLL still apply.
+- The lift's chords are a pedal toward the dominant (IV, then V; bVII in Afro and Dorian), not a third progression different from both the break and the drop.
+- The hook moves on the scale, not on the chord: a note on a beat or a long note lands on a chord tone, a short one in between is a passing tone or an appoggiatura. Its eight bars run A, A (first bar, then the band answers), B (a third higher), A' with the lifted tail, and the first phrase starts on a two-note pickup. Steps of a tone or less in the drop's lead went from 33% to 53%.
+- One plan for the band: in each four-bar phrase of a verse or drop at most three melodic parts play. When keys, strings, guitar and lead would all play, the guitar rests one phrase and the strings the next, in every genre. The pad stays between C3 and G4 in three voices (root, third, seventh or fifth) that move to the nearest note of the next chord, and the rhythm guitar stays under C5. Notes sounding at once in a drop from G3 up: 3.3 → 2.5.
+- Dynamics inside the bar: the kick leans on one and three, the closed hat accents its offbeats and lightens the 16ths in between, and the bass plays a muted ghost before beat three every other bar.
+- The lead's semitone check against the band is decided per half bar, so NEW FEEL never changes its notes.
+
 ## 0.73.0
 
 - The song has a hook: a two-bar lead figure (syncopated, with a long note and a peak) chosen per song from 48 shapes, stated in every drop and answered by a tail at the end of each eight-bar phrase.
