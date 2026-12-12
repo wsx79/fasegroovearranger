@@ -9,6 +9,9 @@
 - Un pocket, non rumore casuale: ogni parte sta alla sua distanza dalla cassa, con solo una piccola oscillazione. Rullante e clap stanno indietro di circa 11 ms in Deep, Garage, Neo Soul, Soulful e Chill. Tastiere, chitarra e archi stanno qualche ms dietro, mentre basso e lead stanno sul tempo (il lead trascinava di circa 16 ms).
 - La dinamica respira: l'arco di frase si muove di circa ±10% su otto battute (prima era il 2,5%), anche rullante e clap lo seguono, e le ultime due battute di una sezione crescono verso la successiva. Le velocity del lead possono scostarsi fino a 15 dalle note vicine (prima 6).
 - VOCALS PRESENT fa spazio alla voce. Nelle battute cantate della strofa, e per tutto il ritornello, tastiere, chitarra e archi spostano di un'ottava sotto, dentro l'accordo, le note nel registro di chi canta (da Fa4 in strofa, da Do5 nel ritornello). In strofa il lead risponde solo nella seconda metà delle battute libere. L'accompagnamento nel registro della voce cala del 40-60% e il lead nelle strofe di circa il 75%.
+- Le strofe crescono e i ritornelli salgono. Nei generi che respirano, il pad di archi e lo shaker entrano alla battuta 5 della strofa e l'open hat alla 9. Circa metà delle strofe che vanno dritte nel drop tolgono cassa e basso nell'ultima battuta, e il basso entra camminando sui tempi 3 e 4. Un ritornello successivo canta l'hook più in alto, e l'ultimo ritornello apre gli hat per tutta la durata.
+- Più groove tra una canzone e l'altra: il pad di archi sceglie un ritmo per canzone (tenuto, ribattuto a metà battuta, stab 3-3-2, pulsazioni in levare o accordi da due battute). Anche la batteria di Techno ed Electro pesca dai groove curati, e il basso Latin ha otto figure di tumbao invece di quattro.
+- Con VOCALS PRESENT il lead di una strofa può tacere del tutto: una presa rimasta con una sola nota prima teneva tutte le sue note sotto chi canta.
 
 ## 0.72.0
 

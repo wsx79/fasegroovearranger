@@ -9,6 +9,9 @@
 - A pocket, not scatter: each part sits at its own distance from the kick, with only a small wander around it. Snare and clap lay back about 11 ms in Deep, Garage, Neo Soul, Soulful and Chill. Keys, guitar and strings sit a few ms behind, and the bass and lead sit on the beat (the lead dragged about 16 ms).
 - Dynamics breathe: the phrase arc moves about ±10% over eight bars (it was 2.5%), snare and clap follow it too, and the last two bars of a section build into the next. The lead's velocities can move up to 15 from their neighbours (it was 6).
 - VOCALS PRESENT makes room for the voice. In a verse's sung bars, and through a whole chorus, the keys, guitar and strings move the notes in the singer's register (from F4 in a verse, from C5 in a chorus) an octave down into the chord. In a verse the lead answers only in the second half of the free bars. Comping in the voice's range drops by 40-60%, and the lead in verses by about 75%.
+- Verses build in and choruses climb. In the genres that breathe, the strings pad and shaker join on bar 5 of a verse and the open hat on bar 9. About half the verses that lead straight into a drop take the kick and bass out for their last bar, and the bass walks in on beats 3 and 4. A later chorus sings the hook higher, and the last chorus opens its hats all the way through.
+- More grooves across songs: the string pad picks a rhythm per song (held, restruck on the half bar, 3-3-2 stabs, offbeat pulses, or two-bar chords). Techno and Electro drums also draw from the curated grooves, and the Latin bass has eight tumbao figures instead of four.
+- With VOCALS PRESENT a verse's lead may rest entirely: a take left with one note no longer kept all its notes under the singer.
 
 ## 0.72.0
 
