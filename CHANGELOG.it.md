@@ -5,6 +5,9 @@
 - La canzone ha un hook: una figura di due battute del lead (sincopata, con una nota lunga e un culmine) scelta per brano tra 48 forme, esposta in ogni drop e chiusa da una coda alla fine di ogni frase da otto battute.
 - I cambi d'accordo anticipano la stanghetta: in circa un terzo-metà dei cambi di strofe e drop (di più nella UK Garage, meno in Deep, Chill e Neo Soul) tastiere e basso suonano l'accordo successivo un ottavo prima e lo tengono dentro la battuta, con la cassa sempre sull'uno. Le parti di chitarra leggono l'accordo anticipato al suo posto, così NEW FEEL mantiene l'armonia di ogni battuta.
 - Una nuova presa di chitarra si confronta con la precedente sulle stesse battute e per classi di altezza: una parte che entra tardi, o uno strum suonato in su invece che in giù, faceva sembrare nuova una ripetizione.
+- Sezione B: in strofe e drop da 16 battute o più, le seconde otto battute di ogni sedici rispondono alle prime. Le tastiere cambiano rivolto, il basso aggiunge una spinta leggera sul levare del due e l'open hat, quando suona, riempie i levare. Nei generi canzone (Gospel, Neo Soul, Chill) le strofe durano quasi sempre 16 battute.
+- Un pocket, non rumore casuale: ogni parte sta alla sua distanza dalla cassa, con solo una piccola oscillazione. Rullante e clap stanno indietro di circa 11 ms in Deep, Garage, Neo Soul, Soulful e Chill. Tastiere, chitarra e archi stanno qualche ms dietro, mentre basso e lead stanno sul tempo (il lead trascinava di circa 16 ms).
+- La dinamica respira: l'arco di frase si muove di circa ±10% su otto battute (prima era il 2,5%), anche rullante e clap lo seguono, e le ultime due battute di una sezione crescono verso la successiva. Le velocity del lead possono scostarsi fino a 15 dalle note vicine (prima 6).
 
 ## 0.72.0
 

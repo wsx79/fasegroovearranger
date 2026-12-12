@@ -1148,6 +1148,26 @@ void shapeBandRoles(Clip& clip,const Project& p,int track,int section) {
                 if(o.pitch<=81&&std::none_of(clip.notes.begin()+(long)i,clip.notes.begin()+(long)j,[&](const Note& x){return x.pitch==o.pitch;}))added.push_back(o);}
             i=j;}
         clip.notes.insert(clip.notes.end(),added.begin(),added.end());std::sort(clip.notes.begin(),clip.notes.end(),[](const Note& a,const Note& b){return a.start<b.start||(a.start==b.start&&a.pitch<b.pitch);});}
+    // Section B: the second eight bars of every sixteen answer the first (the band played one figure for 32 bars).
+    // The keys change inversion (each chord's lowest note goes up an octave), the bass adds a soft push on the "and"
+    // of two, an open hat that plays fills the offbeats it left free.
+    if((sec.type==Section::main||sec.type==Section::drop)&&sec.bars>=16&&clip.loopLength<=0&&!clip.notes.empty()){
+        auto inB=[](double start){return ((int)std::floor(start/4+1e-9)/8)%2==1;};const bool band=!isElectronicGenre(genre);
+        if(track==0&&band){std::sort(clip.notes.begin(),clip.notes.end(),[](const Note& a,const Note& b){return a.start<b.start||(a.start==b.start&&a.pitch<b.pitch);});
+            for(size_t i=0;i<clip.notes.size();){size_t j=i+1;while(j<clip.notes.size()&&clip.notes[j].start-clip.notes[i].start<1./24.)++j;
+                if(j-i>=3&&inB(clip.notes[i].start)){size_t low=i,top=i;for(size_t k=i;k<j;++k){if(clip.notes[k].pitch<clip.notes[low].pitch)low=k;if(clip.notes[k].pitch>clip.notes[top].pitch)top=k;}
+                    const int up=clip.notes[low].pitch+12;if(up<=clip.notes[top].pitch+5&&up<=81&&std::none_of(clip.notes.begin()+(long)i,clip.notes.begin()+(long)j,[&](const Note& x){return x.pitch==up;}))clip.notes[low].pitch=up;}
+                i=j;}}
+        if(track==1&&band){std::vector<Note> added;
+            for(int b=8;b<sec.bars;++b){if(!inB(b*4.+.01)||b%4==3)continue;const Note* root=nullptr;for(const auto& n:clip.notes)if(n.start>=b*4.-1./32.&&n.start<b*4.+1.&&(!root||n.start<root->start))root=&n;if(!root)continue;
+                if(std::any_of(clip.notes.begin(),clip.notes.end(),[&](const Note& n){return n.start<b*4.+2.75&&n.start+n.length>b*4.+2.3;}))continue;
+                added.push_back({b*4.+2.5,.2,root->pitch,std::max(1,root->velocity-22),root->lane});}
+            clip.notes.insert(clip.notes.end(),added.begin(),added.end());std::sort(clip.notes.begin(),clip.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});}
+        if(track==4+(int)fgd::Lane::openHat&&!isAfroLatinGenre(genre)){const Note model=clip.notes.front();std::vector<Note> added;
+            for(int b=8;b<sec.bars;++b){if(!inB(b*4.+.01))continue;for(int k=0;k<4;++k){const double at=b*4.+k+.5;
+                if(std::any_of(clip.notes.begin(),clip.notes.end(),[&](const Note& n){return std::abs(n.start-at)<.2;}))continue;Note o=model;o.start=at;o.length=std::min(model.length,.4);o.velocity=std::max(1,model.velocity-(k%2?0:14));added.push_back(o);}}
+            clip.notes.insert(clip.notes.end(),added.begin(),added.end());std::sort(clip.notes.begin(),clip.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});}
+    }
     const bool later=development>=.5;
     auto active=[&](double start){const int bar=(int)(start/4),phrase=bar%8;
         const int block=bar/8;
@@ -1325,11 +1345,12 @@ void varyForm(Project& p,std::uint32_t seed) {
         const int* choices=body;int count=4;
         if(type==Section::intro||type==Section::outro){choices=io;count=2;}
         // Afro House mixes in and out over 32 bars; song genres (Gospel, Neo Soul, Chill) have 8- or 16-bar
-        // intros and outros and verses of at most 32 bars (DJ lengths put the verse two minutes in, songs ran 12 minutes)
-        const int songIo[]{8,16},songBody[]{16,24,32};const int g=p.settings.genre;const bool song=g==(int)Genre::gospel||g==(int)Genre::neoSoul||g==(int)Genre::chill;
+        // intros and outros and verses (DJ lengths put the verse two minutes in, songs ran 12 minutes); a verse is mostly 16 bars, a chorus may grow
+        const int songIo[]{8,16},songBody[]{16,24,32},songVerse[]{16,16,24};
+        const int g=p.settings.genre;const bool song=g==(int)Genre::gospel||g==(int)Genre::neoSoul||g==(int)Genre::chill;
         if((type==Section::intro||type==Section::outro)&&g==(int)Genre::afroHouse){choices=io+1;count=1;}
         if(song&&(type==Section::intro||type==Section::outro)){choices=g==(int)Genre::gospel&&type==Section::intro?io:songIo;count=g==(int)Genre::gospel&&type==Section::intro?1:2;}
-        else if(song&&choices==body){choices=songBody;count=3;}
+        else if(song&&choices==body){choices=type==Section::main?songVerse:songBody;count=3;}
         else if(type==Section::breakdown||type==Section::buildup){choices=bb;count=2;}
         const int grid=type==Section::main||type==Section::drop?phrase:8;
         const int shortPhrase[]{8,16};const bool preview=p.sections[i].name=="Theme preview"||p.sections[i].name=="Theme response";
@@ -2217,7 +2238,7 @@ static void bassApproach(Clip& c,const Project& p,double at,double beats){
 }
 // A player's pocket, not dice: each note's distance from its grid point (16ths and 8th triplets) stays within
 // 0.012 beats (about 6 ms) of the take's own median placement on that kind of step, so the part keeps its feel (behind,
-// ahead, swung) without random scatter. The lead's dynamics follow the phrase: each velocity stays within 6 of
+// ahead, swung) without random scatter. The lead's dynamics follow the phrase: each velocity stays within 15 of
 // the mean of its neighbours. The guitar keeps its strums as they are.
 static void tightenPocket(std::vector<Note>& notes,int ti,bool keepRolls=false){
     if(notes.size()<4||ti==3)return;
@@ -2230,12 +2251,12 @@ static void tightenPocket(std::vector<Note>& notes,int ti,bool keepRolls=false){
     std::vector<bool> rolled(notes.size(),false);
     if(keepRolls&&ti==0)for(size_t i=0;i<notes.size();++i)for(size_t k=0;k<notes.size();++k)if(k!=i&&std::abs(notes[k].start-notes[i].start)<1./24.&&std::abs(notes[k].start-notes[i].start)>1./256.){rolled[i]=true;break;}
     std::array<std::vector<double>,3> offsets;for(size_t i=0;i<notes.size();++i){if(rolled[i])continue;double g=0;const int k=kindOf(notes[i].start,g);offsets[(size_t)k].push_back(notes[i].start-g);}
-    std::array<double,3> pocket{};for(int k=0;k<3;++k){auto& o=offsets[(size_t)k];if(o.empty())continue;std::nth_element(o.begin(),o.begin()+(long)o.size()/2,o.end());pocket[(size_t)k]=o[o.size()/2];}
+    std::array<double,3> pocket{};for(int k=0;k<3;++k){auto& o=offsets[(size_t)k];if(o.empty())continue;std::nth_element(o.begin(),o.begin()+(long)o.size()/2,o.end());pocket[(size_t)k]=o[o.size()/2];if(ti==leadTrack)pocket[(size_t)k]=std::clamp(pocket[(size_t)k],-.008,.008);}   // the lead sings on the beat: its engine's fixed lag (about 16 ms) dragged every phrase
     for(size_t i=0;i<notes.size();++i){if(rolled[i])continue;auto& n=notes[i];double g=0;const int k=kindOf(n.start,g);const double off=n.start-g;if(std::abs(off)>.06)continue;const double target=pocket[(size_t)k];
         const double start=std::max(0.,g+target+std::clamp(off-target,-.012,.012));   /* a clamp, so a second pass changes nothing */
         if(std::any_of(notes.begin(),notes.end(),[&](const Note& o){return &o!=&n&&o.pitch==n.pitch&&o.start<n.start+n.length&&o.start+o.length>std::min(start,n.start)-1./32.&&(o.start<n.start||o.start<start+n.length);}))continue;   /* never into a note of the same pitch */n.start=start;}
     if(ti==leadTrack&&notes.size()>=3){std::vector<int> v;for(const auto& n:notes)v.push_back(n.velocity);
-        for(size_t i=1;i+1<notes.size();++i){const double mean=.5*(v[i-1]+v[i+1]);notes[i].velocity=std::clamp((int)std::lround(std::clamp((double)v[i],mean-6,mean+6)),1,127);}}   /* within 6 of its neighbours: idempotent too */
+        for(size_t i=1;i+1<notes.size();++i){const double mean=.5*(v[i-1]+v[i+1]);notes[i].velocity=std::clamp((int)std::lround(std::clamp((double)v[i],mean-15,mean+15)),1,127);}}   /* within 15 of its neighbours (6 flattened the phrase): idempotent too */
 }
 static void livePerformance(Clip& c,const Project& p,int ti,double beats){
     if(c.notes.empty())return;
@@ -2246,6 +2267,10 @@ static void livePerformance(Clip& c,const Project& p,int ti,double beats){
     const double genreScale=isElectronicGenre(p.settings.genre)?.5:p.settings.genre==(int)Genre::afroHouse&&(ti<4||ti==leadTrack)?.3:1.;
     const double scale=genreScale*std::clamp(.6+human*1.6,.6,1.4),ms=driftMs[slot]*scale;
     const double beat=60000./std::max(30.,p.settings.bpm);   // ms per beat
+    // the pocket: where each part sits against the kick. Snare and clap lay back in the genres that lean (Deep, Garage,
+    // Neo Soul, Soulful, Chill), the keys, strings and guitar sit a little behind, the bass and the lead on the beat
+    const auto pg=(Genre)normaliseGenre(p.settings.genre);const bool lean=pg==Genre::deepHouse||pg==Genre::ukGarage||pg==Genre::neoSoul||pg==Genre::soulful||pg==Genre::chill;
+    const double pocketMs=genreScale*(ti==5||ti==6?(lean?11.:3.):ti==0||ti==3?4.:ti==2?6.:ti==1||ti==leadTrack?.5:isDrumTrack(ti)?1.:0.);
     std::uint32_t r=mix(c.seed^mix((std::uint32_t)ti*0x9e3779b1U+0x51ed270bU));auto dice=[&](){return nextDice(r);};
     // the drift: one value per beat, each pulled back toward zero (it wanders, it does not run away)
     const int count=(int)std::ceil(beats)+2;std::vector<double> walk((size_t)count);double x=(dice()-.5)*1.4;
@@ -2254,16 +2279,17 @@ static void livePerformance(Clip& c,const Project& p,int ti,double beats){
     std::sort(c.notes.begin(),c.notes.end(),byStartPitch);
     const bool drums=isDrumTrack(ti);
     for(size_t i=0;i<c.notes.size();){size_t j=i;while(j<c.notes.size()&&c.notes[j].start-c.notes[i].start<1./24.)++j;   // a chord moves together
-        const double at=c.notes[i].start;const double shift=ms>0?((driftAt(at)+1.)*.5*ms+dice()*ms*.2)/beat:0;   // behind the grid, by an amount that wanders: never ahead of its beat or chord
+        const double at=c.notes[i].start;const double shift=std::max(0.,pocketMs+(ms>0?(driftAt(at)+1.)*ms*.3+(dice()-.5)*ms*.1:0.))/beat;   // a pocket per part and genre with a small wander behind it (it scattered behind the grid by up to the whole drift): never ahead of its beat or chord
         const int bar=(int)std::floor(at/4+1e-9),inPhrase=bar%8;
         // phrase dynamics: the first downbeat of each 4 bars leans in, and the line swells through 8
-        const double swell=1.+.05*((inPhrase+std::fmod(at,4.)/4.)/8.-.5)+((bar%4==0&&std::fmod(at,4.)<.05)?.04:0.);
+        // (an arc of about +-10% through the 8 bars, it moved 2.5%), and the last two bars of a take build into what follows
+        const double swell=1.+.2*((inPhrase+std::fmod(at,4.)/4.)/8.-.5)+((bar%4==0&&std::fmod(at,4.)<.05)?.04:0.)+(beats>=16&&at>=beats-8?.08*(at-(beats-8))/8.:0.);
         for(size_t k=i;k<j;++k){auto& n=c.notes[k];
             double voice=0;int lift=0;
             if(ti==2&&j-i>=2){voice=dice()*ms*2.2/beat;lift=(k==j-1?4:0)+(int)std::lround((dice()-.5)*8);}   // strings: each desk enters on its own, the top line sings
             const double end=n.start+n.length,start=std::clamp(n.start+shift+voice,0.,std::max(0.,beats-1./64.));
             n.start=start;n.length=std::max(1./64.,n.length<.5?std::min({n.length,beats-start,std::ceil(end-1e-9)-start}):std::min(end+std::min(shift,0.),beats)-start);   // a short note keeps its length (shrinking it turned staccato into clicks) up to the next beat, where stops and phrases end; a long one keeps its release   // the release stays where it was: a held chord never crosses into the next phrase
-            if(!drums||ti>=8)n.velocity=std::clamp((int)std::lround(n.velocity*swell)+lift,1,127);}
+            if(!drums||ti>=8||ti==5||ti==6)n.velocity=std::clamp((int)std::lround(n.velocity*swell)+lift,1,127);}
         i=j;}
     tidyNotes(c,beats);
     if(ti==leadTrack)for(size_t i=0;i+1<c.notes.size();++i)c.notes[i].length=std::max(1./64.,std::min(c.notes[i].length,c.notes[i+1].start-c.notes[i].start-1./64.));
