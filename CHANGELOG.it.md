@@ -1,6 +1,6 @@
 # Novità — Fase Groove Arranger
 
-## Unreleased
+## 0.72.0
 
 - Strofe e drop durano al massimo 32 battute (i loop da 48 rendevano una canzone Jackin' lunga dieci minuti e ripetitiva).
 - Il basso suona frasi, non loop: ogni quattro battute un'uscita verso l'accordo successivo (quinta, ottava, passo cromatico), ogni otto un fill più lungo, in uno di tre stili scelti per canzone (quinta-ottava-approccio, ottave pompate, spinta sincopata); nella seconda metà di ogni frase della strofa alcuni levare saltano l'ottava. Una stessa battuta di basso si ripeteva fino a 90 volte nel brano.

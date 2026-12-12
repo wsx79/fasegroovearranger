@@ -1,6 +1,6 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.72.0
 
 - Verses and drops last 32 bars at most (48-bar loops made a Jackin' song ten minutes long and repetitive).
 - The bass plays phrases, not loops: every fourth bar a way out into the next chord (a fifth, the octave, a chromatic step), every eighth a longer fill, in one of three idioms chosen per song (fifth-octave-approach, octave pumps, a syncopated push); in the second half of each verse phrase some upbeats jump the octave. One bass bar repeated up to 90 times in a song.
