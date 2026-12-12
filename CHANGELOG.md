@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- The song has a hook: a two-bar lead figure (syncopated, with a long note and a peak) chosen per song from 48 shapes, stated in every drop and answered by a tail at the end of each eight-bar phrase.
+- Chord changes are pushed over the barline: at about a third to half of the changes in verses and drops (more in UK Garage, fewer in Deep, Chill and Neo Soul) the keys and the bass play the next chord an 8th early and hold it into the bar, the kick staying on the one. Guitar parts read a pushed chord where it belongs, so NEW FEEL keeps each bar's harmony.
+- A new guitar take is compared with the previous one over the same bars and by pitch class: a part that enters late, or a strum played up instead of down, made a repeat look new.
+
 ## 0.72.0
 
 - Verses and drops last 32 bars at most (48-bar loops made a Jackin' song ten minutes long and repetitive).

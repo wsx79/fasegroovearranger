@@ -1715,10 +1715,11 @@ static void varyStringsTake(Clip& clip){
 }
 // Compare the audible entry and its phrase, rather than the distant turnaround.
 // No velocity, octave/transposition or sub-sixteenth timing can count as variety.
-static std::vector<std::pair<int,int>> primaryGuitarPhrase(const Clip& clip){
+static std::vector<std::pair<int,int>> primaryGuitarPhrase(const Clip& clip,double at=-1){
     std::vector<std::pair<int,int>> result;if(clip.notes.empty())return result;
-    const double from=std::floor(clip.notes.front().start/4)*4,to=std::max(from+4,std::min(from+16,28.));int first=-1;
-    for(const auto& note:clip.notes){if(note.start<from)continue;if(note.start>=to)break;if(note.length<1./64.)continue;if(first<0)first=note.pitch;result.emplace_back((int)std::lround((note.start-from)*4),note.pitch-first);}
+    const double from=at>=0?at:std::floor(clip.notes.front().start/4)*4,to=std::max(from+4,std::min(from+16,28.));
+    // pitch classes: a humanized strum reorders a chord's attacks and the band passes move single notes an octave, neither is a new phrase
+    for(const auto& note:clip.notes){if(note.start<from)continue;if(note.start>=to)break;if(note.length<1./64.)continue;result.emplace_back((int)std::lround((note.start-from)*4),note.pitch%12);}
     std::sort(result.begin(),result.end());result.erase(std::unique(result.begin(),result.end()),result.end());return result;
 }
 static std::uint32_t freshGuitarMotif(const Project& p,int index,std::uint32_t seed,std::uint32_t performance){
@@ -1733,7 +1734,7 @@ static std::uint32_t freshGuitarMotif(const Project& p,int index,std::uint32_t s
     for(unsigned attempt=0;attempt<16;++attempt){const auto candidate=attempt?mix(seed+attempt*0x9e3779b9U):seed;
         clip.seed=performance;clip.motifSeed=candidate;clip.notes.clear();clip.loopSource.clear();
         generateNotes(probe,Scope::clip,3,index,0);
-        const auto next=primaryGuitarPhrase(clip);if(!next.empty()&&next!=old)return candidate;
+        const auto next=primaryGuitarPhrase(clip,std::floor(previous.notes.front().start/4)*4);if(!next.empty()&&next!=old)return candidate;   // the same bars: a late entry (the mix builds in) compared with bar 1 always differed
     }
     return seed;
 }
@@ -2070,6 +2071,11 @@ static void shapeLeadMelody(Project& p,const std::function<bool(int,int)>& fresh
 // three or more notes moves its notes inside the lead's register an octave down (not below C3);
 // a guitar chord of three or more notes lifts its lowest note an octave when it doubles the bass
 // note sounding at that moment. Generated, unlocked clips only.
+// A note pushed over the barline by anticipateChanges (the next chord an 8th early, held into the bar): the passes that
+// read another part's notes see it where the engine wrote it, on the one, so they decide alike before and after the push.
+static bool pushedOver(const Project& p,double from,double to,double* line=nullptr){
+    const double l=std::ceil(from/4.-1e-9)*4.;if(l-from<.05||l-from>.6||to<l+.05)return false;const int si=p.sectionAtBeat(l+.01);if(si<0)return false;
+    const auto h=activeHarmony(p,si);const auto a=chordAtBeat(h,l-.05),b=chordAtBeat(h,l+.01);if(a.rootPc==b.rootPc&&a.third==b.third)return false;if(line)*line=l;return true;}
 static void ensembleVoicing(Project& p,const std::function<bool(int,int)>& inScope){
     if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre))return;
     struct Span{double from,to;int pitch;};
@@ -2086,7 +2092,8 @@ static void ensembleVoicing(Project& p,const std::function<bool(int,int)>& inSco
     // No semitone between parts: a strings (or guitar) note a minor second / minor ninth above or
     // below a piano note it sustains with moves an octave, to the side where the interval becomes a
     // major seventh; the piano keeps its voicing. Pitch classes stay, so the harmony is unchanged.
-    {const auto piano=spans(0);auto declash=[&](int ti,std::vector<Span> against){auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||against.empty())return;
+    // a piano chord pushed over the barline (the next chord an 8th early) is not a clash for the part still on the old chord
+    {auto piano=spans(0);piano.erase(std::remove_if(piano.begin(),piano.end(),[&](const Span& o){return pushedOver(p,o.from,o.to);}),piano.end());auto declash=[&](int ti,std::vector<Span> against){auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||against.empty())return;
         // sorted by start, so each note looks only at the spans that can overlap it (the whole song, scanned per note, was quadratic)
         std::sort(against.begin(),against.end(),[](const Span& a,const Span& b){return a.from<b.from;});double longest=0;for(const auto& o:against)longest=std::max(longest,o.to-o.from);
         auto window=[&](double from){return std::lower_bound(against.begin(),against.end(),from-longest,[](const Span& s,double x){return s.from<x;});};
@@ -2587,7 +2594,7 @@ static void finalVoicing(Project& p,const std::function<bool(int,int)>& inScope)
 // strum goes, at most a third of them, so each take keeps its own figure; the solo guitar (GUITAR LEADS) is a melody and stays.
 static void bandRoles(Project& p,const std::function<bool(int,int)>& inScope){
     if((int)p.tracks.size()<4||isElectronicGenre(p.settings.genre)||p.settings.guitarLead)return;auto& g=p.tracks[3];if(g.locked||g.mute||p.tracks[0].mute)return;
-    std::vector<double> piano;{const auto& t=p.tracks[0];for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(0,(int)ci);for(const auto& n:t.clips[ci].notes)piano.push_back(at+n.start);}}
+    std::vector<double> piano;{const auto& t=p.tracks[0];for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(0,(int)ci);for(const auto& n:t.clips[ci].notes){double line=0;piano.push_back(pushedOver(p,at+n.start,at+n.start+n.length,&line)?line:at+n.start);}}}
     std::sort(piano.begin(),piano.end());if(piano.empty())return;
     // on the 16th grid: the humanized timing of either part never decides which strums are shared (NEW FEEL changed the harmony)
     std::set<long long> pianoSteps;for(double b:piano)pianoSteps.insert(std::llround(b*4));
@@ -2598,7 +2605,12 @@ static void bandRoles(Project& p,const std::function<bool(int,int)>& inScope){
         std::vector<std::pair<size_t,size_t>> groups;for(size_t i=0;i<c.notes.size();){size_t j=i+1;while(j<c.notes.size()&&c.notes[j].start-c.notes[i].start<1./16.)++j;groups.push_back({i,j});i=j;}
         if((double)groups.size()<3*p.clipLength(3,(int)ci)/4)continue;   // a sparse guitar (fewer than 3 strums a bar) already leaves room
         std::vector<bool> drop(groups.size(),false);size_t dropped=0;
-        size_t together=0;for(size_t k=0;k<groups.size()&&dropped*3<groups.size();++k)if(pianoAt(at+c.notes[groups[k].first].start)&&together++%2==1){drop[k]=true;++dropped;}   // every other shared strum, at most a third: the take keeps its own figure
+        // a strum goes only when its notes sound elsewhere in its bar: the bar keeps its harmony whatever the feel
+        auto barOf=[&](size_t k){return (long)std::floor((c.notes[groups[k].first].start+.125)/4);};
+        auto spare=[&](size_t k){for(size_t i=groups[k].first;i<groups[k].second;++i){const int pc=c.notes[i].pitch%12;bool elsewhere=false;
+            for(size_t o=0;o<groups.size()&&!elsewhere;++o){if(o==k||drop[o]||barOf(o)!=barOf(k))continue;for(size_t j=groups[o].first;j<groups[o].second;++j)if(c.notes[j].pitch%12==pc){elsewhere=true;break;}}
+            if(!elsewhere)return false;}return true;};
+        size_t together=0;for(size_t k=0;k<groups.size()&&dropped*3<groups.size();++k)if(pianoAt(at+c.notes[groups[k].first].start)&&together++%2==1&&spare(k)){drop[k]=true;++dropped;}   // every other shared strum, at most a third: the take keeps its own figure
         if(!dropped)continue;
         for(size_t k=0;k<groups.size();++k)if(drop[k])for(size_t i=groups[k].first;i<groups[k].second;++i)c.notes[i].velocity=0;
         c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[](const Note& n){return n.velocity==0;}),c.notes.end());tidyNotes(c,p.clipLength(3,(int)ci));}
@@ -2606,6 +2618,33 @@ static void bandRoles(Project& p,const std::function<bool(int,int)>& inScope){
 // The rhythm section: a bass note under E1 goes up an octave (the sub part owns that range); and a breakdown that
 // leads into a main part or a drop without a build-up or a stop ends on a one-beat fill (16th snares,
 // toms in Afro and Latin) rising into it.
+// Anticipation: house pushes its chord changes. On about 30-50% of the barlines where the chord changes inside a verse
+// or a drop (per genre), the keys, the bass and the guitar strike the new chord an 8th early, together, and hold it
+// over the barline; the kick stays on the one. Everything sat on the downbeat (the bass on the one in 72% of the bars,
+// 97-99% in some genres) and only a third of the changes were anticipated.
+static void anticipateChanges(Project& p,Scope scope,int track,int section,int lastClip,const std::array<std::vector<std::vector<Note>>,4>& written){
+    if(isElectronicGenre(p.settings.genre)||(int)p.tracks.size()<4)return;
+    const auto g=(Genre)normaliseGenre(p.settings.genre);
+    const int pct=g==Genre::ukGarage?50:g==Genre::deepHouse||g==Genre::chill||g==Genre::neoSoul?30:g==Genre::afroHouse||g==Genre::latinHouse?35:g==Genre::soulful||g==Genre::gospel?40:45;
+    for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;if(type!=Section::main&&type!=Section::drop)continue;
+        const double s0=p.sectionStart(si);const auto h=activeHarmony(p,si);
+        for(int b=1;b<p.sections[(size_t)si].bars;++b){const double line=s0+b*4.;
+            const auto before=chordAtBeat(h,line-.05),after=chordAtBeat(h,line+.01);if(before.rootPc==after.rootPc&&before.third==after.third)continue;
+            if((int)(mix(p.settings.seed^(0x41c64e6dU+(std::uint32_t)si*0x9e3779b9U+(std::uint32_t)b*0x85ebca6bU))%100)>=pct)continue;
+            for(int ti:{0,1}){auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||t.instrument=="sample")continue;
+                for(size_t ci=0;ci<t.clips.size();++ci){if(!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;auto& c=t.clips[ci];if(c.loopLength>0||c.locked||c.audioOffset>=0)continue;
+                    // a take the band passes gave back as it was (already pushed by an earlier generation) is not pushed twice
+                    {const int k=ti==3?1:ti==0?3:-1;if(k>=0&&ci<written[(size_t)k].size()&&written[(size_t)k][ci]==c.notes)continue;}
+                    const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);if(line<=at+.5||line>=at+len)continue;const double rel=line-at;
+                    std::vector<size_t> attack;for(size_t i=0;i<c.notes.size();++i)if(c.notes[i].start>=rel-.07&&c.notes[i].start<rel+.09)attack.push_back(i);if(attack.empty())continue;   // wide enough for any humanized attack
+                    // the previous bar's last 8th makes room; a note held into it stops where the push begins
+                    std::vector<bool> drop(c.notes.size(),false);
+                    for(size_t i=0;i<c.notes.size();++i){auto& n=c.notes[i];if(std::find(attack.begin(),attack.end(),i)!=attack.end())continue;
+                        if(n.start>=rel-.5-.07&&n.start<rel-.07)drop[i]=true;else if(n.start<rel-.5&&n.start+n.length>rel-.5)n.length=std::max(1./16.,rel-.5-n.start);}
+                    for(size_t i:attack){auto& n=c.notes[i];n.start=std::max(0.,n.start-.5);n.length+=.5;}
+                    std::vector<Note> kept;for(size_t i=0;i<c.notes.size();++i)if(!drop[i])kept.push_back(c.notes[i]);c.notes=std::move(kept);tidyNotes(c,len);if(ti!=1)c.bandResult=engineOutput(c.notes);
+                    }}}}
+}
 static void rhythmSection(Project& p,Scope scope,int track,int section,int lastClip=-1){
     if((int)p.tracks.size()<17)return;const auto inScope=[&](int ti,int ci){return editableTake(p,scope,track,section,ti,ci,lastClip);};
     [[maybe_unused]] auto onsets=[&](int ti){std::vector<double> out;const auto& t=p.tracks[(size_t)ti];if(t.mute)return out;for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes)out.push_back(at+n.start);}std::sort(out.begin(),out.end());return out;};
@@ -2654,6 +2693,7 @@ void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
     {const auto fresh=[&](int ti,int ci){for(int k=0;k<4;++k)if(bandTracks[k]==ti){const auto& before=written[(size_t)k];return scope==Scope::song||ci>=(int)before.size()||before[(size_t)ci]!=p.tracks[(size_t)ti].clips[(size_t)ci].notes;}return false;};
      bandPasses(p,fresh,[&](int ti,int ci){return editableTake(p,scope,track,section,ti,ci,lastClip);},&written);}
     rhythmSection(p,scope,track,section,lastClip);   // last: the bass locks to the kick after the band passes have voiced around it
+    anticipateChanges(p,scope,track,section,lastClip,written);   // then the pushes over the barline, the kick staying on the one
     // the added parts follow the band they are written from: a new bass, piano or lead rewrites them too
     {const bool source=scope==Scope::song||((scope==Scope::track||scope==Scope::clip||scope==Scope::section)&&(track==0||track==1||track==leadTrack));if(source)generateParts(p,Scope::song,0,0);else generateParts(p,scope,track,section,lastClip);}
     // VOCALS PRESENT, last word: whatever pass wrote it (a curated groove's octave lane, a fill), keys, strings and

@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## Unreleased
+
+- La canzone ha un hook: una figura di due battute del lead (sincopata, con una nota lunga e un culmine) scelta per brano tra 48 forme, esposta in ogni drop e chiusa da una coda alla fine di ogni frase da otto battute.
+- I cambi d'accordo anticipano la stanghetta: in circa un terzo-metà dei cambi di strofe e drop (di più nella UK Garage, meno in Deep, Chill e Neo Soul) tastiere e basso suonano l'accordo successivo un ottavo prima e lo tengono dentro la battuta, con la cassa sempre sull'uno. Le parti di chitarra leggono l'accordo anticipato al suo posto, così NEW FEEL mantiene l'armonia di ogni battuta.
+- Una nuova presa di chitarra si confronta con la precedente sulle stesse battute e per classi di altezza: una parte che entra tardi, o uno strum suonato in su invece che in giù, faceva sembrare nuova una ripetizione.
+
 ## 0.72.0
 
 - Strofe e drop durano al massimo 32 battute (i loop da 48 rendevano una canzone Jackin' lunga dieci minuti e ripetitiva).
