@@ -1,6 +1,6 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.73.0
 
 - The song has a hook: a two-bar lead figure (syncopated, with a long note and a peak) chosen per song from 48 shapes, stated in every drop and answered by a tail at the end of each eight-bar phrase.
 - Chord changes are pushed over the barline: at about a third to half of the changes in verses and drops (more in UK Garage, fewer in Deep, Chill and Neo Soul) the keys and the bass play the next chord an 8th early and hold it into the bar, the kick staying on the one. Guitar parts read a pushed chord where it belongs, so NEW FEEL keeps each bar's harmony.
@@ -8,6 +8,7 @@
 - Section B: in verses and drops of 16 bars or more, the second eight bars of every sixteen answer the first. The keys change inversion, the bass adds a soft push on the "and" of two, and an open hat that plays fills the offbeats. Song genres (Gospel, Neo Soul, Chill) have 16-bar verses most of the time.
 - A pocket, not scatter: each part sits at its own distance from the kick, with only a small wander around it. Snare and clap lay back about 11 ms in Deep, Garage, Neo Soul, Soulful and Chill. Keys, guitar and strings sit a few ms behind, and the bass and lead sit on the beat (the lead dragged about 16 ms).
 - Dynamics breathe: the phrase arc moves about ±10% over eight bars (it was 2.5%), snare and clap follow it too, and the last two bars of a section build into the next. The lead's velocities can move up to 15 from their neighbours (it was 6).
+- VOCALS PRESENT makes room for the voice. In a verse's sung bars, and through a whole chorus, the keys, guitar and strings move the notes in the singer's register (from F4 in a verse, from C5 in a chorus) an octave down into the chord. In a verse the lead answers only in the second half of the free bars. Comping in the voice's range drops by 40-60%, and the lead in verses by about 75%.
 
 ## 0.72.0
 

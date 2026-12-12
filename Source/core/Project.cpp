@@ -2457,6 +2457,7 @@ static void vocalSpace(Project& p,const std::function<bool(int,int)>& fresh){
                 const bool singer=p.settings.vocalPhrase==3?songBar>=0&&songBar<(int)sung.size()&&sung[(size_t)songBar]:p.settings.vocalPhrase==1?bar%4>=2:p.settings.vocalPhrase==2?bar%8<4:bar%4<2;
                 if(melody){
                     if(type==Section::main&&singer)continue;                         // the singer's half of the phrase
+                    if(type==Section::main&&std::fmod(rel,4.)<2.-1./32.)continue;   // and answers: the first half of a free bar is the singer's breath and pickup
                     if(type==Section::breakdown&&bar%2==0)continue;                  // answers only
                     if(type==Section::drop){const double beat=std::fmod(rel,1.);if(beat>.05&&beat<.95&&n.length<.5)continue;n.velocity=std::max(1,(int)std::lround(n.velocity*.88));}
                     if(ti!=leadTrack&&(type==Section::main||type==Section::drop))while(n.pitch>=84)n.pitch-=12;   // a solo guitar answers under the voice's range too
@@ -2473,6 +2474,14 @@ static void vocalSpace(Project& p,const std::function<bool(int,int)>& fresh){
                     // their attacks on the beats and the 8ths and leave the 16ths in between to the voice (VOCALS PRESENT
                     // changed little: the comping went on in full under the singer)
                     if(type==Section::main&&singer&&(ti==0||ti==3)&&n.length<.5&&std::abs(rel*2-std::round(rel*2))>.06)continue;
+                    // and moves under the voice: while the singer sings (a verse's sung bars, a whole chorus) the comping
+                    // notes in the voice's own register (from F4 in a verse, C5 in a chorus) fold an octave down into
+                    // the chord when that does not land on or a semitone from a note already sounding there (the
+                    // comping kept 20-30 notes a bar in the singer's range: the voice had no room)
+                    {const int roof=type==Section::main&&singer?65:type==Section::drop?72:128;
+                     if(n.pitch>=roof&&n.pitch-12>=48){const int low=n.pitch-12;bool clash=false;
+                        for(const auto& o:c.notes){if((o.pitch==n.pitch&&o.start==n.start)||o.start>=n.start+n.length||n.start>=o.start+o.length)continue;if(std::abs(o.pitch-low)<=1)clash=true;}
+                        if(!clash)n.pitch=low;}}
                     if(type==Section::main)n.velocity=std::max(1,(int)std::lround(n.velocity*(singer&&ti==0?.82:.9)));
                 }
                 out.push_back(n);}
