@@ -1,5 +1,12 @@
 # Novità — Fase Groove Arranger
 
+## 0.75.0
+
+- Il basso canta su due battute: nella seconda battuta di ogni quattro, le fondamentali ripetute dopo il due salgono per quinta, ottava e decima verso la battuta successiva, invece dello stesso schema tonica-quinta-ottava in ogni battuta.
+- La chitarra o fa la sua figura o tiene. Sotto una frase del lead, la seconda metà di ogni battuta diventa un accordo che suona lungo; dove il lead tace, la chitarra mantiene i suoi sedicesimi. Non in Jackin', Disco o con la chitarra solista, dove la chitarra è il groove.
+- L'hat chiuso dei drop suona sedicesimi leggeri, sullo swing della clip, dove il motore non li aveva messi (ora nel 98% delle battute dei drop; non in Afro, Latin e Jackin'). Le tastiere lasciano una nota fantasma del loro accordo sull'ultimo sedicesimo del tempo, al massimo due per battuta. Con le note fantasma del basso, le note leggere di tastiere e basso passano dall'1% al 3,9%.
+- Una nuova presa di chitarra si confronta con la precedente sulla prima metà di ogni battuta, la parte che mantiene la figura.
+
 ## 0.74.0
 
 - Il Lift è una salita. Nei generi in cui suonava come una strofa (Soulful, Deep, Gospel, Afro, Disco, Neo Soul, Chill, Latin) partiva più pieno del drop e poi si svuotava, così il drop non arrivava. Ora parte dal livello del break e aggiunge una parte ogni quarto della sua durata: hat chiusi, cassa a metà tempo e pedale di basso tenuto; poi le percussioni; poi clap, cassa in quattro e hat a sedicesimi; infine un rullo di rullante che accelera e il basso a crome. Le tastiere suonano accordi, prima a semiminime poi a crome, che salgono di registro e velocity. Il lead tace fino a un pickup di tre note che entra nel drop, e gli open hat aspettano il drop. Misurato su 170 lift: 54 note per battuta all'inizio, 65 alla fine, 68 nel drop (prima 85, 54 e 69). PRE-DROP SILENCE e SNARE ROLL continuano a valere.

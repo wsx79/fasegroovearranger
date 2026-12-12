@@ -1,5 +1,12 @@
 # Changelog — Fase Groove Arranger
 
+## 0.75.0
+
+- The bass sings over two bars: in the second bar of each four, its repeated roots after beat two climb through the fifth, the octave and the tenth into the next bar, instead of the same root-fifth-octave cell in every bar.
+- The guitar either plays its figure or holds. Under a phrase the lead plays, the second half of each bar becomes one ringing chord; where the lead rests, the guitar keeps its 16ths. Not in Jackin', Disco or with a solo guitar, where the guitar is the groove.
+- A drop's closed hat runs soft 16ths on the clip's swing where the engine left them out (98% of drop bars now have them; not Afro, Latin or Jackin'). The keys drop a soft ghost of their chord on the last 16th of a beat, at most twice a bar. With the bass ghosts, soft notes in keys and bass went from 1% to 3.9%.
+- A new guitar take is compared with the previous one on the first half of each bar, the part that keeps its figure.
+
 ## 0.74.0
 
 - The Lift is a build-up. In the genres whose lift played like a verse (Soulful, Deep, Gospel, Afro, Disco, Neo Soul, Chill, Latin) it started fuller than the drop and then thinned, so the drop did not arrive. Now it starts at the break's level and adds a part every quarter of its length: closed hats, a half-time kick and a held bass pedal; then the percussion; then the clap, the four-on-the-floor kick and 16th hats; then an accelerating snare roll and the bass in 8ths. The keys play chords, quarters then 8ths, that climb in register and velocity. The lead rests until a three-note pickup into the drop, and the open hats wait for the drop. Measured over 170 lifts: 54 notes a bar at the start, 65 at the end, 68 in the drop (it was 85, 54 and 69). PRE-DROP SILENCE and SNARE ROLL still apply.
