@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- Verses and drops last 32 bars at most (48-bar loops made a Jackin' song ten minutes long and repetitive).
+- The bass plays phrases, not loops: every fourth bar a way out into the next chord (a fifth, the octave, a chromatic step), every eighth a longer fill, in one of three idioms chosen per song (fifth-octave-approach, octave pumps, a syncopated push); in the second half of each verse phrase some upbeats jump the octave. One bass bar repeated up to 90 times in a song.
+- The keys answer in the second half of each eight-bar phrase: every other bar pushes the next chord a 16th early.
+
 ## 0.71.0
 
 - A Lift lowers the energy, never the level: the build-up (and the last eight bars of a verse into a drop) no longer fades in like a fader. The keys keep full expression (CC11 ramped from 60), the percussion and the volume lane keep their level (they rose from 0.82 and 0.72-0.86), and the Piano, Guitar, Lead and Drums engines play the build-up at the section's level with at most a slight crescendo (they started at 0.65-0.9). The energy drops with the parts that leave: bass and kick in the last bars, the riser, the stop before the drop. A new `--lift-audit` renders songs with a Lift and checks their short-term loudness (LUFS-S) entering it.

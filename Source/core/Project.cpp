@@ -1105,10 +1105,38 @@ void shapeBandRoles(Clip& clip,const Project& p,int track,int section) {
     for(int i=0;i<(int)p.sections.size();++i)if(p.sections[(size_t)i].type==Section::main||p.sections[(size_t)i].type==Section::drop){++total;if(i<section)++preceding;}
     const double development=total>1?double(preceding)/(total-1):0.;
     if(track!=1&&track!=4)for(auto& n:clip.notes)n.velocity=std::clamp((int)std::lround(n.velocity*(1.+.12*development)),1,127);
+    // Phrases, not loops: every fourth bar the bass plays its way out (a fifth, the octave, a chromatic step into the next
+    // root), every eighth a longer fill; the song picks one of three idioms (fifth-octave-approach, octave pumps, a
+    // syncopated push). The bass repeated one bar up to ninety times in a song.
+    if(track==1&&(sec.type==Section::main||sec.type==Section::drop)&&!isElectronicGenre(genre)&&clip.loopLength<=0&&!clip.notes.empty()){
+        const int style=(int)(mix(p.settings.seed^0x5bd1e995U)%3);const int bars=sec.bars;
+        auto firstIn=[&](int bar)->const Note*{const Note* f=nullptr;for(const auto& n:clip.notes)if(n.start>=bar*4.-1./32.&&n.start<bar*4.+4.-1./32.&&(!f||n.start<f->start))f=&n;return f;};
+        std::vector<Note> added;
+        for(int b=3;b<bars;b+=4){const Note* root=firstIn(b);if(!root)continue;const int R=root->pitch,vel=root->velocity;const Note* nx=b+1<bars?firstIn(b+1):nullptr;const int next=nx?nx->pitch:R;const bool big=b%8==7;
+            const double from=b*4.+(big?2.:3.);
+            clip.notes.erase(std::remove_if(clip.notes.begin(),clip.notes.end(),[&](const Note& n){return n.start>=from-1./32.&&n.start<b*4.+4.-1./32.;}),clip.notes.end());
+            for(auto& n:clip.notes)if(n.start<from&&n.start+n.length>from)n.length=std::max(1./16.,from-n.start);
+            struct Step{double at;int pitch;double len;};std::vector<Step> fill;
+            if(style==0){if(big)fill={{2.,R,.45},{2.5,R+7,.45},{3.,R+12,.45},{3.5,R+7,.2},{3.75,next-1,.2}};else fill={{3.,R+7,.45},{3.5,R+12,.2},{3.75,next-1,.2}};}
+            else if(style==1){if(big)fill={{2.,R+12,.2},{2.25,R,.2},{2.5,R+12,.2},{2.75,R,.2},{3.,R+12,.2},{3.25,R,.2},{3.5,R+12,.2},{3.75,R+7,.2}};else fill={{3.,R+12,.2},{3.25,R,.2},{3.5,R+12,.2},{3.75,R,.2}};}
+            else{if(big)fill={{2.75,R+7,.2},{3.25,R+12,.2},{3.75,next,.2}};else fill={{3.25,R,.2},{3.75,next,.2}};}
+            for(const auto& f:fill){int q=f.pitch;while(q>55)q-=12;while(q<28)q+=12;added.push_back({b*4.+f.at,f.len,q,std::clamp(vel-(f.at>=3.5?6:0),1,127),0});}}
+        clip.notes.insert(clip.notes.end(),added.begin(),added.end());std::sort(clip.notes.begin(),clip.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});}
+    // The keys answer in the second half of each eight-bar phrase: every other bar there pushes the next bar's chord
+    // a 16th early (a phrase B, where the keys repeated their two-bar figure for the whole section)
+    if(track==0&&(sec.type==Section::main||sec.type==Section::drop)&&!isElectronicGenre(genre)&&clip.loopLength<=0&&sec.bars>=8){
+        std::vector<Note> added;
+        for(int b=5;b+1<sec.bars;b+=2){if(b%8<4)continue;
+            if(std::any_of(clip.notes.begin(),clip.notes.end(),[&](const Note& n){return n.start>=b*4.+3.5-1./32.&&n.start<b*4.+4.-1./32.;}))continue;
+            double first=1e9;for(const auto& n:clip.notes)if(n.start>=(b+1)*4.-1./32.&&n.start<(b+1)*4.+4.)first=std::min(first,n.start);if(first>(b+1)*4.+.1)continue;
+            for(const auto& n:clip.notes)if(n.start>=first-1e-6&&n.start<first+1./24.){Note o=n;o.start=b*4.+3.75;o.length=.2;o.velocity=std::max(1,n.velocity-8);added.push_back(o);}}
+        clip.notes.insert(clip.notes.end(),added.begin(),added.end());std::sort(clip.notes.begin(),clip.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});}
     // ...and the bass moves: in a drop every other short note on an upbeat 8th jumps the octave (the drop played the
     // verse's line again), as long as it stays in the bass register
-    if(track==1&&sec.type==Section::drop&&!isElectronicGenre(genre)&&clip.loopLength<=0){int k=0;
-        for(auto& n:clip.notes){const double half=n.start*2;if(n.length<.5&&std::abs(half-std::round(half))<.06&&((long long)std::llround(half)&1)&&(k++%2==0)&&n.pitch+12<=55)n.pitch+=12;}}
+    if(track==1&&(sec.type==Section::drop||sec.type==Section::main)&&!isElectronicGenre(genre)&&clip.loopLength<=0){int k=0;
+        // (in a verse only in the second half of each eight-bar phrase, every third such note: the phrase breathes)
+        for(auto& n:clip.notes){const double half=n.start*2;const int bar=(int)std::floor(n.start/4+1e-9);if(sec.type==Section::main&&(bar%8<4||bar%4==3))continue;
+            if(n.length<.5&&std::abs(half-std::round(half))<.06&&((long long)std::llround(half)&1)&&(k++%(sec.type==Section::drop?2:3)==0)&&n.pitch+12<=55)n.pitch+=12;}}
     // The chorus opens up: in a drop the keys double the top of their on-beat and 8th chords an octave higher, so
     // the drop is not the verse's loop on other chords (not under a singer, not into the voice's range)
     if(track==0&&sec.type==Section::drop&&!isElectronicGenre(genre)&&!p.settings.vocalsPresent&&clip.loopLength<=0){
@@ -1293,7 +1321,7 @@ void varyForm(Project& p,std::uint32_t seed) {
     std::vector<int> next;int before=0,after=0;
     for(size_t i=0;i<p.sections.size();++i){
         const auto type=p.sections[i].type;
-        const int io[]{16,32},bb[]{8,16},body[]{16,24,32,48};
+        const int io[]{16,32},bb[]{8,16},body[]{16,24,32,32};   // 32 bars at most: a 48-bar loop of one verse or drop made a ten-minute, repetitive song (32 counts twice: the common length)
         const int* choices=body;int count=4;
         if(type==Section::intro||type==Section::outro){choices=io;count=2;}
         // Afro House mixes in and out over 32 bars; song genres (Gospel, Neo Soul, Chill) have 8- or 16-bar
@@ -1310,7 +1338,7 @@ void varyForm(Project& p,std::uint32_t seed) {
     }
     if(after==before){
         const auto type=p.sections.back().type;
-        const int io[]{16,32},bb[]{8,16},body[]{16,24,32,48};
+        const int io[]{16,32},bb[]{8,16},body[]{16,24,32,32};
         const int* choices=body;int count=4;
         if(type==Section::intro||type==Section::outro){choices=io;count=2;}
         else if(type==Section::breakdown||type==Section::buildup){choices=bb;count=2;}

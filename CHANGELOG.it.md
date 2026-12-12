@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## Unreleased
+
+- Strofe e drop durano al massimo 32 battute (i loop da 48 rendevano una canzone Jackin' lunga dieci minuti e ripetitiva).
+- Il basso suona frasi, non loop: ogni quattro battute un'uscita verso l'accordo successivo (quinta, ottava, passo cromatico), ogni otto un fill più lungo, in uno di tre stili scelti per canzone (quinta-ottava-approccio, ottave pompate, spinta sincopata); nella seconda metà di ogni frase della strofa alcuni levare saltano l'ottava. Una stessa battuta di basso si ripeteva fino a 90 volte nel brano.
+- Le tastiere rispondono nella seconda metà di ogni frase da otto battute: una battuta su due anticipa di un sedicesimo l'accordo successivo.
+
 ## 0.71.0
 
 - Un Lift abbassa l'energia, mai il volume: il build-up (e le ultime otto battute di una strofa che porta a un drop) non entra più come un fader. Le tastiere tengono l'espressione piena (il CC11 saliva da 60), percussioni e corsia del volume tengono il loro livello (salivano da 0,82 e da 0,72-0,86), e i motori Piano, Guitar, Lead e Drums suonano il build-up al livello della sezione con al massimo un leggero crescendo (partivano da 0,65-0,9). L'energia cala con le parti che escono: basso e cassa nelle ultime battute, il riser, la pausa prima del drop. Il nuovo `--lift-audit` rende brani con un Lift e controlla il loudness a breve termine (LUFS-S) al suo ingresso.
