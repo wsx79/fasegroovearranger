@@ -40,6 +40,10 @@ Shine — https://github.com/toots/shine at `ab5e3526b64af1a2eaa43aa6f441a7312e0
 
 Shine is a simple fixed-point encoder without a psychoacoustic model. The app uses 320 kbps stereo for sharing; WAV is the lossless production format.
 
+## Groove MIDI Dataset (drummers' feel)
+
+`Source/core/GrooveFeels.h` holds per-16th timing and velocity reduced from a few two-bar windows of the **Groove MIDI Dataset** by Google Magenta (Jon Gillick, Adam Roberts, Jesse Engel, Douglas Eck, David Bamman, "Learning to Groove with Inverse Sequence Transformations", ICML 2019), licensed under **Creative Commons Attribution 4.0 International** (https://creativecommons.org/licenses/by/4.0/). Changes: the windows were selected and reduced to timing deviations and accents; no notes are reproduced. Dataset: https://magenta.tensorflow.org/datasets/groove
+
 ## Trademarks and user content
 
 VST is a registered trademark of Steinberg Media Technologies GmbH. Audio Units, macOS and Windows belong to their respective owners. Naming a format does not imply affiliation or endorsement.

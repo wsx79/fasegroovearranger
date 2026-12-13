@@ -7,6 +7,7 @@
 #include <map>
 #include <functional>
 #include "ElectronicStyles.h"
+#include "GrooveFeels.h"
 #include "../../ThirdParty/fasegroovepiano/Source/engine/Comping.h"
 #include "../../ThirdParty/fasegroovepiano/Source/engine/GrooveEngine.h"
 #include "../../ThirdParty/fasegroovedrums/Source/engine/GrooveEngine.h"
@@ -235,6 +236,24 @@ sgk::GrooveSettings pianoEngineSettings(const Project& p,int track,std::uint32_t
             }else if(source[i]=='.'&&s.genre!=afroHouseGenre&&source[i-1]!='='&&source[(i+1)%source.size()]!='='&&choice%4==0)line[i]=(choice&8)?'R':'5';   // Afro stays dry: no extra pickups
         }
         ps.bassLineOverride=std::move(line);
+    }
+    // BASS PHRASES: a library line (two bars) becomes a four-bar phrase, the way a bass player shapes it: the line,
+    // its first bar again, then a turnaround bar of the genre's idiom (a walk up the chord, an octave run, a held
+    // root and a push) that leads into the next phrase. Not Latin (the tumbao),
+    // Afro (the dry line that leaves the kicks free) or the electronic genres.
+    if(track==1&&sgk::isBassLine(ps.bass)&&s.genre!=latinHouseGenre&&s.genre!=afroHouseGenre&&!isElectronicGenre(s.genre)){
+        static const std::vector<std::string> house{"..R..5..O..5..A.","R..R..O..5..3.A.","..R.5.O.5.3...A.","R.R.O.5.7.5.3.A.","..R...R.5.O.5.SA"},
+            soul{"R..3..5.6.5.3.A.","R.3.5.6.7.6.5.SA","R=.3.5.6.O.7.5A.","R...3...5...6.A.","R=..3=..5=..6.A."},
+            deep{"R=====..7...5.A.","R.....R...5..OA.","R==.....3...5.A.","R=====....5.7.A."},
+            disco{"R.O.3.O.5.O.6.SA","R..R.3.5.6.7.OSA","R.O.R.O.5.6.7.A.","R.3.5.O.7.5.3.SA"},
+            garage{"R..O.R..5..O.7A.","R..R..O..5.R.7A.","R.R...O.R..5..A."},
+            jack{"R..R.O.R..5.O.SA","R.R.O.R.5.R.7.A.","..R..ORO..5..5A."},
+            neo{"R=...3.5..6..7A.","R..3.5..7..6..A.","R==...3.5==..6A."};
+        const auto g=(Genre)s.genre;
+        const auto& turns=g==Genre::soulful||g==Genre::gospel?soul:g==Genre::deepHouse||g==Genre::chill?deep:g==Genre::discoHouse?disco:g==Genre::ukGarage?garage:g==Genre::jackinHouse||g==Genre::pianoJack?jack:g==Genre::neoSoul?neo:house;
+        const std::string base=ps.bassLineOverride.empty()?sgk::bassLines()[(size_t)sgk::bassLineIndex((int)ps.bass)].line:ps.bassLineOverride;
+        if(base.size()==32){const auto pick=mix((take?take:e.riffSeed?e.riffSeed:motifSeed)^0x1f83d9abU);
+            ps.bassLineOverride=base+base.substr(0,16)+turns[pick%turns.size()];}
     }
     ps.humanizeSeed=seed;   // NEW FEEL (e.humanizeSeed) is applied after generation: it must never change the notes
     ps.swing=(float)(e.swing<0?s.swing:e.swing);ps.humanize=(float)(e.humanize<0?s.humanize:e.humanize);ps.riffDensity=(float)(e.density<0?s.density:std::clamp(e.density*energy,0.,1.));
@@ -2022,6 +2041,37 @@ static void additiveLift(Project& p,Scope scope,int track,int section,int lastCl
         int T=67+((target.rootPc-67)%12+12)%12;const auto& iv=sgk::scaleIntervals(dh.scale);std::vector<int> below;for(int q=T-1;q>T-12&&below.size()<3;--q){const int pc=((q-dh.key)%12+12)%12;if(std::find(iv.begin(),iv.end(),pc)!=iv.end())below.push_back(q);}
         if(below.size()<3)return;limit=finish;for(int k=0;k<3;++k)add(c,at,finish-1.5+k*.5,.42,below[(size_t)(2-k)],88+k*6,0);limit=stop;});   // inside the stop: the pickup is the only thing left before the drop
 }
+// A DRUMMER'S FEEL: the engines place the drums on the grid with random humanising. Each section takes a two-bar
+// window of a real drummer's beat in the genre's style (soul, funk, hip-hop, dance, afrobeat, latin: GrooveFeels.h)
+// and its hats, shaker, snare and clap borrow how that drummer placed and weighted each 16th: the deviations from
+// the drummer's own average (their swing and push stay out: the song keeps its swing), and the accent shape. The
+// kick stays on the grid. Soul, Gospel, Disco and Neo Soul also take the drummer's soft ghost snares where the
+// snare is free. Not the electronic genres, Jackin' (the jack is programmed), the build-ups (the Lift is written) or a user's own pattern.
+static void drummerFeel(Project& p,Scope scope,int track,int section,int lastClip=-1){
+    const auto g=(Genre)p.settings.genre;if(isElectronicGenre(p.settings.genre)||g==Genre::jackinHouse||(int)p.tracks.size()<12)return;   // Jackin' keeps its programmed jack
+    const char* style=g==Genre::soulful||g==Genre::gospel||g==Genre::deepHouse?"soul":g==Genre::discoHouse||g==Genre::jackinHouse||g==Genre::pianoJack?"funk":
+        g==Genre::neoSoul||g==Genre::chill||g==Genre::ukGarage?"hiphop":g==Genre::afroHouse?"afrobeat":g==Genre::latinHouse?"latin":"dance";
+    int count=0;const auto* all=grooveFeels(count);std::vector<const GrooveFeel*> feels;for(int i=0;i<count;++i)if(std::string(all[i].style)==style)feels.push_back(&all[i]);if(feels.empty())return;
+    const bool ghosts=g==Genre::soulful||g==Genre::gospel||g==Genre::discoHouse||g==Genre::neoSoul,accents=g!=Genre::jackinHouse&&g!=Genre::pianoJack;   // the jack keeps its own "a" accent
+    auto deviation=[](const signed char* off,const unsigned char* vel,int k){double sum=0;int n=0;for(int i=k%2;i<32;i+=2)if(vel[i]){sum+=off[i];++n;}return vel[k]?(off[k]-(n?sum/n:0.))/480.:0.;};
+    auto shape=[](const unsigned char* vel,int k){double sum=0;int n=0;for(int i=0;i<32;++i)if(vel[i]){sum+=vel[i];++n;}return vel[k]&&n?vel[k]/(sum/n):.8;};
+    for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;if(type==Section::buildup)continue;
+        const auto& f=*feels[(size_t)(mix(p.settings.seed^(0x6a09e667U+(std::uint32_t)si*0x3c6ef372U))%feels.size())];const double from=p.sectionStart(si),to=p.sectionStart(si)+p.sections[(size_t)si].bars*4.;
+        for(int ti:{5,6,8,9,11}){auto& t=p.tracks[(size_t)ti];if(t.locked||t.engine.pattern==fgd::userPatternIndex())continue;const bool hat=ti>=8;
+            const signed char* off=hat?f.hatOff:f.snareOff;const unsigned char* vel=hat?f.hatVel:f.snareVel;
+            for(size_t ci=0;ci<t.clips.size();++ci){if(!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0)continue;
+                const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);if(at>=to||at+len<=from)continue;bool changed=false;
+                for(auto& n:c.notes){const double b=at+n.start;if(b<from-1e-6||b>=to-1e-6)continue;const int k=(int)(((long long)std::llround((b-from)*4))%32);
+                    const double d=std::clamp(deviation(off,vel,k),-.03,.03);if(n.start+d>=0&&n.start+d<len){n.start+=d;changed=true;}
+                    if(accents&&n.velocity>=45){n.velocity=std::clamp((int)std::lround(n.velocity*(.45+.55*std::clamp(shape(vel,k),.5,1.4))),1,127);changed=true;}}
+                if(ghosts&&ti==5&&(type==Section::main||type==Section::drop)){const double swing=.25/3.*takeFeel(t.engine.swing,c.feel[1],p.settings.swing);const int pitch=t.engine.midiNote>=0?t.engine.midiNote:fgd::defaultNote(1);
+                    std::vector<int> soft;for(int k=0;k<32;++k)if(f.snareVel[k]&&f.snareVel[k]<55)soft.push_back(k);std::stable_sort(soft.begin(),soft.end(),[&](int a,int b){return f.snareVel[a]>f.snareVel[b];});if(soft.size()>3)soft.resize(3);   // the drummer's three loudest ghosts in two bars
+                    std::vector<Note> add;for(double bar=std::max(from,at);bar<std::min(to,at+len)-1e-6;bar+=8.)for(int k:soft){const double b=bar+k*.25+(k%2?swing:0.);
+                        if(b-at<0||b-at>=len-.1)continue;if(std::any_of(c.notes.begin(),c.notes.end(),[&](const Note& q){return std::abs(at+q.start-b)<.2;}))continue;
+                        add.push_back({b-at,.1,pitch,std::clamp((int)std::lround(f.snareVel[k]*.75),18,44),1});}
+                    if(!add.empty()){c.notes.insert(c.notes.end(),add.begin(),add.end());changed=true;}}
+                if(changed)tidyNotes(c,len);}}}
+}
 // The stop before a drop: every part rests for the last one or two beats, so the drop lands
 // on silence. Crash and reverse crash (lane 12) and sustained FX keep ringing through it.
 static void applyDropGaps(Project& p,Scope scope,int track,int section,int lastClip=-1){
@@ -3000,7 +3050,7 @@ void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
     if(seed&&(scope==Scope::track||scope==Scope::clip)&&isManualTrack(track)){p.normalise();prepareGenerationFeel(p,scope,track,section,seed,lastClip);}
     generateNotes(p,scope,track,section,seed,lastClip);
     generateVocalChops(p,scope,track,section,seed,lastClip);
-    addSectionCrashes(p,scope,track,section);transitionMacros(p,scope,track,section,lastClip);shapeBuildups(p,scope,track,section,lastClip);preDropRisers(p,scope,track,section,lastClip);applyDropGaps(p,scope,track,section,lastClip);
+    addSectionCrashes(p,scope,track,section);transitionMacros(p,scope,track,section,lastClip);shapeBuildups(p,scope,track,section,lastClip);preDropRisers(p,scope,track,section,lastClip);drummerFeel(p,scope,track,section,lastClip);applyDropGaps(p,scope,track,section,lastClip);
     {const auto fresh=[&](int ti,int ci){for(int k=0;k<4;++k)if(bandTracks[k]==ti){const auto& before=written[(size_t)k];return scope==Scope::song||ci>=(int)before.size()||before[(size_t)ci]!=p.tracks[(size_t)ti].clips[(size_t)ci].notes;}return false;};
      bandPasses(p,fresh,[&](int ti,int ci){return editableTake(p,scope,track,section,ti,ci,lastClip);},&written);}
     rhythmSection(p,scope,track,section,lastClip);   // last: the bass locks to the kick after the band passes have voiced around it
@@ -3277,7 +3327,7 @@ void applyGlobalFeel(Project& p,unsigned parameters){
     }
     // Apply the existing takes once; no new form, harmony, tempo or automation.
     std::array<std::vector<std::vector<Note>>,4> shaped;{const int bandTracks[4]{2,3,leadTrack,0};for(int k=0;k<4;++k)if(bandTracks[k]<(int)p.tracks.size())for(const auto& c:p.tracks[(size_t)bandTracks[k]].clips)shaped[(size_t)k].push_back(c.notes);}
-    generateNotes(p,Scope::song,0,0,0);generateVocalChops(p,Scope::song,0,0,0);addSectionCrashes(p,Scope::song,0,0);transitionMacros(p,Scope::song,0,0);shapeBuildups(p,Scope::song,0,0);preDropRisers(p,Scope::song,0,0);applyDropGaps(p,Scope::song,0,0);bandPasses(p,[](int,int){return true;},[](int,int){return true;},&shaped);rhythmSection(p,Scope::song,0,0);generateParts(p,Scope::song,0,0);
+    generateNotes(p,Scope::song,0,0,0);generateVocalChops(p,Scope::song,0,0,0);addSectionCrashes(p,Scope::song,0,0);transitionMacros(p,Scope::song,0,0);shapeBuildups(p,Scope::song,0,0);preDropRisers(p,Scope::song,0,0);drummerFeel(p,Scope::song,0,0);applyDropGaps(p,Scope::song,0,0);bandPasses(p,[](int,int){return true;},[](int,int){return true;},&shaped);rhythmSection(p,Scope::song,0,0);generateParts(p,Scope::song,0,0);
 }
 bool regenerateClip(Project& p,int track,int clip,std::uint32_t seed) {
     if(track<0||track>=(int)p.tracks.size()||!hasGenerator(p.tracks[(size_t)track]))return false;
