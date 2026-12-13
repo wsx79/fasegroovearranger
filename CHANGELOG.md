@@ -1,5 +1,13 @@
 # Changelog — Fase Groove Arranger
 
+## 0.77.0
+
+- Each chord has its own colour. The tonic keeps the song's extension; the V takes a 13 (a sus in the add9 styles), the ii an 11, the IV a 6/9 in a ninth song, the iii and the vi plain sevenths: Ebmaj9 – Cm7 – Fm11 – Bb13 instead of four add9 chords. Piano, guitar and lead share the colour.
+- Slash chords walk the bass: a chord whose third leads by step into the next root plays its third in the bass (Cm – Fm/Ab – Bb/D – Eb). Most songs; not the electronic genres, Latin, Afro or a bass line written by hand.
+- Bass lines are four-bar phrases: the line, its first bar again, then a turnaround bar of the genre's idiom (a walk up the chord, an octave run, a held root and a push) into the next phrase, instead of one two-bar figure looped.
+- The keys groove plays as four bars: the groove, then a variation of it as the answer.
+- A drummer's feel: each section's hats, shaker, snare and clap take the timing and accents of a real drummer's two bars (soul, funk, hip-hop, dance, afrobeat or latin, from the Groove MIDI Dataset by Google Magenta, CC BY 4.0); the kick stays on the grid. Soul, Gospel, Disco and Neo Soul also take up to three of the drummer's ghost snares every two bars. Not the electronic genres or Jackin'.
+
 ## 0.76.0
 
 - The Lift builds in every genre. Piano House, Piano Jack, Garage, '90s, Dance Stabs, Jackin', Techno and Electro started their lift fuller than the drop; now every lift starts at the break's level and rises bar by bar into the drop. Jackin' keeps its drum jack while the band builds.

@@ -1,5 +1,13 @@
 # Novità — Fase Groove Arranger
 
+## 0.77.0
+
+- Ogni accordo ha il suo colore. La tonica mantiene l'estensione del brano; il V prende la 13ª (una sus negli stili add9), il ii l'11ª, il IV la 6/9 in un brano di none, il iii e il vi la settima: Ebmaj9 – Cm7 – Fm11 – Bb13 invece di quattro accordi add9. Piano, chitarra e lead condividono il colore.
+- Gli accordi slash fanno camminare il basso: un accordo la cui terza porta per grado alla fondamentale successiva mette la terza al basso (Cm – Fm/Ab – Bb/D – Eb). Nella maggior parte dei brani; non nei generi elettronici, Latin, Afro o in una linea di basso scritta a mano.
+- Le linee di basso sono frasi di quattro battute: la linea, di nuovo la sua prima battuta, poi una battuta di turnaround nello stile del genere (una salita sull'accordo, una corsa d'ottave, una fondamentale tenuta e una spinta) verso la frase successiva, invece di una figura di due battute ripetuta.
+- Il groove delle keys suona su quattro battute: il groove, poi una sua variazione come risposta.
+- Il feel di un batterista: hi-hat, shaker, rullante e clap di ogni sezione prendono il timing e gli accenti di due battute di un batterista vero (soul, funk, hip-hop, dance, afrobeat o latin, dal Groove MIDI Dataset di Google Magenta, CC BY 4.0); la cassa resta sulla griglia. Soul, Gospel, Disco e Neo Soul prendono anche fino a tre ghost note di rullante del batterista ogni due battute. Non nei generi elettronici né in Jackin'.
+
 ## 0.76.0
 
 - Il Lift cresce in ogni genere. Piano House, Piano Jack, Garage, '90s, Dance Stabs, Jackin', Techno ed Electro partivano più pieni del drop; ora ogni lift parte dal livello del break e sale battuta per battuta fino al drop. Jackin' mantiene il suo jack di batteria mentre la band cresce.
