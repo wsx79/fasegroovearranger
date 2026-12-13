@@ -1,5 +1,10 @@
 # Novità — Fase Groove Arranger
 
+## 0.78.0
+
+- I fill danno forma alla sezione invece di cadere sempre uguali ogni otto battute. L'ultima battuta della sezione ha sempre il fill; a fine frase arriva un fill intero, solo gli ultimi due beat o un pickup di un beat; dopo la prima frase, a metà frase ogni tanto c'è un pickup o un fill corto. La scelta cambia per brano, sezione e battuta ed è la stessa per tutte le parti della batteria; il crash arriva con il fill.
+- I cambi di sezione si sovrappongono, come li suona una band. Sulle stanghette che non portano a un drop, circa due parti su tre che entrano aspettano una battuta (ogni tanto due), e circa due su tre tra basso, batteria e percussioni che escono chiudono due beat o una battuta prima: cambiano sullo stesso beat 4,2 parti invece di 5,7. Il drop arriva ancora con tutti.
+
 ## 0.77.0
 
 - Ogni accordo ha il suo colore. La tonica mantiene l'estensione del brano; il V prende la 13ª (una sus negli stili add9), il ii l'11ª, il IV la 6/9 in un brano di none, il iii e il vi la settima: Ebmaj9 – Cm7 – Fm11 – Bb13 invece di quattro accordi add9. Piano, chitarra e lead condividono il colore.

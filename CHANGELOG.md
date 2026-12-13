@@ -1,5 +1,10 @@
 # Changelog — Fase Groove Arranger
 
+## 0.78.0
+
+- Fills phrase the section instead of landing on every eighth bar the same way. The section's last bar always fills; a phrase end takes a whole fill, its last two beats or a one-beat pickup; after the first phrase, a half phrase now and then gets a pickup or a short fill. Drawn per song, section and bar, the same for every drum part; the crash comes with the fill.
+- Section changes overlap, as a band plays them. On a barline that is not a drop, about two parts in three that come in wait a bar (now and then two), and about two in three of the bass, drums and percussion that drop out leave two beats or a bar early: 4.2 parts change on the same beat instead of 5.7. A drop still lands with everyone.
+
 ## 0.77.0
 
 - Each chord has its own colour. The tonic keeps the song's extension; the V takes a 13 (a sus in the add9 styles), the ii an 11, the IV a 6/9 in a ninth song, the iii and the vi plain sevenths: Ebmaj9 – Cm7 – Fm11 – Bb13 instead of four add9 chords. Piano, guitar and lead share the colour.
