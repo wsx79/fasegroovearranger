@@ -8,6 +8,7 @@
 #include <functional>
 #include "ElectronicStyles.h"
 #include "GrooveFeels.h"
+#include "PlayedDrums.h"
 #include "../../ThirdParty/fasegroovepiano/Source/engine/Comping.h"
 #include "../../ThirdParty/fasegroovepiano/Source/engine/GrooveEngine.h"
 #include "../../ThirdParty/fasegroovedrums/Source/engine/GrooveEngine.h"
@@ -2114,6 +2115,114 @@ static void overlapSectionChanges(Project& p,Scope scope,int track,int section,i
                 for(auto& n:c.notes){const double b=at+n.start;if(b<from&&b+n.length>from)n.length=std::max(1./64.,from-b);}
                 tidyNotes(c,len);}}}
 }
+// PLAYED DRUMS: in the band genres (Soulful, Gospel, Deep, Disco, Neo Soul, Chill) the snare and the hats of a verse
+// or a drop are no longer the engine's grid: each section plays an eight-bar passage of a real drummer (PlayedDrums.h,
+// soul, funk or hip-hop), looped, with its backbeat, its ghost notes, its hat accents and how it sits around the beat.
+// The drummer's own swing is taken out and the song's swing put in, so the band stays together. The kick (four on the
+// floor), the clap, the percussion and the section's last bar (its fill) stay as generated.
+static void playedDrums(Project& p,Scope scope,int track,int section,int lastClip=-1){
+    const auto g=(Genre)p.settings.genre;
+    const char* style=g==Genre::soulful||g==Genre::gospel||g==Genre::deepHouse?"soul":g==Genre::discoHouse?"funk":g==Genre::neoSoul||g==Genre::chill?"hiphop":nullptr;
+    if(!style||(int)p.tracks.size()<10)return;
+    std::vector<const PlayedPassage*> pool;for(const auto& x:playedPassages())if(std::string(x.style)==style)pool.push_back(&x);if(pool.empty())return;
+    for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;const int bars=p.sections[(size_t)si].bars;if((type!=Section::main&&type!=Section::drop)||bars<8)continue;
+        const auto& passage=*pool[(size_t)(mix(p.settings.seed^(0x9b05688cU+(std::uint32_t)si*0x1f83d9abU))%pool.size())];
+        const double from=p.sectionStart(si),to=from+(bars-1)*4.;   // the last bar keeps its fill
+        for(int ti:{5,8,9}){auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||t.engine.pattern==fgd::userPatternIndex())continue;const int lane=ti-4;
+            double mean[2]={0,0};int count[2]={0,0};for(const auto& h:passage.hits)if(h.lane==lane){const int k=(int)std::lround(h.tick/120.);const double dev=h.tick/480.-k*.25;mean[k&1]+=dev;count[k&1]++;}
+            if(count[0]+count[1]==0)continue;for(int i=0;i<2;++i)mean[i]=count[i]?mean[i]/count[i]:0;
+            for(size_t ci=0;ci<t.clips.size();++ci){if(!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0)continue;
+                const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);if(at>=to||at+len<=from)continue;
+                const double swing=.25/3.*takeFeel(t.engine.swing,c.feel[1],p.settings.swing);const int pitch=t.engine.midiNote>=0?t.engine.midiNote:fgd::defaultNote(lane);
+                c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){const double b=at+n.start;return b>=from-1./32.&&b<to-1./32.;}),c.notes.end());
+                for(double cycle=from;cycle<to-1e-6;cycle+=32.)for(const auto& h:passage.hits){if(h.lane!=lane)continue;const int k=(int)std::lround(h.tick/120.);
+                    const auto feel=t.engine.humanizeSeed?mix(t.engine.humanizeSeed^(std::uint32_t)(h.tick*131+(int)(cycle*7))):0U;   // NEW FEEL: the same passage, played again a little differently
+                    const double dev=std::clamp(h.tick/480.-k*.25-mean[k&1]+(feel?((int)(feel%13)-6)/960.:0.),-.045,.045),b=cycle+k*.25+dev+(k&1?swing:0.);if(b<from||b>=to-1./32.||b-at<0||b-at>=len)continue;
+                    c.notes.push_back({b-at,ti==9?.4:.1,pitch,std::clamp((int)h.velocity+(feel?(int)((feel>>8)%7)-3:0),1,127),lane});}
+                tidyNotes(c,len);}}}
+}
+// PLAYED BASS AND COMPING: in the band genres the verses and the drops no longer loop the engines' step grids. The bass
+// plays four-bar phrases written as a player plays them, and the keys comp with written phrases: each note's place
+// (pushed or laid back a hair), its length, its weight, the chord function it plays (root, fifth, octave, third,
+// seventh, sixth, a chromatic approach into the next chord, a dead note) or, for the keys, which part of the chord the
+// hand takes (all of it, the upper three notes, the top two) and how it spreads it. The chords and the keys' voicings
+// still come from the engines, so the harmony, the voice leading and every later pass are unchanged.
+namespace played {
+static const std::vector<std::pair<const char*,const char*>> playedBassPhrases{
+    {"soul","0:.92:R:102 1.5:.4:5:76 2:.45:O:90 2.76:.18:R:64 3.52:.42:5:84 4.01:.9:R:98 4.76:.07:G:38 5.5:.44:3:80 6:.9:5:88 7.52:.4:A:82 8:.92:R:104 9.5:.4:5:74 10.02:.45:O:92 10.77:.18:R:62 11.5:.45:7:84 12.01:.7:R:96 12.74:.07:G:36 13:.45:3:82 13.5:.45:5:86 14:.4:6:84 14.5:.45:5:80 15:.45:3:84 15.52:.4:A:88"},
+    {"soul","0:1.6:R:100 1.76:.18:R:66 2.5:.45:5:80 3.5:.4:O:86 4:1.4:R:96 5.52:.4:3:78 6:.45:5:84 6.76:.18:5:60 7.5:.42:A:84 8:1.6:R:102 9.76:.18:R:64 10.5:.45:5:82 11.5:.4:7:86 12:.45:R:96 12.5:.45:3:80 13:.45:5:84 13.5:.45:6:80 14:.9:O:92 15:.45:7:82 15.5:.42:A:88"},
+    {"soul","0:.45:R:104 .52:.2:R:60 1:.45:O:86 1.5:.42:5:78 2:.9:R:96 3.25:.07:G:36 3.5:.45:5:82 4:.45:R:100 4.52:.2:R:58 5:.45:O:84 5.5:.42:3:80 6:.9:5:90 7.5:.42:A:84 8:.45:R:104 8.52:.2:R:60 9:.45:O:88 9.5:.42:5:78 10:.9:R:96 11.5:.45:7:84 12:.45:R:100 12.5:.45:3:82 13:.45:5:86 13.5:.45:O:84 14:.45:7:84 14.5:.45:6:80 15:.45:5:82 15.5:.42:A:88"},
+    {"deep","0:2.6:R:96 2.76:.2:R:66 3.5:.45:5:74 4:2.6:R:92 6.76:.2:5:64 7.5:.42:7:76 8:2.6:R:98 10.76:.2:R:66 11.5:.45:5:74 12:1.8:R:92 14:.45:3:80 14.5:.45:5:78 15.5:.42:A:84"},
+    {"deep","0:.9:R:98 1.76:.18:R:62 2.5:1.3:5:78 4:.9:R:94 5.76:.18:R:60 6.5:1.3:7:76 8:.9:R:98 9.76:.18:R:62 10.5:1.3:5:78 12:.9:R:94 13.5:.45:5:76 14.5:.9:3:80 15.52:.4:A:84"},
+    {"deep","0:3.4:R:94 3.52:.42:L:70 4:3.4:R:90 7.52:.42:5:72 8:3.4:R:96 11.52:.42:L:70 12:1.4:R:90 13.5:.45:5:76 14:.9:7:78 15:.45:5:74 15.52:.4:A:82"},
+    {"disco","0:.4:R:104 .5:.4:O:86 1:.4:R:96 1.5:.4:O:84 2:.4:R:98 2.5:.4:O:86 3:.4:R:94 3.5:.4:O:88 4:.4:R:102 4.5:.4:O:84 5:.4:R:94 5.5:.4:O:86 6:.4:5:96 6.5:.4:O:84 7:.4:5:92 7.5:.4:A:88 8:.4:R:104 8.5:.4:O:86 9:.4:R:96 9.5:.4:O:84 10:.4:R:98 10.5:.4:O:86 11:.4:R:94 11.5:.4:O:88 12:.4:R:102 12.5:.4:O:86 13:.4:3:94 13.5:.4:O:84 14:.4:5:96 14.5:.4:O:86 15:.4:6:92 15.5:.4:A:90"},
+    {"disco","0:.4:R:104 .75:.2:R:66 1:.4:O:90 1.5:.2:G:40 2:.4:R:98 2.75:.2:5:70 3:.4:O:88 3.5:.4:7:84 4:.4:R:102 4.75:.2:R:64 5:.4:O:88 5.5:.2:G:38 6:.4:5:96 6.75:.2:5:66 7:.4:O:86 7.5:.4:A:86 8:.4:R:104 8.75:.2:R:66 9:.4:O:90 9.5:.2:G:40 10:.4:R:98 10.75:.2:5:70 11:.4:O:88 11.5:.4:7:84 12:.4:R:102 12.5:.4:3:84 13:.4:5:90 13.5:.4:6:84 14:.4:O:94 14.5:.4:7:84 15:.4:5:88 15.5:.4:A:90"},
+    {"disco","0:.4:R:102 .5:.4:R:80 1:.4:O:94 1.5:.4:R:78 2:.4:5:96 2.5:.4:R:78 3:.4:O:92 3.5:.4:5:82 4:.4:R:100 4.5:.4:R:78 5:.4:O:92 5.5:.4:R:76 6:.4:3:94 6.5:.4:5:80 7:.4:6:90 7.5:.4:A:86 8:.4:R:102 8.5:.4:R:80 9:.4:O:94 9.5:.4:R:78 10:.4:5:96 10.5:.4:R:78 11:.4:O:92 11.5:.4:5:82 12:.4:R:100 12.5:.4:3:82 13:.4:5:90 13.5:.4:O:84 14:.4:7:90 14.5:.4:6:82 15:.4:5:88 15.5:.4:A:88"},
+};
+static const std::vector<std::pair<const char*,const char*>> playedCompPhrases{
+    {"soul","0:1.4:F:84:6 1.76:.2:U:52:3 2.5:.9:U:72:4 3.76:.2:T:46:0 4:1.4:F:80:6 5.76:.2:U:50:3 6.5:1.4:U:74:5 8:1.4:F:86:6 9.76:.2:U:54:3 10.5:.9:U:72:4 11.76:.2:T:48:0 12:.9:F:82:6 13.5:.4:U:66:3 14:.45:U:70:3 14.75:1.2:F:78:8"},
+    {"soul","0:.4:F:88:4 .75:.2:U:50:0 1.5:.9:U:74:5 2.76:.2:T:46:0 3:.9:F:80:6 4.5:.4:U:70:3 5:.4:U:62:3 5.76:1.6:F:82:7 8:.4:F:88:4 8.75:.2:U:50:0 9.5:.9:U:74:5 10.76:.2:T:48:0 11:.9:F:80:6 12.5:.4:U:72:3 13:.4:U:64:3 13.5:.4:T:58:0 14:1.9:F:84:8"},
+    {"deep","0:.3:F:86:5 .76:.25:U:58:3 1.76:.25:U:54:3 2.5:.3:F:80:5 3.76:.25:U:56:3 4:.3:F:84:5 4.76:.25:U:56:3 5.76:.25:U:52:3 6.5:.3:F:80:5 7.5:.25:T:50:0 8:.3:F:86:5 8.76:.25:U:58:3 9.76:.25:U:54:3 10.5:.3:F:80:5 11.76:.25:U:56:3 12:.3:F:84:5 12.76:.25:U:56:3 13.5:.3:F:76:5 14.5:1.3:F:80:7"},
+    {"deep","0:2.8:F:76:9 3.5:.4:U:60:4 4:2.8:F:72:9 7.5:.4:U:62:4 8:2.8:F:78:9 11.5:.4:U:60:4 12:1.8:F:74:9 14:.4:U:64:4 14.75:1.1:F:70:8"},
+    {"disco","0:.2:F:90:2 .5:.2:U:64:0 1:.2:F:84:2 1.5:.2:U:66:0 2:.2:F:88:2 2.5:.2:U:64:0 3:.2:F:82:2 3.75:.2:U:70:0 4:.2:F:90:2 4.5:.2:U:64:0 5:.2:F:84:2 5.5:.2:U:66:0 6:.2:F:88:2 6.5:.2:U:64:0 7:.45:F:80:2 7.5:.4:U:74:0 8:.2:F:90:2 8.5:.2:U:64:0 9:.2:F:84:2 9.5:.2:U:66:0 10:.2:F:88:2 10.5:.2:U:64:0 11:.2:F:82:2 11.75:.2:U:70:0 12:.2:F:90:2 12.75:.2:U:68:0 13.5:.2:F:84:2 14:.2:U:72:0 14.5:.2:F:86:2 15:.45:U:76:0 15.5:.4:F:84:2"},
+    {"soul","0.5:.4:U:72:3 1:.9:F:84:6 2.5:.4:U:70:3 3.5:.45:F:80:5 4.5:.4:U:72:3 5:.9:F:82:6 6.5:.4:U:70:3 7.5:.4:T:56:0 8.5:.4:U:74:3 9:.9:F:86:6 10.5:.4:U:70:3 11.5:.45:F:80:5 12.5:.4:U:72:3 13:.4:U:68:3 13.5:.4:T:58:0 14:1.4:F:84:8"},
+    {"soul","0:2.4:F:80:8 2.75:.2:U:56:2 3:.9:U:70:4 4.5:1.4:F:82:7 6.25:.2:T:52:0 6.5:1.2:U:72:4 8:2.4:F:82:8 10.75:.2:U:58:2 11:.9:U:70:4 12.5:.9:F:80:6 13.75:.2:T:54:0 14:.4:U:70:3 14.5:1.3:F:82:8"},
+    {"deep",".5:.3:F:82:4 1.5:.3:U:66:3 2.75:.25:U:60:3 3.5:.3:F:78:4 4.5:.3:F:82:4 5.5:.3:U:66:3 6.75:.25:U:60:3 7.5:.3:F:76:4 8.5:.3:F:84:4 9.5:.3:U:66:3 10.75:.25:U:62:3 11.5:.3:F:78:4 12.5:.3:F:82:4 13.5:.3:U:68:3 14.25:.25:T:56:0 14.75:1:F:78:6"},
+    {"deep","0:.6:F:84:5 1.5:.6:U:70:4 3:.6:F:78:5 4.5:.4:U:66:3 5:.6:F:82:5 6.5:.6:U:68:4 7.75:.2:T:52:0 8:.6:F:84:5 9.5:.6:U:70:4 11:.6:F:78:5 12.5:.4:U:66:3 13:.6:F:80:5 14.5:1.2:F:76:7"},
+    {"disco",".5:.2:F:86:2 1.5:.2:F:84:2 2.5:.2:F:86:2 3.25:.2:U:66:0 3.5:.2:F:82:2 4.5:.2:F:86:2 5.5:.2:F:84:2 6.5:.2:F:86:2 7:.2:U:70:0 7.5:.4:F:84:2 8.5:.2:F:86:2 9.5:.2:F:84:2 10.5:.2:F:86:2 11.25:.2:U:66:0 11.5:.2:F:82:2 12.5:.2:F:86:2 13.25:.2:U:68:0 13.5:.2:F:84:2 14.5:.2:F:86:2 15:.2:U:72:0 15.5:.4:F:86:2"},
+    {"disco","0:.2:F:90:2 .75:.2:U:70:0 1.5:.2:F:84:2 2.25:.2:U:68:0 3:.2:F:86:2 3.75:.2:U:70:0 4.5:.2:F:84:2 5.25:.2:U:68:0 6:.4:F:88:3 7:.2:U:70:0 7.5:.2:F:84:2 8:.2:F:90:2 8.75:.2:U:70:0 9.5:.2:F:84:2 10.25:.2:U:68:0 11:.2:F:86:2 11.75:.2:U:70:0 12.5:.2:F:84:2 13.25:.2:U:68:0 14:.4:F:88:3 15:.2:U:72:0 15.5:.4:F:86:2"},
+    {"disco","0:.4:F:88:3 .75:.2:T:56:0 1.5:.4:U:76:2 2.25:.2:T:54:0 2.5:.4:F:82:3 3.5:.4:U:74:2 4:.4:F:86:3 4.75:.2:T:56:0 5.5:.4:U:76:2 6.25:.2:T:54:0 6.5:.9:F:84:4 7.75:.2:U:68:0 8:.4:F:88:3 8.75:.2:T:56:0 9.5:.4:U:76:2 10.25:.2:T:54:0 10.5:.4:F:82:3 11.5:.4:U:74:2 12:.4:F:86:3 12.5:.4:U:72:2 13:.4:F:84:3 13.5:.4:U:72:2 14:.9:F:86:4 15.5:.4:U:76:2"},
+};
+struct Token {double beat,len;std::string fn;int vel,roll;};
+inline std::vector<Token> parse(const char* text,bool comp){std::vector<Token> out;std::string all(text);size_t at=0;
+    while(at<all.size()){size_t end=all.find(' ',at);if(end==std::string::npos)end=all.size();const std::string tok=all.substr(at,end-at);at=end+1;if(tok.empty())continue;
+        std::vector<std::string> f;size_t a=0;while(true){size_t b=tok.find(':',a);f.push_back(tok.substr(a,b==std::string::npos?std::string::npos:b-a));if(b==std::string::npos)break;a=b+1;}
+        Token t{std::stod(f[0]),std::stod(f[1]),f[2],std::stoi(f[3]),comp&&f.size()>4?std::stoi(f[4]):0};out.push_back(t);}
+    return out;}
+}
+static const char* playedStyle(int genre,bool comp){const auto g=(Genre)genre;
+    if(g==Genre::soulful||g==Genre::gospel)return "soul";if(g==Genre::neoSoul)return comp?"soul":"soul";if(g==Genre::deepHouse||g==Genre::chill)return "deep";if(g==Genre::discoHouse)return "disco";return nullptr;}
+static void playedBand(Project& p,Scope scope,int track,int section,int lastClip=-1){
+    if((int)p.tracks.size()<2)return;
+    for(int part:{1,0}){const char* style=playedStyle(p.settings.genre,part==0);if(!style)continue;auto& t=p.tracks[(size_t)part];
+        if(t.locked||t.instrument=="sample"||t.engine.pattern==sgk::userPatternIndex())continue;
+        const auto& library=part==1?played::playedBassPhrases:played::playedCompPhrases;std::vector<const char*> pool;for(const auto& [k,v]:library)if(std::string(k)==style)pool.push_back(v);if(pool.empty())continue;
+        for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;const int bars=p.sections[(size_t)si].bars;if((type!=Section::main&&type!=Section::drop)||bars<8)continue;
+            const double from=p.sectionStart(si),to=from+bars*4.;const auto h=activeHarmony(p,si);const double slot=h.chordSteps*.25;
+            for(size_t ci=0;ci<t.clips.size();++ci){if(!editableTake(p,scope,track,section,part,(int)ci,lastClip))continue;auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0)continue;
+                const double at=p.clipStart(part,(int)ci),len=p.clipLength(part,(int)ci);if(at>=to||at+len<=from)continue;
+                int again=0;for(int sj=0;sj<si;++sj)again+=p.sections[(size_t)sj].type==type&&p.sections[(size_t)sj].bars>=8;   /* a repeated section plays its phrase fuller */
+                const auto pick=mix(c.seed^(0x3f84d5b5U+(std::uint32_t)type*0xb5470917U+(std::uint32_t)part*0x9216d5d9U));   /* each take: its own phrase, start bar and details */
+                const auto phrase=played::parse(pool[(size_t)(pick%pool.size())],part==0);const double rot=part==0?2.*(double)((pick>>8)%8):4.*(double)((pick>>8)%4);   /* comping may start on the half bar */
+                double engineVel=0,phraseVel=0;int engineCount=0;for(const auto& n:c.notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.){engineVel+=n.velocity;++engineCount;}}
+                for(const auto& e:phrase)phraseVel+=e.vel;phraseVel/=std::max<size_t>(1,phrase.size());const double gain=engineCount>0?std::clamp(engineVel/engineCount/std::max(1.,phraseVel),.7,1.35):1.;   /* the engine's dynamics: repeats still grow */
+                const auto engine=c.notes;std::vector<Note> out;std::uint32_t idx=0;for(const auto& n:c.notes){const double b=at+n.start;if(b<from-1./32.||b>=to-1./32.)out.push_back(n);}
+                auto slotOf=[&](double beat){return from+std::floor((beat-from+1e-6)/slot)*slot;};
+                for(double cycle=from-rot;cycle<to-1e-6;cycle+=16.)for(const auto& e0:phrase){auto e=e0;const auto v=mix(pick^(0x9e3779b9U*++idx)^(std::uint32_t)si*0x27d4eb2dU);
+                    const bool downbeat=std::fmod(e.beat,4.)<.05;if(!downbeat&&!again&&v%100<14)continue;   /* the player leaves a note out */
+                    if(part==1&&!downbeat&&(v>>7)%100<18)e.fn=e.fn=="O"?"5":e.fn=="5"?"O":e.fn=="R"?"O":e.fn;   /* or answers with another chord tone */
+                    if(part==0&&e.fn!="F"&&(v>>7)%100<20)e.fn=e.fn=="U"?"T":"U";
+                    e.vel=(int)std::lround(e.vel*gain);
+                    const auto feel=t.engine.humanizeSeed?mix(t.engine.humanizeSeed^(idx*0x85ebca6bU)):0U;   /* NEW FEEL: the same phrase, played again a little differently */
+                    if(feel)e.vel+=(int)((feel>>8)%7)-3;
+                    const double base=cycle+e.beat;if(base<from-1e-6||base>=to-1./32.||base-at<0||base-at>=len)continue;double b=std::max(at,base+(feel?((int)(feel%13)-6)/960.:0.));if(std::fmod(base-from+1e-6,slot)<1./32.)b=std::max(b,base);   /* never pushed back into the previous chord */
+                    const double grid=cycle+std::round(e.beat*4)/4.,chordEnd=slotOf(grid)+slot;const auto ch=chordAtBeat(h,grid+.01);
+                    if(part==1){int R=36+((ch.rootPc-36)%12+12)%12;if(R>47)R-=12;const int fifth=ch.fifth>=0?ch.fifth:7;int q=R,vel=e.vel;double l=e.len;
+                        if(e.fn=="O")q=R+12;else if(e.fn=="5")q=R+fifth;else if(e.fn=="L")q=R+fifth-12>=28?R+fifth-12:R+fifth;else if(e.fn=="3")q=R+(ch.third>=0?ch.third:4);
+                        else if(e.fn=="7")q=R+(ch.seventh>=0?ch.seventh:fifth);else if(e.fn=="6")q=R+(ch.sixth>=0?ch.sixth:ch.thirteenth>=0?ch.thirteenth%12:9);
+                        else if(e.fn=="A"){const auto nx=chordAtBeat(h,chordEnd+.01);if(chordEnd-grid<=1.01&&nx.rootPc!=ch.rootPc){int T=36+((nx.rootPc-36)%12+12)%12;if(T>47)T-=12;if(std::abs(T-1-R)>7)T+=T-1<R?12:-12;q=T-1;}else q=R+fifth;}
+                        else if(e.fn=="G"){vel=std::min(vel,40);l=.06;}
+                        out.push_back({b-at,std::max(.05,std::min(l,chordEnd-b-.02)),std::clamp(q,28,60),std::clamp(vel,1,127),0});}
+                    else{std::vector<int> voicing;double best=-1;   // the engine's fullest chord in this chord slot
+                        for(size_t i=0;i<engine.size();){size_t j=i+1;while(j<engine.size()&&std::abs(engine[j].start-engine[i].start)<1./24.)++j;const double b0=at+engine[i].start;
+                            if(b0>=slotOf(grid)-1./32.&&b0<chordEnd-1./32.&&(double)(j-i)-(b0-slotOf(grid))/slot*2.5>best){best=(double)(j-i)-(b0-slotOf(grid))/slot*2.5;voicing.clear();for(size_t k=i;k<j;++k)voicing.push_back(engine[k].pitch);}i=j;}
+                        {const auto& scale=sgk::scaleIntervals(h.scale);voicing.erase(std::remove_if(voicing.begin(),voicing.end(),[&](int q){const int pc=((q-h.key)%12+12)%12,rel=((q-ch.rootPc)%12+12)%12;bool ok=rel==0||std::find(scale.begin(),scale.end(),pc)!=scale.end();
+                            for(int iv:{ch.third,ch.fifth,ch.seventh,ch.ninth,ch.eleventh,ch.thirteenth,ch.sixth})ok=ok||(iv>=0&&iv%12==rel);return !ok;}),voicing.end());}   /* no grace notes in the comp chord */
+                        if(voicing.empty())continue;std::sort(voicing.begin(),voicing.end());voicing.erase(std::unique(voicing.begin(),voicing.end()),voicing.end());if(voicing.size()>5)voicing.erase(voicing.begin(),voicing.end()-5);
+                        const size_t keep=e.fn=="F"?voicing.size():e.fn=="U"?std::min<size_t>(3,voicing.size()):std::min<size_t>(2,voicing.size());
+                        for(size_t k=voicing.size()-keep,r=0;k<voicing.size();++k,++r){const double s=b+r*e.roll/480.;if(s-at>=len)break;out.push_back({s-at,std::max(.05,std::min(e.len,chordEnd-s-.02)),voicing[k],std::clamp(e.vel-(int)r*2,1,127),0});}}}
+                c.notes=std::move(out);tidyNotes(c,len);}}}
+}
 // The stop before a drop: every part rests for the last one or two beats, so the drop lands
 // on silence. Crash and reverse crash (lane 12) and sustained FX keep ringing through it.
 static void applyDropGaps(Project& p,Scope scope,int track,int section,int lastClip=-1){
@@ -2271,12 +2380,15 @@ static void shapeLeadMelody(Project& p,const std::function<bool(int,int)>& fresh
         std::sort(melody.begin(),melody.end(),[](const Note& a,const Note& b){return a.start<b.start;});
         // the melody is sorted: a binary search finds the note at a beat, and the running maximum of the ends
         // gives the cover of every earlier note at once (two linear scans per note made this O(n^2))
-        std::vector<double> reach(melody.size());{double r=-1e9;for(size_t i=0;i<melody.size();++i){r=std::max(r,melody[i].start+melody[i].length);reach[i]=r;}}
+        /* where the engine plays is read on its 16th grid: the humanized timing (NEW FEEL) never decides the melody */
+        std::vector<Note> placed=melody;for(auto& n:placed){const double e=std::round((n.start+n.length)*16)/16.;n.start=std::round(n.start*16)/16.;n.length=std::max(1./16.,e-n.start);}
+        std::vector<double> reach(placed.size());{double r=-1e9;for(size_t i=0;i<placed.size();++i){r=std::max(r,placed[i].start+placed[i].length);reach[i]=r;}}
         auto firstAfter=[&](double beat){return (size_t)(std::upper_bound(melody.begin(),melody.end(),beat+1e-6,[](double b,const Note& n){return b<n.start;})-melody.begin());};
-        auto playing=[&](double beat){const size_t k=firstAfter(beat);if(k==0)return false;const Note& prev=melody[k-1];const Note* next=k<melody.size()?&melody[k]:nullptr;
+        auto firstPlaced=[&](double beat){return (size_t)(std::upper_bound(placed.begin(),placed.end(),beat+1e-6,[](double b,const Note& n){return b<n.start;})-placed.begin());};
+        auto playing=[&](double beat){const size_t k=firstPlaced(beat);if(k==0)return false;const Note& prev=placed[k-1];const Note* next=k<placed.size()?&placed[k]:nullptr;
             const double end=prev.start+prev.length;return beat<end||(next&&next->start-end<=1.&&beat<next->start);};
         /* the end of the run of melody notes (gaps of a beat at most) that plays at this beat, a gap after a note included */
-        auto coverEnd=[&](double beat){if(!playing(beat))return beat;size_t k=firstAfter(beat);double end=std::max(beat,k?reach[k-1]:beat);for(;k<melody.size();++k){if(melody[k].start-end<=1.)end=std::max(end,melody[k].start+melody[k].length);else break;}return end;};
+        auto coverEnd=[&](double beat){if(!playing(beat))return beat;size_t k=firstPlaced(beat);double end=std::max(beat,k?reach[k-1]:beat);for(;k<placed.size();++k){if(placed[k].start-end<=1.)end=std::max(end,placed[k].start+placed[k].length);else break;}return end;};
         double loudness=0;for(const auto& n:melody)loudness+=n.velocity;loudness/=melody.size();
         // the take's dice follow the engine's own take (its notes), so every regeneration is a new melody
         std::uint32_t r=mix(c.seed^mix(c.motifSeed+0x6c8e9cf5U)^mix(t.engine.riffSeed+0x2545f491U));for(const auto& n:melody)r=mix(r^(std::uint32_t)((n.pitch-melody.front().pitch+64)*131+std::lround(n.start*4)*7));/* intervals: an octave change keeps the take */// The hook: the song's motif (shared by every take of the lead) picks where the line starts and the first
@@ -2331,11 +2443,11 @@ static void shapeLeadMelody(Project& p,const std::function<bool(int,int)>& fresh
         if(out.size()<2)continue;
         // a held melody note never sits a semitone from the accompaniment it sounds with: it moves to
         // the nearest chord tone that does not
-        {struct Held{double from,to;int pitch;};std::vector<Held> band;for(int ti:{0,2,3}){if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].mute)continue;const auto& bt=p.tracks[(size_t)ti];
-            for(size_t bc=0;bc<bt.clips.size();++bc){const double bat=p.clipStart(ti,(int)bc)-at;for(const auto& m:bt.clips[bc].notes)if(bat+m.start<length&&bat+m.start+m.length>0)band.push_back({bat+m.start,bat+m.start+m.length,m.pitch});}}
-         auto rubs=[&](int pitch,double from,double to){for(const auto& h:band){if(h.from>=to||h.to<=from||std::min(h.to,to)-std::max(h.from,from)<.25)continue;const int lo=std::min(pitch,h.pitch),hi=std::max(pitch,h.pitch);if(hi!=lo&&(hi-lo)%12==1)return true;}return false;};
-         // judged on the note's half bar, not its exact span: the humanized timing (NEW FEEL) never decides the pitch
-         auto slot=[](double b){return std::floor((b+.125)/2)*2;};
+        // (judged on the chords the band plays there, not on the band's notes of the moment: the lead's take is
+        // the same whether the band is being written with it or is already finished, so NEW FEEL never changes it)
+        {auto slot=[](double b){return std::floor((b+.125)/2)*2;};
+         auto rubs=[&](int pitch,double from,double to){for(double b:{from,std::min(to,from+2.)-.01}){const auto ch=chordAtBeat(harmony(b),at+b);
+                for(int iv:{0,ch.third,ch.fifth,ch.seventh}){if(iv<0)continue;const int d=((pitch-ch.rootPc-iv)%12+12)%12;if(d==1||d==11)return true;}}return false;};
          for(auto& n:out){if(n.length<.5||!rubs(n.pitch,slot(n.start),slot(n.start)+2))continue;
             for(int k=1;k<7;++k){bool done=false;for(int q:{n.pitch-k,n.pitch+k})if(q>=low-2&&q<=high+2&&chordTone(q,n.start)&&!rubs(q,slot(n.start),slot(n.start)+2)){n.pitch=q;done=true;break;}if(done)break;}}}
         // NEW FEEL and humanize stay audible: each note takes the micro-timing of the engine's nearest onset
@@ -2928,7 +3040,7 @@ static void finalVoicing(Project& p,const std::function<bool(int,int)>& inScope)
     {auto piano=spans(0);std::sort(piano.begin(),piano.end(),[](const Span& a,const Span& b){return a.from<b.from;});auto& t=p.tracks[(size_t)leadTrack];
      if(!t.locked&&!piano.empty())for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||!inScope(leadTrack,(int)ci))continue;const double at=p.clipStart(leadTrack,(int)ci);bool moved=false;
         auto rubs=[&](int pitch,double from,double to){for(const auto& o:piano){if(o.from>=to)break;if(o.to<=from||std::min(o.to,to)-std::max(o.from,from)<.25)continue;const int d=std::abs(pitch-o.pitch);if(d%12==1&&d<25)return true;}return false;};
-        for(auto& n:c.notes){const double from=at+n.start,to=from+n.length;if(n.length<.25||!rubs(n.pitch,from,to))continue;const int si=p.sectionAtBeat(from+.01);if(si<0)continue;const auto ch=chordAtBeat(activeHarmony(p,si),from+.01);
+        for(auto& n:c.notes){const double from=std::round((at+n.start)*16)/16.,to=from+n.length;if(n.length<.25||!rubs(n.pitch,from,to))continue;   /* on its grid place: NEW FEEL timing never changes the note */const int si=p.sectionAtBeat(from+.01);if(si<0)continue;const auto ch=chordAtBeat(activeHarmony(p,si),from+.01);
             for(int d:{-1,1,-2,2}){const int q=n.pitch+d,iv=((q-ch.rootPc)%12+12)%12;if((iv==0||iv==ch.third||iv==ch.fifth||(ch.seventh>0&&iv==ch.seventh))&&q>=t.engine.rangeLow&&q<=t.engine.rangeHigh&&!rubs(q,from,to)){n.pitch=q;moved=true;break;}}}
         if(moved)tidyNotes(c,p.clipLength(leadTrack,(int)ci));}}
     // Pads and comping keep their place from section to section: when a strings or guitar section's centre lies 9
@@ -3128,7 +3240,7 @@ void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
     if(seed&&(scope==Scope::track||scope==Scope::clip)&&isManualTrack(track)){p.normalise();prepareGenerationFeel(p,scope,track,section,seed,lastClip);}
     generateNotes(p,scope,track,section,seed,lastClip);
     generateVocalChops(p,scope,track,section,seed,lastClip);
-    addSectionCrashes(p,scope,track,section);transitionMacros(p,scope,track,section,lastClip);shapeBuildups(p,scope,track,section,lastClip);preDropRisers(p,scope,track,section,lastClip);drummerFeel(p,scope,track,section,lastClip);applyDropGaps(p,scope,track,section,lastClip);
+    addSectionCrashes(p,scope,track,section);transitionMacros(p,scope,track,section,lastClip);shapeBuildups(p,scope,track,section,lastClip);preDropRisers(p,scope,track,section,lastClip);drummerFeel(p,scope,track,section,lastClip);playedDrums(p,scope,track,section,lastClip);playedBand(p,scope,track,section,lastClip);applyDropGaps(p,scope,track,section,lastClip);
     {const auto fresh=[&](int ti,int ci){for(int k=0;k<4;++k)if(bandTracks[k]==ti){const auto& before=written[(size_t)k];return scope==Scope::song||ci>=(int)before.size()||before[(size_t)ci]!=p.tracks[(size_t)ti].clips[(size_t)ci].notes;}return false;};
      bandPasses(p,fresh,[&](int ti,int ci){return editableTake(p,scope,track,section,ti,ci,lastClip);},&written);}
     rhythmSection(p,scope,track,section,lastClip);   // last: the bass locks to the kick after the band passes have voiced around it
@@ -3429,7 +3541,7 @@ void applyGlobalFeel(Project& p,unsigned parameters){
     }
     // Apply the existing takes once; no new form, harmony, tempo or automation.
     std::array<std::vector<std::vector<Note>>,4> shaped;{const int bandTracks[4]{2,3,leadTrack,0};for(int k=0;k<4;++k)if(bandTracks[k]<(int)p.tracks.size())for(const auto& c:p.tracks[(size_t)bandTracks[k]].clips)shaped[(size_t)k].push_back(c.notes);}
-    generateNotes(p,Scope::song,0,0,0);generateVocalChops(p,Scope::song,0,0,0);addSectionCrashes(p,Scope::song,0,0);transitionMacros(p,Scope::song,0,0);shapeBuildups(p,Scope::song,0,0);preDropRisers(p,Scope::song,0,0);drummerFeel(p,Scope::song,0,0);applyDropGaps(p,Scope::song,0,0);bandPasses(p,[](int,int){return true;},[](int,int){return true;},&shaped);rhythmSection(p,Scope::song,0,0);overlapSectionChanges(p,Scope::song,0,0);generateParts(p,Scope::song,0,0);
+    generateNotes(p,Scope::song,0,0,0);generateVocalChops(p,Scope::song,0,0,0);addSectionCrashes(p,Scope::song,0,0);transitionMacros(p,Scope::song,0,0);shapeBuildups(p,Scope::song,0,0);preDropRisers(p,Scope::song,0,0);drummerFeel(p,Scope::song,0,0);playedDrums(p,Scope::song,0,0);playedBand(p,Scope::song,0,0);applyDropGaps(p,Scope::song,0,0);bandPasses(p,[](int,int){return true;},[](int,int){return true;},&shaped);rhythmSection(p,Scope::song,0,0);overlapSectionChanges(p,Scope::song,0,0);generateParts(p,Scope::song,0,0);
 }
 bool regenerateClip(Project& p,int track,int clip,std::uint32_t seed) {
     if(track<0||track>=(int)p.tracks.size()||!hasGenerator(p.tracks[(size_t)track]))return false;

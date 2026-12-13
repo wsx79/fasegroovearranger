@@ -40,9 +40,10 @@ Shine — https://github.com/toots/shine at `ab5e3526b64af1a2eaa43aa6f441a7312e0
 
 Shine is a simple fixed-point encoder without a psychoacoustic model. The app uses 320 kbps stereo for sharing; WAV is the lossless production format.
 
-## Groove MIDI Dataset (drummers' feel)
+## Groove MIDI Dataset (drummers' feel and played passages)
 
 `Source/core/GrooveFeels.h` holds per-16th timing and velocity reduced from a few two-bar windows of the **Groove MIDI Dataset** by Google Magenta (Jon Gillick, Adam Roberts, Jesse Engel, Douglas Eck, David Bamman, "Learning to Groove with Inverse Sequence Transformations", ICML 2019), licensed under **Creative Commons Attribution 4.0 International** (https://creativecommons.org/licenses/by/4.0/). Changes: the windows were selected and reduced to timing deviations and accents; no notes are reproduced. Dataset: https://magenta.tensorflow.org/datasets/groove
+`Source/core/PlayedDrums.h` holds twenty eight-bar passages from the same dataset, reduced to the snare, rim, hi-hat and tom hits (tick, lane, velocity), under the same licence and attribution. Changes: hits re-timed to the Arranger's beat and mapped to its drum lanes; kicks, cymbals and other parts dropped.
 
 ## Trademarks and user content
 
