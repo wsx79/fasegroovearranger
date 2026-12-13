@@ -24,7 +24,8 @@ inline void verify(){
                 bassOut+=std::none_of(p.tracks[1].clips[si].notes.begin(),p.tracks[1].clips[si].notes.end(),[&](const Note& n){return n.start>=finish-4+1./32.;});}
             for(size_t si=0;si+1<p.sections.size();++si)if(p.sections[si+1].type==Section::drop&&p.sections[si].type!=Section::drop){++drops;const int gap=p.sections[si].dropGap;if(!gap)continue;++gaps;
                 const double finish=p.sectionStart((int)si+1);bool silent=true;
-                for(int ti=0;ti<(int)p.tracks.size();++ti){if(ti==16)continue;for(size_t ci=0;ci<p.tracks[(size_t)ti].clips.size();++ci){const double start=p.clipStart(ti,(int)ci);for(const auto& n:p.tracks[(size_t)ti].clips[ci].notes){const double a=start+n.start,b=a+n.length;if(a<finish-1./32.&&b>finish-gap+1./64.)silent=false;}}}
+                const bool pickup=p.sections[si].type==Section::buildup&&p.sections[si].bars>=4;   // the Lift's lead pickup sings through the stop
+                for(int ti=0;ti<(int)p.tracks.size();++ti){if(ti==16||(pickup&&ti==leadTrack))continue;for(size_t ci=0;ci<p.tracks[(size_t)ti].clips.size();++ci){const double start=p.clipStart(ti,(int)ci);for(const auto& n:p.tracks[(size_t)ti].clips[ci].notes){const double a=start+n.start,b=a+n.length;if(a<finish-1./32.&&b>finish-gap+1./64.)silent=false;}}}
                 check(silent,"genre "+std::to_string(genre)+": the stop before the drop is silent");}
         }
         std::cout<<"AUDIT genre="<<genre<<" out_of_key="<<outside<<"/"<<total<<'\n';check(outside*1000<=total,"genre "+std::to_string(genre)+": long and on-beat notes stay in key or on the chord");
