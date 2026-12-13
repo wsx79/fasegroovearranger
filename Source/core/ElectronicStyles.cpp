@@ -22,7 +22,7 @@ std::array<int,4> voiceTriad(const sgk::Chord& chord,const std::array<int,4>& pr
     }return best;
 }
 }
-sgk::Chord chordAtBeat(const Settings& s,double beat){beat-=s.harmonyOrigin;   /* the cycle starts at the section, as the generators play it */sgk::GrooveSettings g;g.keyRoot=s.key;g.scale=s.scale;g.extension=(sgk::Extension)s.extension;g.progressionLength=s.chordCount;g.progression=s.degrees;g.freeChords=s.freeChords;return sgk::GrooveEngine::chordForSlot(g,(int)(std::max(0.,beat)/(s.chordSteps*.25))%s.chordCount);}
+sgk::Chord chordAtBeat(const Settings& s,double beat){beat-=s.harmonyOrigin;   /* the cycle starts at the section, as the generators play it */sgk::GrooveSettings g;g.keyRoot=s.key;g.scale=s.scale;g.extension=(sgk::Extension)s.extension;g.progressionLength=s.chordCount;g.progression=s.degrees;g.freeChords=s.freeChords;for(int i=0;i<8;++i)g.slotExtensions[(size_t)i]=slotExtension(s,i);return sgk::GrooveEngine::chordForSlot(g,(int)(std::max(0.,beat)/(s.chordSteps*.25))%s.chordCount);}
 void applyElectronicFeel(Settings& s){s.swing=s.genre==technoGenre?0.:.12;s.humanize=.4;}
 void applyElectronicHarmony(Settings& s,std::uint32_t seed){
     s.extension=0;s.voicing=0;s.freeChords.fill(-1);s.manualChords.fill(false);s.degrees.fill(0);

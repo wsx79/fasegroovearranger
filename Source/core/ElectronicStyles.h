@@ -4,6 +4,7 @@
 #include "Project.h"
 namespace sgk {struct Chord;}
 namespace fga {
+int slotExtension(const Settings&,int slot);   // a chord's own colour (-1: the song's extension)
 sgk::Chord chordAtBeat(const Settings&,double);
 void applyElectronicHarmony(Settings&,std::uint32_t seed=0);
 void applyElectronicFeel(Settings&);

@@ -130,8 +130,8 @@ inline void verifySectionChordCycle(){
         p.settings.chordCount=4;p.settings.chordSteps=16;p.settings.degrees={0,5,3,4,0,0,0,0};p.settings.freeChords.fill(-1);
         fga::generate(p);int bars=0,onRoot=0;
         for(int si=1;si<3;++si){const double from=p.sectionStart(si);const auto h=fga::resolveSectionHarmony(p,si);
-            for(int b=0;b<p.sections[(size_t)si].bars;++b){const double beat=from+b*4;const int root=fga::chordAtBeat(h,beat+.01).rootPc;bool hit=false,any=false;
-                for(size_t ci=0;ci<p.tracks[1].clips.size();++ci){const double at=p.clipStart(1,(int)ci);for(const auto& n:p.tracks[1].clips[ci].notes)if(at+n.start>=beat-.1&&at+n.start<beat+1){any=true;hit=hit||n.pitch%12==root;}}
+            for(int b=0;b<p.sections[(size_t)si].bars;++b){const double beat=from+b*4;const auto chord=fga::chordAtBeat(h,beat+.01);const int root=chord.rootPc,third=chord.third>=0?(root+chord.third)%12:-1;bool hit=false,any=false;   /* a slash chord puts its third in the bass */
+                for(size_t ci=0;ci<p.tracks[1].clips.size();++ci){const double at=p.clipStart(1,(int)ci);for(const auto& n:p.tracks[1].clips[ci].notes)if(at+n.start>=beat-.1&&at+n.start<beat+1){any=true;hit=hit||n.pitch%12==root||n.pitch%12==third;}}
                 if(any){++bars;onRoot+=hit;}}}
         std::cout<<"CHORD_CYCLE genre="<<g<<" bass_on_root="<<onRoot<<"/"<<bars<<std::endl;
         check(bars>0&&onRoot*10>=bars*9,"the bass follows the section's chord cycle in a section off the cycle");}

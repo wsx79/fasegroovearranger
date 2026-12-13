@@ -35,10 +35,30 @@ bool sameHarmony(const Settings& a,const Settings& b){
     }
     return true;
 }
+}   // (out of the anonymous namespace: ElectronicStyles uses it too)
+// HARMONY: each chord its own colour. The song's extension stays on the tonic; the other chords take the
+// colour their function asks for: a 13 (or a sus, in the add9 styles) on a major V or a dominant, an 11 on
+// the ii, a 6/9 on the IV of a ninth song, plain sevenths on the iii and the vi. -1: the song's extension.
+// Electronic genres and triad songs keep one colour.
+int slotExtension(const Settings& s,int slot){
+    if(isElectronicGenre(s.genre))return -1;const size_t i=(size_t)std::clamp(slot,0,7);const int e=s.extension,free=s.freeChords[i],degree=s.degrees[i];
+    const bool lush=e==1||e==2||e==3||e==4||e==8||e==9,dance=e==5;if(!lush&&!dance)return -1;
+    if(free>=24)return lush?9:-1;   // a dominant keeps its third (the build-up turns on it)
+    if(free>=0||degree==0)return -1;
+    const auto triad=sgk::buildChord(s.key,s.scale,degree,sgk::Extension::triad);const bool major=triad.third==4,minor=triad.third==3;
+    if(degree==4&&major&&triad.fifth==7)return lush?9:6;
+    if(!lush)return -1;
+    if(degree==1&&minor&&triad.fifth==7)return e==1?-1:8;
+    if(degree==3&&major&&e==2)return 4;
+    if((degree==2||degree==5)&&minor)return 1;
+    return -1;
+}
+namespace {
 sgk::GrooveSettings pianoSettings(const Settings& s, std::uint32_t seed) {
     sgk::GrooveSettings p;
     p.keyRoot=s.key; p.scale=s.scale; p.extension=(sgk::Extension)s.extension; p.voicing=(sgk::Voicing)s.voicing;
     p.progressionLength=s.chordCount; p.progression=s.degrees; p.freeChords=s.freeChords;
+    for(int i=0;i<8;++i)p.slotExtensions[(size_t)i]=slotExtension(s,i);
     p.bpm=s.bpm; p.swing=(float)s.swing; p.riffDensity=(float)s.density; p.humanize=(float)s.humanize;
     p.bass=(sgk::BassMode)s.bassMode; p.strings=(sgk::StringsMode)s.stringsMode;
     p.realism=true; p.variationEvery=4; p.fillEveryBars=4; p.fillStyle=sgk::FillStyle::mix;
@@ -2721,6 +2741,34 @@ int Project::addPartTrack(int kind){
 // The bass's strong beats belong to the chord: a note on beat 1 or 3 that is not its root, third, fifth or
 // seventh (a 13th under the piano's seventh, a 9th under its root) moves to the nearest root, fifth or
 // third; the passing notes on the weak 16ths stay.
+// SLASH CHORDS: a chord whose third leads by step into the next root, where its own root would leap, plays its
+// third in the bass (Cm - Fm/Ab - Bb/D - Eb: the bass walks), unless the previous root already sits on that note.
+// At most half the chords of a cycle, those with a leading tone first; never the cycle's first chord. Most songs (seeded), in the verse, the
+// drop and the break; not the electronic genres, Latin (the tumbao) or Afro (the vamp).
+static std::array<bool,8> slashSlots(const Settings& h){
+    std::array<bool,8> out{};const int n=std::clamp(h.chordCount,1,8);if(n<2)return out;
+    std::array<int,8> root{},third{};for(int i=0;i<n;++i){const auto c=chordAtBeat(h,h.harmonyOrigin+i*h.chordSteps*.25+.01);root[(size_t)i]=c.rootPc;third[(size_t)i]=c.suspended||c.third<0?-1:(c.rootPc+c.third)%12;}
+    auto dist=[](int a,int b){const int d=((a-b)%12+12)%12;return std::min(d,12-d);};
+    std::vector<std::pair<int,int>> cand;
+    for(int i=1;i<n;++i){const int t=third[(size_t)i],next=root[(size_t)((i+1)%n)],prev=root[(size_t)((i+n-1)%n)];if(t<0||t==prev||t==next)continue;
+        const int dt=dist(t,next);if(dt<=2&&dist(root[(size_t)i],next)>2)cand.push_back({dt,i});}
+    std::sort(cand.begin(),cand.end());for(size_t k=0;k<cand.size()&&(int)k<n/2;++k)out[(size_t)cand[k].second]=true;
+    return out;
+}
+static void slashBass(Project& p,const std::function<bool(int,int)>& inScope){
+    const auto g=(Genre)p.settings.genre;if((int)p.tracks.size()<2||isElectronicGenre(p.settings.genre)||g==Genre::latinHouse||g==Genre::afroHouse)return;
+    if(mix(p.settings.seed^0x2545f491U)%10>=7)return;   // three songs in ten keep the roots
+    auto& t=p.tracks[1];if(t.locked||t.instrument=="sample"||t.engine.pattern==sgk::userPatternIndex())return;   // a bass line written by hand stays as written
+    for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.notes.empty()||!inScope(1,(int)ci))continue;const double at=p.clipStart(1,(int)ci);bool moved=false;
+        for(auto& n:c.notes){const double beat=at+n.start+.01;const int si=p.sectionAtBeat(beat);if(si<0)continue;const auto type=p.sections[(size_t)si].type;
+            if(type!=Section::main&&type!=Section::drop&&type!=Section::breakdown)continue;
+            const auto h=activeHarmony(p,si);const auto slots=slashSlots(h);const int n8=std::clamp(h.chordCount,1,8);
+            const int slot=(int)(std::max(0.,beat-h.harmonyOrigin)/(h.chordSteps*.25))%n8;if(!slots[(size_t)slot])continue;
+            const auto ch=chordAtBeat(h,beat);if(((n.pitch-ch.rootPc)%12+12)%12!=0)continue;const int t3=(ch.rootPc+ch.third)%12;
+            int best=n.pitch,d=99;for(int q=n.pitch-6;q<=n.pitch+6;++q)if(((q-t3)%12+12)%12==0&&q>=28&&q<=55&&std::abs(q-n.pitch)<d){d=std::abs(q-n.pitch);best=q;}
+            if(best!=n.pitch){n.pitch=best;moved=true;}}
+        if(moved)tidyNotes(c,p.clipLength(1,(int)ci));}
+}
 static void bassOnChordTones(Project& p,const std::function<bool(int,int)>& inScope){
     if((int)p.tracks.size()<2)return;auto& t=p.tracks[1];if(t.locked||t.instrument=="sample")return;
     for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.notes.empty()||!inScope(1,(int)ci))continue;const double at=p.clipStart(1,(int)ci);bool moved=false;
@@ -2924,7 +2972,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
             if(shaped&&c.bandSource==source&&ci<(*shaped)[(size_t)k].size()&&engineOutput((*shaped)[(size_t)k][ci])==c.bandResult){c.notes=(*shaped)[(size_t)k][ci];kept.insert({ti,(int)ci});}
             else if(freshIn(ti,(int)ci))c.bandSource=source;}}   // a clip this pass does not rewrite keeps its record
     const auto fresh=[&](int ti,int ci){return !kept.count({ti,ci})&&freshIn(ti,ci);};
-    sectionTension(p,fresh);pianoClearsBass(p,fresh);shapeLeadMelody(p,fresh);leadMotifs(p,fresh);leadHook(p,fresh);bandInterplay(p,fresh);repeatVariations(p,fresh);vocalSpace(p,fresh);ensembleVoicing(p,fresh);leadAnswer(p,fresh);if(!isElectronicGenre(p.settings.genre))trimHoldovers(p,fresh);bassOnChordTones(p,articulate);bandRoles(p,fresh);finalVoicing(p,fresh);ensemblePlan(p,fresh);
+    sectionTension(p,fresh);pianoClearsBass(p,fresh);shapeLeadMelody(p,fresh);leadMotifs(p,fresh);leadHook(p,fresh);bandInterplay(p,fresh);repeatVariations(p,fresh);vocalSpace(p,fresh);ensembleVoicing(p,fresh);leadAnswer(p,fresh);if(!isElectronicGenre(p.settings.genre))trimHoldovers(p,fresh);bassOnChordTones(p,articulate);slashBass(p,articulate);bandRoles(p,fresh);finalVoicing(p,fresh);ensemblePlan(p,fresh);
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
         for(size_t ci=0;ci<clips.size();++ci)if(!clips[ci].locked&&clips[ci].loopLength<=0&&fresh(ti,(int)ci))livePerformance(clips[ci],p,ti,p.clipLength(ti,(int)ci));}
     // only the takes this generation wrote: another clip of the track, or a locked one, keeps its articulation as it is
@@ -3094,7 +3142,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
             const auto rhythmType=mixing?Section::main:engineType;
             const int rawOffset=(int)std::llround((begin-origin-prefix)/(ps.stepsPerChord*.25));
             const int chordOffset=(rawOffset%ps.progressionLength+ps.progressionLength)%ps.progressionLength;
-            for(auto* row:{&ps.progression,&ps.freeChords,&ps.inversions})
+            for(auto* row:{&ps.progression,&ps.freeChords,&ps.inversions,&ps.slotExtensions})
                 std::rotate(row->begin(),row->begin()+chordOffset,row->begin()+ps.progressionLength);
             if(mixing){ps.fillEveryBars=0;ps.variationEvery=0;}
             const bool manualPart=requestedPart||keepStrings||(scope!=Scope::song&&!clip.notes.empty());
@@ -3133,8 +3181,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
                     if(s.genre==(int)Genre::pianoHouse)for(int l:{2,3,4,5,7})gs.octaves[(size_t)l]=-1;
                     // '90s: the piano's octave triads span two octaves from the middle down: the guitar's high shapes ring above them
                     if(s.genre==(int)Genre::ninetiesHouse)for(int l:{2,3,4,5,7})gs.octaves[(size_t)l]=1;}
-                sgk::GrooveSettings colour;colour.extension=(sgk::Extension)s.extension;colour.section=(sgk::Section)engineType;const auto ext=sgk::GrooveEngine::sectionExtension(colour);
-                for(int i=0;i<ps.progressionLength;++i) gs.chords[(size_t)i]=bandChord(ps.keyRoot,(int)ps.scale,ps.progression[(size_t)i],ps.freeChords[(size_t)i],ext);
+                for(int i=0;i<ps.progressionLength;++i) gs.chords[(size_t)i]=bandChord(ps.keyRoot,(int)ps.scale,ps.progression[(size_t)i],ps.freeChords[(size_t)i],sgk::GrooveEngine::colourForSection((sgk::Extension)(ps.slotExtensions[(size_t)i]>=0?ps.slotExtensions[(size_t)i]:s.extension),(sgk::Section)engineType));
                 if(mixing){gs.fillEveryBars=0;gs.variationEvery=0;}
                 auto all=fgg::GrooveEngine::renderArrangement(gs,{{(fgg::Section)engineType,harmonicBars,clip.seed,-1}});
                 clip.notes=harmonicNotes(all,[](const fgg::NoteEvent& e){return !e.isController()&&e.lane<fgg::numLanes;});
@@ -3150,8 +3197,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
                 ls.velocity=e.velocity;ls.accentGroove=(float)e.accent;ls.attackMs=(float)(e.strum*80);ls.grooveBars=e.grooveBars;
                 ls.segmentOrder=e.segments;ls.letRing=e.letRing;ls.roomForBand=e.roomForBand;ls.pushChanges=e.pushChanges;ls.resolveAfterFill=e.afterFill;
                 for(size_t l=0;l<12;++l){ls.levels[l]=(float)e.laneLevel[l];ls.laneSwing[l]=(float)e.laneSwing[l];ls.laneShift[l]=(float)e.laneShift[l];ls.octaves[l]=e.laneOctave[l];ls.muted[l]=e.laneMute[l];}
-                sgk::GrooveSettings colour;colour.extension=(sgk::Extension)s.extension;colour.section=(sgk::Section)engineType;const auto ext=sgk::GrooveEngine::sectionExtension(colour);
-                for(int i=0;i<ps.progressionLength;++i){auto chord=bandChord(ps.keyRoot,(int)ps.scale,ps.progression[(size_t)i],ps.freeChords[(size_t)i],ext);ls.chords[(size_t)i]={chord.root,chord.type};}
+                for(int i=0;i<ps.progressionLength;++i){auto chord=bandChord(ps.keyRoot,(int)ps.scale,ps.progression[(size_t)i],ps.freeChords[(size_t)i],sgk::GrooveEngine::colourForSection((sgk::Extension)(ps.slotExtensions[(size_t)i]>=0?ps.slotExtensions[(size_t)i]:s.extension),(sgk::Section)engineType));ls.chords[(size_t)i]={chord.root,chord.type};}
                 auto all=fgl::GrooveEngine::renderArrangement(ls,{{(fgl::Section)engineType,harmonicBars,clip.seed,-1}});
                 clip.notes=harmonicNotes(all,[](const fgl::NoteEvent& event){return !event.isController()&&event.lane<fgl::numLanes;});
             } else {
