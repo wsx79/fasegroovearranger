@@ -1,5 +1,14 @@
 # Novità — Fase Groove Arranger
 
+## 0.76.0
+
+- Il Lift cresce in ogni genere. Piano House, Piano Jack, Garage, '90s, Dance Stabs, Jackin', Techno ed Electro partivano più pieni del drop; ora ogni lift parte dal livello del break e sale battuta per battuta fino al drop. Jackin' mantiene il suo jack di batteria mentre la band cresce.
+- Nessuna battuta del lift è uguale all'altra: le keys salgono di registro, cambiano rivolto a ogni battuta e passano da minime a semiminime, a una spinta 3-3-2 e alle crome, senza mai suonare più fitte del drop in cui entrano.
+- Il basso tiene un pedale sulla dominante sotto il lift, ribattuto sempre più fitto (note di due battute, minime, semiminime, crome con l'ottava); nella maggior parte dei lift lascia l'ultima battuta al rullante.
+- Lo stop prima del drop è un respiro di uno o due beat (prima arrivava a due battute di silenzio) e il pickup di tre note del lead suona dentro lo stop, dritto nel drop.
+- La band rispetta lo stop: un accordo tenuto di chitarra o una nota lunga del piano non ci suonano più dentro.
+- Il piano di Soulful, Gospel, Deep e Neo Soul suona con il pedale di risonanza, sollevato a ogni cambio d'accordo; Soulful, Gospel, Deep e Chill hanno un tocco più lungo e un basso più legato.
+
 ## 0.75.0
 
 - Il basso canta su due battute: nella seconda battuta di ogni quattro, le fondamentali ripetute dopo il due salgono per quinta, ottava e decima verso la battuta successiva, invece dello stesso schema tonica-quinta-ottava in ogni battuta.

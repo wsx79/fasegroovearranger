@@ -1,5 +1,14 @@
 # Changelog — Fase Groove Arranger
 
+## 0.76.0
+
+- The Lift builds in every genre. Piano House, Piano Jack, Garage, '90s, Dance Stabs, Jackin', Techno and Electro started their lift fuller than the drop; now every lift starts at the break's level and rises bar by bar into the drop. Jackin' keeps its drum jack while the band builds.
+- No two bars of a lift are the same: the keys climb in register, turn their inversion every bar and move from halves to quarters, a 3-3-2 push and 8ths, and they never play busier than the drop they lead into.
+- The bass holds a pedal on the dominant under the lift, re-struck faster bar by bar (two-bar notes, halves, quarters, 8ths jumping the octave); in most lifts it leaves the last bar to the snare roll.
+- The stop before the drop is a breath of one or two beats (it was up to two bars of silence), and the lead's three-note pickup plays inside it, straight into the drop.
+- The band respects that stop: a held guitar chord or a longer piano note no longer rings into it.
+- The piano of Soulful, Gospel, Deep and Neo Soul plays with the sustain pedal, lifted on each chord change; Soulful, Gospel, Deep and Chill get a longer touch and a more legato bass.
+
 ## 0.75.0
 
 - The bass sings over two bars: in the second bar of each four, its repeated roots after beat two climb through the fifth, the octave and the tenth into the next bar, instead of the same root-fifth-octave cell in every bar.
