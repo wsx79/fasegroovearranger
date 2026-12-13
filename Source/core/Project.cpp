@@ -2075,6 +2075,27 @@ static void drummerFeel(Project& p,Scope scope,int track,int section,int lastCli
                     if(!add.empty()){c.notes.insert(c.notes.end(),add.begin(),add.end());changed=true;}}
                 if(changed)tidyNotes(c,len);}}}
 }
+// SECTION CHANGES OVERLAP: on a barline that is not a drop, the parts that come in or drop out did it all together
+// (six or seven tracks on the same beat). Now about two parts in three that enter wait a bar (now and then two), and
+// two in three of the bass, drums and percussion that leave go two beats or a bar early: the change spreads over the bars around the line, as a
+// band plays it. A drop still lands with everyone; kick, snare, closed hat and FX keep the grid; the Lift is written.
+static void overlapSectionChanges(Project& p,Scope scope,int track,int section,int lastClip=-1){
+    static constexpr int parts[]{0,1,3,6,7,9,10,11,12,13,14,15};   // (the strings pad keeps its voice-led bed, the lead its phrases)
+    for(int si=1;si<(int)p.sections.size();++si){const auto next=p.sections[(size_t)si].type,prev=p.sections[(size_t)si-1].type;
+        if(next==Section::drop||prev==Section::buildup||p.sections[(size_t)si].bars<4||p.sections[(size_t)si-1].bars<4)continue;const double B=p.sectionStart(si);
+        for(int ti:parts){if(ti>=(int)p.tracks.size()||isManualTrack(ti))continue;auto& t=p.tracks[(size_t)ti];if(t.locked)continue;
+            bool before=false,after=false;
+            for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes){const double b=at+n.start;before=before||(b>=B-4&&b<B-1./32.);after=after||(b>=B-1./32.&&b<B+4);}}
+            if(before==after)continue;const auto r=mix(p.settings.seed^(0x452821e6U+(std::uint32_t)si*0x38d01377U+(std::uint32_t)ti*0xbe5466cfU))%100;
+            double from=0,to=0;
+            if(after){if(r>=65)continue;from=B;to=B+(r<15?8.:4.);}          // enters a bar (or two) late
+            else{if(r>=65||ti==0||ti==2||ti==3||ti==leadTrack)continue;from=B-(r<25?2.:4.);to=B;}   // leaves two beats or a bar early (not the band: the next take voice-leads from its last chord)
+            for(size_t ci=0;ci<t.clips.size();++ci){if(!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0)continue;
+                const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);if(at>=to||at+len<=from)continue;
+                c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){const double b=at+n.start;return b>=from-1./32.&&b<to-1./32.;}),c.notes.end());
+                for(auto& n:c.notes){const double b=at+n.start;if(b<from&&b+n.length>from)n.length=std::max(1./64.,from-b);}
+                tidyNotes(c,len);}}}
+}
 // The stop before a drop: every part rests for the last one or two beats, so the drop lands
 // on silence. Crash and reverse crash (lane 12) and sustained FX keep ringing through it.
 static void applyDropGaps(Project& p,Scope scope,int track,int section,int lastClip=-1){
@@ -3058,6 +3079,7 @@ void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
      bandPasses(p,fresh,[&](int ti,int ci){return editableTake(p,scope,track,section,ti,ci,lastClip);},&written);}
     rhythmSection(p,scope,track,section,lastClip);   // last: the bass locks to the kick after the band passes have voiced around it
     anticipateChanges(p,scope,track,section,lastClip,written);   // then the pushes over the barline, the kick staying on the one
+    overlapSectionChanges(p,scope,track,section,lastClip);   // on the finished parts: a regenerated take sees its neighbours as they sound
     // the added parts follow the band they are written from: a new bass, piano or lead rewrites them too
     {const bool source=scope==Scope::song||((scope==Scope::track||scope==Scope::clip||scope==Scope::section)&&(track==0||track==1||track==leadTrack));if(source)generateParts(p,Scope::song,0,0);else generateParts(p,scope,track,section,lastClip);}
     // VOCALS PRESENT, last word: whatever pass wrote it (a curated groove's octave lane, a fill), keys, strings and
@@ -3271,6 +3293,29 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
                 if(mixing){ds.fillEveryBars=0;ds.variationEvery=0;ds.crashAfterFill=false;}
                 auto all=fgd::GrooveEngine::renderArrangement(ds,{{(fgd::Section)rhythmType,renderBars,ds.sectionVariation,-1}});
                 clip.notes=notesFrom(all,beats,[ti](const fgd::NoteEvent& e){return e.lane==ti-4;});
+                // FILLS PHRASE THE SECTION: the engine filled every Nth bar the same way. The section is rendered with fills
+                // twice as often and without any, and each bar takes its source: the section's last bar always fills; a
+                // phrase end (every N) takes a whole fill, its last two beats or a one-beat pickup; after the first phrase, a half phrase now and
+                // then a pickup or a short fill, mostly nothing. Drawn per song, section and bar, the same for every drum
+                // stem; the crash after a fill comes with it.
+                const int every=ds.fillEveryBars;
+                if(!mixing&&period<=0&&every>=2&&renderBars>=4&&(type==Section::main||type==Section::drop||type==Section::breakdown)){
+                    auto plainSettings=ds;plainSettings.fillEveryBars=0;plainSettings.crashAfterFill=false;auto denseSettings=ds;denseSettings.fillEveryBars=std::max(2,every/2);
+                    const auto lane=[ti](const fgd::NoteEvent& e){return e.lane==ti-4;};
+                    const auto plain=notesFrom(fgd::GrooveEngine::renderArrangement(plainSettings,{{(fgd::Section)rhythmType,renderBars,ds.sectionVariation,-1}}),beats,lane);
+                    const auto dense=notesFrom(fgd::GrooveEngine::renderArrangement(denseSettings,{{(fgd::Section)rhythmType,renderBars,ds.sectionVariation,-1}}),beats,lane);
+                    std::vector<double> fillFrom((size_t)renderBars,4.);   // per bar: the beat the fill starts on (4: no fill)
+                    for(int b=0;b<renderBars;++b){const auto r=mix(s.seed^(0x243f6a88U+(std::uint32_t)si*0x85a308d3U+(std::uint32_t)b*0x13198a2eU))%100;
+                        if(b==renderBars-1)fillFrom[(size_t)b]=0;
+                        else if((b+1)%every==0)fillFrom[(size_t)b]=r<45?0.:r<75?2.:3.;
+                        else if(b>=every&&(b+1)%std::max(2,every/2)==0)fillFrom[(size_t)b]=r<55?4.:r<85?3.:2.;}
+                    std::vector<Note> out;
+                    for(const auto& n:plain){const int b=std::clamp((int)std::floor((n.start+1./32.)/4.),0,renderBars-1);const double in=n.start-b*4.;if(in<fillFrom[(size_t)b]-1./32.)out.push_back(n);}
+                    for(const auto& n:dense){const int b=std::clamp((int)std::floor((n.start+1./32.)/4.),0,renderBars-1);const double in=n.start-b*4.;
+                        const bool fill=in>=fillFrom[(size_t)b]-1./32.,crash=b>0&&in<.125&&fillFrom[(size_t)b-1]<4.&&ds.crashAfterFill&&(b%std::max(2,every/2)==0);
+                        if(fill||(crash&&!std::any_of(plain.begin(),plain.end(),[&](const Note& q){return std::abs(q.start-n.start)<.05&&q.pitch==n.pitch;})))out.push_back(n);}
+                    if(!plain.empty()||!dense.empty())clip.notes=std::move(out);
+                }
             }
             } // Vendor engines are used only when the dedicated generator declines.
             if(isDrumTrack(ti)&&e.pattern<0&&type!=Section::intro&&type!=Section::outro&&type!=Section::breakdown)ornamentDrumTake(clip,ti,beats);
@@ -3330,7 +3375,7 @@ void applyGlobalFeel(Project& p,unsigned parameters){
     }
     // Apply the existing takes once; no new form, harmony, tempo or automation.
     std::array<std::vector<std::vector<Note>>,4> shaped;{const int bandTracks[4]{2,3,leadTrack,0};for(int k=0;k<4;++k)if(bandTracks[k]<(int)p.tracks.size())for(const auto& c:p.tracks[(size_t)bandTracks[k]].clips)shaped[(size_t)k].push_back(c.notes);}
-    generateNotes(p,Scope::song,0,0,0);generateVocalChops(p,Scope::song,0,0,0);addSectionCrashes(p,Scope::song,0,0);transitionMacros(p,Scope::song,0,0);shapeBuildups(p,Scope::song,0,0);preDropRisers(p,Scope::song,0,0);drummerFeel(p,Scope::song,0,0);applyDropGaps(p,Scope::song,0,0);bandPasses(p,[](int,int){return true;},[](int,int){return true;},&shaped);rhythmSection(p,Scope::song,0,0);generateParts(p,Scope::song,0,0);
+    generateNotes(p,Scope::song,0,0,0);generateVocalChops(p,Scope::song,0,0,0);addSectionCrashes(p,Scope::song,0,0);transitionMacros(p,Scope::song,0,0);shapeBuildups(p,Scope::song,0,0);preDropRisers(p,Scope::song,0,0);drummerFeel(p,Scope::song,0,0);applyDropGaps(p,Scope::song,0,0);bandPasses(p,[](int,int){return true;},[](int,int){return true;},&shaped);rhythmSection(p,Scope::song,0,0);overlapSectionChanges(p,Scope::song,0,0);generateParts(p,Scope::song,0,0);
 }
 bool regenerateClip(Project& p,int track,int clip,std::uint32_t seed) {
     if(track<0||track>=(int)p.tracks.size()||!hasGenerator(p.tracks[(size_t)track]))return false;
