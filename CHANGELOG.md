@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## 0.80.0
+
+- Played phrases instead of step grids in Soulful, Gospel, Deep, Disco, Neo Soul and Chill. Verses and drops of eight bars or more play eight-bar passages of real drummers (snare, rim, hi-hats and toms from the Groove MIDI Dataset, under the song's swing); the kick, cymbals and the section's last bar with its fill stay the engine's.
+- The bass plays four-bar phrases written as a player plays them (root, fifth, octave, approach notes into the next chord, dead notes) and the keys comp with written phrases on the engine's own voicing. Each take picks its phrase, its start and small details; a repeated section plays fuller.
+- NEW FEEL changes only timing and dynamics, never the notes, including the lead: its melody now avoids semitones against the chords, so the same take always comes out the same.
+
 ## 0.79.0
 
 - The drop opens fuller than the Lift. A drop with no closed hat (an off-beat open hat alone, as in Piano House, Afro and Latin) gets soft 16ths under it (8ths in Afro and Latin), and the Lift's hats follow the drop's: they no longer fell from 16ths to four hits a bar on the drop.

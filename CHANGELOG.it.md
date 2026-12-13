@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## 0.80.0
+
+- Frasi suonate al posto delle griglie a step in Soulful, Gospel, Deep, Disco, Neo Soul e Chill. Strofe e drop da otto battute o più suonano passaggi di otto battute di batteristi veri (rullante, rim, hi-hat e tom dal Groove MIDI Dataset, sotto lo swing del brano); kick, piatti e l'ultima battuta della sezione con il fill restano dell'engine.
+- Il basso suona frasi di quattro battute scritte come le suona un bassista (fondamentale, quinta, ottava, note di avvicinamento all'accordo dopo, note stoppate) e le tastiere accompagnano con frasi scritte sul voicing dell'engine. Ogni take sceglie frase, partenza e piccoli dettagli; una sezione ripetuta suona più piena.
+- NEW FEEL cambia solo tempi e dinamica, mai le note, anche nel lead: la melodia ora evita i semitoni contro gli accordi, così la stessa take esce sempre uguale.
+
 ## 0.79.0
 
 - Il drop si apre più pieno del Lift. Un drop senza hi-hat chiuso (solo l'open hat in levare, come in Piano House, Afro e Latin) riceve sotto sedicesimi morbidi (crome in Afro e Latin), e gli hat del Lift seguono quelli del drop: non crollano più da sedicesimi a quattro colpi per battuta sul drop.
