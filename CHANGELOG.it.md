@@ -1,5 +1,12 @@
 # Novità — Fase Groove Arranger
 
+## 0.79.0
+
+- Il drop si apre più pieno del Lift. Un drop senza hi-hat chiuso (solo l'open hat in levare, come in Piano House, Afro e Latin) riceve sotto sedicesimi morbidi (crome in Afro e Latin), e gli hat del Lift seguono quelli del drop: non crollano più da sedicesimi a quattro colpi per battuta sul drop.
+- La chitarra del Lift non suona mai più fitta di quella del drop, e la prima frase del drop mantiene la chitarra (una parte riposa solo dalla seconda frase).
+- Le percussioni che il drop ha e il Lift non aveva entrano nel secondo quarto del Lift con lo stesso pattern del drop, in crescendo (il Lift di Piano House non ne aveva).
+- Un lead più cantabile: sulle crome e sui sedicesimi deboli di una frase, una nota ripetuta diventa la nota vicina della scala verso la nota successiva, e un salto di quarta o più diventa un grado; le note sul tempo restano. I gradi congiunti passano dal 35% al 48% dei movimenti del lead, le note ripetute dal 27% al 17%, i salti dal 12% al 9%. Non in Techno ed Electro.
+
 ## 0.78.0
 
 - I fill danno forma alla sezione invece di cadere sempre uguali ogni otto battute. L'ultima battuta della sezione ha sempre il fill; a fine frase arriva un fill intero, solo gli ultimi due beat o un pickup di un beat; dopo la prima frase, a metà frase ogni tanto c'è un pickup o un fill corto. La scelta cambia per brano, sezione e battuta ed è la stessa per tutte le parti della batteria; il crash arriva con il fill.

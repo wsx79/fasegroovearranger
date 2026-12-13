@@ -1,5 +1,12 @@
 # Changelog — Fase Groove Arranger
 
+## 0.79.0
+
+- The drop opens fuller than the Lift. A drop with no closed hat (an off-beat open hat alone, as in Piano House, Afro and Latin) gets soft 16ths under it (8ths in Afro and Latin), and the Lift's hats follow the drop's: they no longer fell from 16ths to four hits a bar on the drop.
+- The Lift's guitar never plays busier than the drop's, and the drop's first phrase keeps the guitar (a part rests only from the second phrase).
+- Percussion the drop has and the Lift lacked enters in the Lift's second quarter with the drop's own pattern, rising (Piano House's Lift had none).
+- A more singable lead: on the weak 8ths and 16ths of a phrase, a repeated note becomes the scale's neighbour on the way to the next note, and a leap of a fourth or more becomes a step; the notes on the beat stay. Steps went from 35% to 48% of the lead's moves, repeated notes from 27% to 17%, leaps from 12% to 9%. Not Techno or Electro.
+
 ## 0.78.0
 
 - Fills phrase the section instead of landing on every eighth bar the same way. The section's last bar always fills; a phrase end takes a whole fill, its last two beats or a one-beat pickup; after the first phrase, a half phrase now and then gets a pickup or a short fill. Drawn per song, section and bar, the same for every drum part; the crash comes with the fill.
