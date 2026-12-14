@@ -15,9 +15,9 @@ Le coppie 4C usano 4242 e 619237 salvo indicazione diversa. I tempi sono relativ
 | 06 Garage & UK | Ascoltato 4B | 5–10 s, parte alta regolare sul due-step | Aperta, pickup scartato in fase 4 | Verificare risposta della chitarra sui vuoti del kick |
 | 07 Afro House | Ascoltato 4B | 9–13 s, basso e accordi sulle stesse sincopi | Scartata la sola nota superiore, neutra su 4242. Conga preservata | Aperta, sentire la fine della seconda frase |
 | 08 Funky & Disco | Ascoltato 4B | 9–15 s, pennate continue | Scartata alternanza con ottavi del piano, neutra su 4242 | Aperta, lasciare il piano e provare una chiusura della chitarra |
-| 09 '90s Piano House | Parziale | Riff uniforme | Aperta | Cercare passaggio |
-| 10 Neo Soul & Broken | Ascoltato 4B | Lead regolare | Aperta | Valutare risposta |
-| 11 Chill & Pads | Parziale | Sviluppo lento | Aperta | Ascoltare frase lunga |
+| 09 '90s Piano House | Ascoltato sul groove | 6–10 s, risposte del piano uniformi | Scartata enfasi di fine battuta, 619237 preferito originale | Aperta, provare risposta a due voci |
+| 10 Neo Soul & Broken | Ascoltato 4B | 9–16 s, note acute poco legate alla figura del basso | Scartata sottrazione di echi sulle note del basso, 4242 neutro | Aperta, verificare gli appoggi lunghi della melodia |
+| 11 Chill & Pads | Ascoltato su frasi di 17–26 s | 12–20 s, ritorno della linea alta prevedibile | Scartata pausa di una ripetizione, 619237 preferito originale | Aperta, confrontare archi e tastiera sul secondo ingresso |
 | 12 Dance Stabs | Parziale | Stab ripetuti | Aperta | Confrontare punteggiatura |
 | 13 Techno | Ascoltato 4B | Chiusura ripetuta | Aperta | Verificare pulsazione |
 | 14 Electro House | Ascoltato 4B | Rullo sul riff | Aperta | Verificare risposta |
