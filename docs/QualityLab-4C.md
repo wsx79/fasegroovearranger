@@ -19,6 +19,6 @@ Le coppie 4C usano 4242 e 619237 salvo indicazione diversa. I tempi sono relativ
 | 10 Neo Soul & Broken | Ascoltato 4B | 9–16 s, note acute poco legate alla figura del basso | Scartata sottrazione di echi sulle note del basso, 4242 neutro | Aperta, verificare gli appoggi lunghi della melodia |
 | 11 Chill & Pads | Ascoltato su frasi di 17–26 s | 12–20 s, ritorno della linea alta prevedibile | Scartata pausa di una ripetizione, 619237 preferito originale | Aperta, confrontare archi e tastiera sul secondo ingresso |
 | 12 Dance Stabs | Ascoltato sul groove | 9–13 s, stab e lead ribadiscono le stesse chiuse | Scartato il taglio delle note lunghe, originale preferito anche sul 619237 | Aperta, differenziare le risposte degli stab |
-| 13 Techno | Ascoltato 4B | Chiusura ripetuta | Aperta | Verificare pulsazione |
-| 14 Electro House | Ascoltato 4B | Rullo sul riff | Aperta | Verificare risposta |
+| 13 Techno | Ascoltato 4B | 11–17 s, richiamo dello stab ripetuto | Scartata la sottrazione della seconda nota nella risposta, 4242 neutro | Aperta, preservare pulsazione e articolare la coda |
+| 14 Electro House | Ascoltato 4B | 10–12 s, accordo e riff chiudono insieme | Scartata la risposta tronca, lieve vantaggio sul 4242 ma neutra sul 619237 | Aperta, provare risposta in registro diverso |
 | 15 Latin House | Ascoltato 4B | Anticipi | Aperta | Valutare dialogo |
