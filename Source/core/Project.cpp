@@ -2180,6 +2180,25 @@ static void playedDrums(Project& p,Scope scope,int track,int section,int lastCli
                     const auto feel=t.engine.humanizeSeed?mix(t.engine.humanizeSeed^(std::uint32_t)(h.tick*131+(int)(cycle*7))):0U;   // NEW FEEL: the same passage, played again a little differently
                     const double dev=std::clamp(h.tick/480.-k*.25-mean[k&1]+(feel?((int)(feel%13)-6)/960.:0.),-.045,.045),b=cycle+k*.25+dev+(k&1?swing:0.);if(b<from||b>=to-1./32.||b-at<0||b-at>=len)continue;
                     c.notes.push_back({b-at,ti==9?.4:.1,pitch,std::clamp((int)h.velocity+(feel?(int)((feel>>8)%7)-3:0),1,127),lane});}
+                // A passage with four heavy snare beats doubles the whole kick
+                // pulse. Leave beats one and three to the rhythm section only
+                // in these bars. Keep pickups, ghost strokes and the final fill.
+                if(g==Genre::soulful&&ti==5&&type==Section::drop&&!p.tracks[4].mute){
+                    std::vector<unsigned char> beats((size_t)bars);
+                    auto strongQuarter=[&](const Note& n){
+                        const double pos=at+n.start-from;
+                        const int q=(int)std::lround(pos);
+                        return pos>=0&&q<(bars-1)*4&&std::abs(pos-q)<.1&&n.velocity>=85?q:-1;
+                    };
+                    for(const auto& n:c.notes){
+                        const int q=strongQuarter(n);
+                        if(q>=0)beats[(size_t)(q/4)]|=1u<<(q%4);
+                    }
+                    c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){
+                        const int q=strongQuarter(n);
+                        return q>=0&&q%2==0&&beats[(size_t)(q/4)]==0xf;
+                    }),c.notes.end());
+                }
                 tidyNotes(c,len);}}}
 }
 // PLAYED BASS AND COMPING: in the band genres the verses and the drops no longer loop the engines' step grids. The bass

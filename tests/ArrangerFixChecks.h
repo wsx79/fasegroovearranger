@@ -206,6 +206,10 @@ inline void verifyEditorRegenerate(){
                 int accents=0;
                 for(const auto& n:p.tracks[6].clips[i].notes)
                     if(n.start<8&&std::lround(n.start*4)%8==4&&n.velocity<127)++accents;
+                std::vector<long> snare;
+                for(const auto& n:p.tracks[5].clips[i].notes)
+                    if(n.start<7.9&&n.velocity>=85)snare.push_back(std::lround(n.start));
+                check(snare==std::vector<long>{1,3,5,7},"Soulful leaves room for the kick while keeping the snare backbeat");
                 check(accents==4,"Soulful clap keeps all four backbeats with velocity headroom");
             }else{
                 int first=0,repeat=0,backbeat=0;
