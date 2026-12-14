@@ -8,13 +8,13 @@ Le coppie 4C usano 4242 e 619237 salvo indicazione diversa. I tempi sono relativ
 |---|---|---|---|---|
 | 00 Piano House | Ascoltato 4B | 9–12 s, accordi e basso ripartono insieme | Scartata la sottrazione di colpi comuni al basso, impoverisce il riff sul 4242. Nessun secondo render | Aperta, sviluppare il voicing della replica |
 | 01 Soulful | Ascoltato | 8–11 s, rullante oscura gli scambi | Mantenuta pausa sui quarti forti solo nelle battute piene. 673031 conferma, 619237 invariato | Aperto il dialogo armonico. Scartati silenzio di battuta, dimezzamento, riduzione dei raddoppi e soli accenti |
-| 02 Deep House | Ascoltato sul groove | 13–19 s, basso poco esposto | Scartata pausa del lead anche sul 619237 | Aperta, provare risposta del basso sugli accordi tenuti |
+| 02 Deep House | Ascoltato sul groove | 3m54 e 5m34 del brano 4242, due rientri preparati quasi allo stesso modo | Scartata pausa del lead anche sul 619237 | Aperta, sviluppare il secondo rientro. Ascoltato tutto il brano di 7m34 |
 | 03 Gospel | Parziale, coro dominante | 14–19 s, risposta poco distinta | Scartata la pausa del lead, nessuna preferenza sul 619237 | Aperta, cercare due vamp strumentali con organo |
 | 04 Jackin' | Ascoltato 4B | 9–16 s, incastri ripetuti | Scartata sottrazione di pennate sul piano, 4242 neutro, nessun altro render | Aperta, verificare la replica ritmica del basso |
 | 05 Jackin' Piano | Ascoltato sul groove | 8–12 s, attacchi paralleli | Scartati accenti in levare, 619237 favorevole ma 4242 no | Aperta, sviluppare il profilo della mano destra |
-| 06 Garage & UK | Ascoltato 4B | Accompagnamento rigido | Aperta | Valutare vuoti |
-| 07 Afro House | Ascoltato 4B | Risposta al basso | Aperta | Conservare conga |
-| 08 Funky & Disco | Ascoltato 4B | Chitarra uniforme | Aperta | Verificare frase |
+| 06 Garage & UK | Ascoltato 4B | 5–10 s, parte alta regolare sul due-step | Aperta, pickup scartato in fase 4 | Verificare risposta della chitarra sui vuoti del kick |
+| 07 Afro House | Ascoltato 4B | 9–13 s, basso e accordi sulle stesse sincopi | Scartata la sola nota superiore, neutra su 4242. Conga preservata | Aperta, sentire la fine della seconda frase |
+| 08 Funky & Disco | Ascoltato 4B | 9–15 s, pennate continue | Scartata alternanza con ottavi del piano, neutra su 4242 | Aperta, lasciare il piano e provare una chiusura della chitarra |
 | 09 '90s Piano House | Parziale | Riff uniforme | Aperta | Cercare passaggio |
 | 10 Neo Soul & Broken | Ascoltato 4B | Lead regolare | Aperta | Valutare risposta |
 | 11 Chill & Pads | Parziale | Sviluppo lento | Aperta | Ascoltare frase lunga |
