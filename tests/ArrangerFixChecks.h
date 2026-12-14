@@ -163,6 +163,63 @@ inline void verifyEditorRegenerate(){
                 if(x>=finish-8-1e-6&&x<finish){++riser;const auto& tc=t.tracks[(size_t)ti].clips[ci];const double g=std::round(x*4),sw=((long long)g&1)?.25/3.*fga::takeFeel(t.tracks[(size_t)ti].engine.swing,tc.feel[1],t.settings.swing):0.;grid=grid&&std::abs(x-(g/4+sw))<1e-6;}if(x>=finish&&x<t.sectionStart(3)-1./32.)quiet=false;}}
             check(riser>=16&&grid,"a riser builds over the last two bars into the drop, on the song's swung sixteenth grid");check(quiet,"the riser stops where the band stops");}
     }
+    {   // Check the actual first buildup, including the stop and downstream phrasing passes.
+        using G=fga::Genre;
+        for(auto g:{G::afroHouse,G::latinHouse,G::techno,G::electroHouse,G::danceStabs}){
+            auto p=fga::newProject((int)g);
+            fga::generate(p,fga::Scope::song,0,0,4242);
+            size_t i=1;
+            while(i<p.sections.size()&&p.sections[i].type!=fga::Section::drop)++i;
+            check(i<p.sections.size()&&p.sections[i-1].type==fga::Section::buildup,"test song has a buildup into the first drop");
+            if(i==p.sections.size())continue;
+            if(g==G::afroHouse||g==G::latinHouse){
+                const auto& section=p.sections[i-1];
+                const double stop=section.bars*4.-section.dropGap;
+                int hits=0,soft=0,strong=0;
+                for(const auto& n:p.tracks[13].clips[i-1].notes){
+                    if(n.start<stop-4.-1e-6)continue;
+                    check(n.start+n.length<=stop+1e-6,"congas leave the stop clear");
+                    ++hits;
+                    if(n.velocity<60)++soft;
+                    if(n.velocity>85)++strong;
+                }
+                check(hits<16&&soft>=2&&strong>=2,"conga roll has rests, touches and accents");
+            }else{
+                const auto& notes=p.tracks[fga::leadTrack].clips[i-1].notes;
+                if(g==G::techno)check(notes.empty(),"techno leaves the lead silent before the drop");
+                else{
+                    check(notes.size()==2||(g==G::danceStabs&&notes.size()==1),"short lead pickup");
+                    for(const auto& n:notes)check(n.length<.25&&n.pitch==notes.front().pitch,"gated pickup stays on one pitch");
+                }
+            }
+        }
+    }
+    {   // A recurring snare turnaround in the electronic drop yields to the groove.
+        for(auto g:{fga::Genre::techno,fga::Genre::electroHouse,fga::Genre::soulful}){
+            auto p=fga::newProject((int)g);
+            fga::generate(p,fga::Scope::song,0,0,4242);
+            size_t i=0;
+            while(i<p.sections.size()&&p.sections[i].type!=fga::Section::drop)++i;
+            check(i<p.sections.size(),"drum regression has a drop");
+            if(i==p.sections.size())continue;
+            if(g==fga::Genre::soulful){
+                int accents=0;
+                for(const auto& n:p.tracks[6].clips[i].notes)
+                    if(n.start<8&&std::lround(n.start*4)%8==4&&n.velocity<127)++accents;
+                check(accents==4,"Soulful clap keeps all four backbeats with velocity headroom");
+            }else{
+                int first=0,repeat=0,backbeat=0;
+                for(const auto& n:p.tracks[5].clips[i].notes){
+                    const auto step=std::lround(n.start*4);
+                    if(step>=26&&step<32&&step!=28)++first;
+                    if(step>=58&&step<64&&step!=60)++repeat;
+                    if(step==60)++backbeat;
+                }
+                check(first>=3&&backbeat==1,"first snare figure and later backbeat survive");
+                check(repeat==(g==fga::Genre::techno?0:1),"Techno leaves space and Electro keeps its last pickup");
+            }
+        }
+    }
     {   // SUB BASS and COUNTER MELODY: added parts written from the band, following it on every regeneration.
         auto q=fga::newProject(0);q.settings.randomAutomation=false;fga::generate(q,fga::Scope::song,0,0,99);
         const int sub=q.addPartTrack(1),counter=q.addPartTrack(2);check(sub>=0&&counter>=0&&q.tracks[(size_t)sub].part==1&&q.tracks[(size_t)counter].part==2,"sub-bass and counter-melody tracks are added");

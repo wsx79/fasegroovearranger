@@ -1957,12 +1957,31 @@ static void preDropRisers(Project& p,Scope scope,int track,int section,int lastC
         for(size_t ci=0;ci<t.clips.size();++ci){if(!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;auto& c=t.clips[ci];if(c.audioOffset>=0||c.loopLength>0)continue;
             const double start=p.clipStart(ti,(int)ci),length=p.clipLength(ti,(int)ci);const double a=std::max(0.,from-start),b=std::min(length,finish-start);if(b<=a)continue;
             c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=a-1./32.&&n.start<b;}),c.notes.end());
-            // on the song's swing grid, and moving: the three congas in turn, the toms falling from high to floor
-            const double swing=.25/3.*takeFeel(t.engine.swing,c.feel[1],p.settings.swing);int k=0;   // the swing this clip's drums play
-            for(double at=a;at<b-1e-6;++k){const double done=(start+at-from)/8.,step=accelerate?(done<.5?.5:.25):.25;
+            const double swing=.25/3.*takeFeel(t.engine.swing,c.feel[1],p.settings.swing);   // the swing this clip's drums play
+            for(double at=a;at<b-1e-6;){const double done=(start+at-from)/8.,step=accelerate?(done<.5?.5:.25):.25;
                 const bool upbeat=((long long)std::llround((start+at)*4)&1)!=0;const double when=std::min(b-1./64.,at+(upbeat?swing:0.));
-                const int base=fgd::defaultNote(ti-4),pitch=ti==13?base+(k%3==1?1:k%3==2?-1:0):base;   // (the toms keep the lane's note: the drum takes play one tom per lane)
-                const int velocity=(int)std::lround((soft?38:52)+(soft?34:58)*done+(upbeat?-6:0));c.notes.push_back({when,std::min(step*.6,b-when),std::clamp(pitch,0,127),std::clamp(velocity,1,127),ti-4});at+=step;}
+                const int base=fgd::defaultNote(ti-4);
+                int pitch=base;
+                int velocity=(int)std::lround((soft?38:52)+(soft?34:58)*done+(upbeat?-6:0));
+                if(g==Genre::afroHouse){
+                    // The shaker owns the offbeat. Answer on either side of it, with
+                    // a muted touch between open strokes and air before the pickup.
+                    const int cell=(int)std::lround((start+at-from)*4)%8;
+                    const bool reply=(mix(p.settings.seed+(unsigned)si)^unsigned(done*4))&1u;
+                    if(step==.25&&cell==(reply?6:2)){at+=step;continue;}
+                    const bool open=step==.5?cell%4==0:cell==(reply?1:3)||cell==(reply?5:7);
+                    pitch=base+(open?(reply?1:-1):0);
+                    velocity=(int)std::lround((open?68:35)+(open?37:21)*done);
+                }else if(g==Genre::latinHouse){
+                    // Leave the rim its clave. Answer the tumbao push with a pair
+                    // of lighter touches, opening the last eighth of each bar.
+                    const int cell=(int)std::lround((start+at)*4)%16;
+                    if(step==.25&&(cell%4==0||cell==7||cell==13)){at+=step;continue;}
+                    const bool open=cell==6||cell==14;
+                    pitch=base+(open?1:upbeat?-1:0);
+                    velocity=(int)std::lround((open?84:upbeat?38:55)+done*(open?30:22));
+                }
+                c.notes.push_back({when,std::min(step*.6,b-when),std::clamp(pitch,0,127),std::clamp(velocity,1,127),ti-4});at+=step;}
             tidyNotes(c,length);}}
 }
 static void transitionMacros(Project& p,Scope scope,int track,int section,int lastClip=-1){for(int si=0;si+1<(int)p.sections.size();++si){if(p.sections[(size_t)(si+1)].type!=Section::drop)continue;const auto& options=p.sections[(size_t)si];const double finish=p.sectionStart(si+1);for(int ti:{0,1,4,5,6,16}){auto& t=p.tracks[(size_t)ti];for(size_t ci=0;ci<t.clips.size();++ci){if(!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;auto& c=t.clips[ci];const double start=p.clipStart(ti,(int)ci),length=p.clipLength(ti,(int)ci);if(start>=finish||start+length<=finish-4)continue;if(options.preDropSilence&&(ti==1||ti==4)){const double silence=finish-2-start;c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[silence](const Note& n){return n.start>=silence;}),c.notes.end());for(auto& n:c.notes)n.length=std::min(n.length,std::max(0.,silence-n.start));}if(options.snareRoll&&(ti==5||ti==6)){const double from=std::max(0.,finish-4-start),to=std::min(length,finish-start);c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[from,to](const Note& n){return n.start>=from&&n.start<to;}),c.notes.end());for(double at=from;at<to-1e-6;){const double remaining=to-at,step=remaining>2?.5:remaining>1?.25:.125;c.notes.push_back({at,std::min(step*.7,to-at),fgd::defaultNote(ti-4),std::clamp((int)(65+60*(1-remaining/4)),1,127),ti-4});at+=step;}}if(options.reverseCrash&&ti==16&&t.instrument=="sample"){const double from=std::max(0.,finish-4-start),to=std::min(length,finish-start);if(to>from)c.notes.push_back({from,to-from,t.sampleRoot,105,12,true});}tidyNotes(c,options.preDropSilence&&(ti==1||ti==4)?std::clamp(finish-2-start,0.,length):length);}}}}
@@ -1986,7 +2005,7 @@ static void shapeBuildups(Project& p,Scope scope,int track,int section,int lastC
 // then thinned, so the drop did not arrive), the section starts at the break's level and adds a part every quarter of
 // its length: closed hats and a half-time kick with a held bass pedal; then the percussion; then the clap and the
 // four-on-the-floor kick, the hats in 16ths; then the snare roll (quarters, 8ths, 16ths) and the bass in 8ths. The keys
-// play chords, quarters then 8ths, that climb in register and velocity, the lead rests until a three-note pickup into the drop,
+// play chords, quarters then 8ths, that climb in register and velocity, the lead rests until the pickup into the drop,
 // open hats wait for the drop. Strings keep their pad.
 static void additiveLift(Project& p,Scope scope,int track,int section,int lastClip,int si){
     const auto& sec=p.sections[(size_t)si];const double begin=p.sectionStart(si),finish=p.sectionStart(si+1),length=finish-begin;if(length<16)return;
@@ -2058,10 +2077,25 @@ static void additiveLift(Project& p,Scope scope,int track,int section,int lastCl
         const char* cell=ladder[level];
         for(int s16=0;s16<16;++s16){if(cell[s16]!='x')continue;int len=1;while(s16+len<16&&cell[s16+len]=='.')++len;const double e=s16*.25;
             for(int q:v)if(q<=84)add(c,at,bar+e,std::min(2.,len*.25)-.1,q,ramp(bar+e,60,100)-(s16%4?6:0),0);}}});}
-    // lead: rests, then three scale notes up into the drop's root, just before the stop
+    // Lead pickups use the incoming harmony. Keep space for the first attack.
     if(si+1<(int)p.sections.size())edit(leadTrack,[&](Clip& c,double at){clear(c,at,begin,finish);const auto dh=activeHarmony(p,si+1);const auto target=chordAtBeat(dh,finish+.01);
         int T=67+((target.rootPc-67)%12+12)%12;const auto& iv=sgk::scaleIntervals(dh.scale);std::vector<int> below;for(int q=T-1;q>T-12&&below.size()<3;--q){const int pc=((q-dh.key)%12+12)%12;if(std::find(iv.begin(),iv.end(),pc)!=iv.end())below.push_back(q);}
-        if(below.size()<3)return;limit=finish;for(int k=0;k<3;++k)add(c,at,finish-1.5+k*.5,.42,below[(size_t)(2-k)],88+k*6,0);limit=stop;});   // inside the stop: the pickup is the only thing left before the drop
+        if(below.size()<3)return;
+        const auto genre=(Genre)p.settings.genre;
+        if(genre==Genre::techno)return;  // leave the pressure break to the drums
+        limit=finish;
+        const bool reply=mix(p.settings.seed+unsigned(si)*977u)&1u;
+        if(genre==Genre::electroHouse){
+            // Preview the root as a gated pulse, cutting out before the downbeat.
+            add(c,at,finish-1.,.18,T,96,0);
+            add(c,at,finish-(reply?.75:.5),.13,T,76,0);
+        }else if(genre==Genre::danceStabs){
+            if(reply)add(c,at,finish-1.,.16,T,74,0);
+            add(c,at,finish-.5,.15,T,96,0);
+        }else{
+            for(int k=0;k<3;++k)add(c,at,finish-1.5+k*.5,.42,below[(size_t)(2-k)],88+k*6,0);
+        }
+        limit=stop;});
 }
 // A DRUMMER'S FEEL: the engines place the drums on the grid with random humanising. Each section takes a two-bar
 // window of a real drummer's beat in the genre's style (soul, funk, hip-hop, dance, afrobeat, latin: GrooveFeels.h)
@@ -2085,7 +2119,14 @@ static void drummerFeel(Project& p,Scope scope,int track,int section,int lastCli
                 const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);if(at>=to||at+len<=from)continue;bool changed=false;
                 for(auto& n:c.notes){const double b=at+n.start;if(b<from-1e-6||b>=to-1e-6)continue;const int k=(int)(((long long)std::llround((b-from)*4))%32);
                     const double d=std::clamp(deviation(off,vel,k),-.03,.03);if(n.start+d>=0&&n.start+d<len){n.start+=d;changed=true;}
-                    if(accents&&n.velocity>=45){n.velocity=std::clamp((int)std::lround(n.velocity*(.45+.55*std::clamp(shape(vel,k),.5,1.4))),1,127);changed=true;}}
+                    if(accents&&n.velocity>=45){
+                        double weight=.45+.55*std::clamp(shape(vel,k),.5,1.4);
+                        // Let the snare lead the Soulful backbeat. A lighter clap
+                        // follows the drummer's accents without pinning them to 127.
+                        if(g==Genre::soulful&&ti==6&&(type==Section::main||type==Section::drop)
+                           &&p.sections[(size_t)si].bars>=8&&!p.tracks[5].mute&&k%8==4)
+                            weight=.35+.33*std::clamp(shape(vel,k),.5,1.4);
+                        n.velocity=std::clamp((int)std::lround(n.velocity*weight),1,127);changed=true;}}
                 if(ghosts&&ti==5&&(type==Section::main||type==Section::drop)){const double swing=.25/3.*takeFeel(t.engine.swing,c.feel[1],p.settings.swing);const int pitch=t.engine.midiNote>=0?t.engine.midiNote:fgd::defaultNote(1);
                     std::vector<int> soft;for(int k=0;k<32;++k)if(f.snareVel[k]&&f.snareVel[k]<55)soft.push_back(k);std::stable_sort(soft.begin(),soft.end(),[&](int a,int b){return f.snareVel[a]>f.snareVel[b];});if(soft.size()>3)soft.resize(3);   // the drummer's three loudest ghosts in two bars
                     std::vector<Note> add;for(double bar=std::max(from,at);bar<std::min(to,at+len)-1e-6;bar+=8.)for(int k:soft){const double b=bar+k*.25+(k%2?swing:0.);
@@ -3486,6 +3527,33 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
             } // Vendor engines are used only when the dedicated generator declines.
             if(isDrumTrack(ti)&&e.pattern<0&&type!=Section::intro&&type!=Section::outro&&type!=Section::breakdown)ornamentDrumTake(clip,ti,beats);
             if(isDrumTrack(ti))for(auto& n:clip.notes){n.lane=ti-4;const int base=e.midiNote>=0?e.midiNote:fgd::defaultNote(ti-4);n.pitch=ti-4==(int)fgd::Lane::conga&&std::abs(n.pitch-(fgd::defaultNote(ti-4)))<=3?base+n.pitch-fgd::defaultNote(ti-4):base;}   /* congas: three drums around the lane note */
+            // Some factory grooves include a snare turnaround every two bars
+            // independently of the fill setting. Keep the first statement and
+            // phrase endings. On repeats let the pulse or the riff answer it.
+            if(ti==5&&isElectronicGenre(s.genre)&&type==Section::drop&&period<=0&&
+               renderBars>=4&&e.pattern!=fgd::userPatternIndex()){
+                const auto tailBar=[renderBars](const Note& n){
+                    const auto step=std::lround(n.start*4);
+                    const int pos=int(step%16);
+                    return pos>=10&&pos!=12&&step/16<renderBars-1 ? int(step/16) : -1;
+                };
+                std::vector<int> hits((size_t)renderBars);
+                for(const auto& n:clip.notes){
+                    const int bar=tailBar(n);
+                    if(bar>=0)++hits[(size_t)bar];
+                }
+                bool first=true;
+                for(int bar=0;bar<renderBars;++bar){
+                    if(hits[(size_t)bar]<3)continue;
+                    if(first||(e.fillEvery>0&&(bar+1)%e.fillEvery==0))hits[(size_t)bar]=0;
+                    first=false;
+                }
+                const bool electro=s.genre==(int)Genre::electroHouse;
+                clip.notes.erase(std::remove_if(clip.notes.begin(),clip.notes.end(),[&](const Note& n){
+                    const int bar=tailBar(n);
+                    return bar>=0&&hits[(size_t)bar]>=3&&(!electro||n.start<4.*(bar+1)-.375);
+                }),clip.notes.end());
+            }
             shapeBandRoles(clip,p,ti,guide);
             shapeMixSection(clip,s.genre,ti,type,renderBars);
             if(ti==2&&(!isElectronicGenre(s.genre)||manualPart)&&ps.strings!=sgk::StringsMode::off&&clip.notes.empty()){
