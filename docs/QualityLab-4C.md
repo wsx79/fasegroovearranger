@@ -6,7 +6,7 @@ Le coppie 4C usano 4242 e 619237 salvo indicazione diversa. I tempi sono relativ
 
 | ID e genere | Confronto professionale | Divario udibile | Esito e seed di controllo | Prossimo passo |
 |---|---|---|---|---|
-| 00 Piano House | Ascoltato 4B | 5–10 s, accordi e basso ripartono insieme | Aperta, nessuna nuova convalida | Provare risposte del piano sulle tenute del basso |
+| 00 Piano House | Ascoltato 4B | 9–12 s, accordi e basso ripartono insieme | Scartata la sottrazione di colpi comuni al basso, impoverisce il riff sul 4242. Nessun secondo render | Aperta, sviluppare il voicing della replica |
 | 01 Soulful | Ascoltato | 8–11 s, rullante oscura gli scambi | Mantenuta pausa sui quarti forti solo nelle battute piene. 673031 conferma, 619237 invariato | Aperto il dialogo armonico. Scartati silenzio di battuta, dimezzamento, riduzione dei raddoppi e soli accenti |
 | 02 Deep House | Ascoltato sul groove | 13–19 s, basso poco esposto | Scartata pausa del lead anche sul 619237 | Aperta, provare risposta del basso sugli accordi tenuti |
 | 03 Gospel | Parziale | Poco contrasto | Aperta | Cercare risposta strumentale |
