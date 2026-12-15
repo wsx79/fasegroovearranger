@@ -2661,6 +2661,20 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
         const auto replyIndex=(v>>12)+1+mix(c.seed)%(style.cells.size()-1);
         const auto change=response(replyIndex,false);
         const auto closing=response(mix(c.seed^v),true);
+        // In Piano House the piano owns the groove. Compare the available
+        // answer rhythms against its actual attacks, including strummed chords.
+        std::set<int> pianoSteps;
+        if(p.settings.genre==int(Genre::pianoHouse) && !p.tracks[0].mute && !p.settings.vocalsPresent){
+            const auto& keys=p.tracks[0];
+            for(size_t i=0;i<keys.clips.size();++i){
+                const double start=p.clipStart(0,(int)i)-at;
+                if(start>=length || start+p.clipLength(0,(int)i)<=0)continue;
+                const auto& piano=keys.clips[i];
+                if(piano.loopLength>0 || piano.audioOffset>=0)continue;
+                for(const auto& note:piano.notes)
+                    pianoSteps.insert(int(std::lround((start+note.start)*4)));
+            }
+        }
         for(double phrase=from;phrase<length-1e-6&&phrase<last;phrase+=32){
             // Preserve the eight-bar exposition. Develop its answer, not the
             // opening call. Hypnotic lines keep their pulse for longer.
@@ -2678,6 +2692,35 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                 for(size_t j=0;j<bridge.size();++j){
                     const size_t k=(turn&8U)?bridge.size()-1-j:j;
                     bridge[j].tone=hook[k].tone;
+                }
+                if(!pianoSteps.empty()){
+                    const double entry=phrase+(laterDrop?0.:16.);
+                    // Compare played pitches: moving a passing note onto a
+                    // beat can snap it to the chord and erase the contour.
+                    auto profile=[&](const auto& line){
+                        int hits=0,low=128,high=0;
+                        for(const auto& note:line){
+                            const double beat=entry+note.at;
+                            if(beat>=last || beat>=length)return std::make_pair(100,0);
+                            hits+=int(pianoSteps.count(int(std::lround(beat*4))));
+                            const int q=pitchOf(note.tone+(laterDrop?0:2),beat,strongAt(note.at,note.len));
+                            low=std::min(low,q);
+                            high=std::max(high,q);
+                        }
+                        return std::make_pair(hits,high-low);
+                    };
+                    const auto original=profile(bridge);
+                    int best=original.first;
+                    for(size_t j=1;j<style.cells.size() && best>0 && best<100;++j){
+                        auto option=response(unsigned(alternate+j),false);
+                        if(option.size()!=bridge.size())continue;
+                        for(size_t k=0;k<option.size();++k)option[k].tone=bridge[k].tone;
+                        const auto candidate=profile(option);
+                        if(candidate.first<best && candidate.second>=std::max(1,original.second)){
+                            best=candidate.first;
+                            bridge=std::move(option);
+                        }
+                    }
                 }
                 if(!finalPhrase){
                     cadence=response(alternate,true);
