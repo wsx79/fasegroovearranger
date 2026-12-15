@@ -3117,14 +3117,35 @@ static void chordTake(Clip& c,std::uint32_t salt,double beats,bool anticipate){
 }
 // Latin House guitar plays a montuno of its own instead of the Afro guitar cells the engine shares:
 // a two-bar syncopated figure (the take picks one of three), on the chords the engine voiced.
-static void latinMontuno(Clip& c,double beats,double swing=0){   // swing: the band's delay of an upbeat 16th, in beats
+static void latinMontuno(Clip& c,double beats,double swing,const Clip* keys,const Clip* bass){   // swing: the band's delay of an upbeat 16th, in beats
     if(c.notes.size()<3)return;
     static const char* const cells[]{"x.x..x.x.x..x.x...x..x.x.x.x.x.x","..x.x..x..x.x..x..x.x..x.x..x.x.","x..x.x.x..x..x.x.x..x.x.x..x.x.x"};
     const char* cell=cells[mix(c.motifSeed^0x6d0e7a1fU)%3];
     std::sort(c.notes.begin(),c.notes.end(),byStartPitch);
     std::vector<std::vector<Note>> chords;for(const auto& n:c.notes){if(chords.empty()||n.start-chords.back().front().start>=1./24.)chords.push_back({});chords.back().push_back(n);}
     std::vector<Note> out;
-    for(double bar=0;bar<beats-1e-9;bar+=8)for(int step=0;step<32;++step){if(cell[step]!='x')continue;const double at=bar+step*.25;if(at>=beats-1./32.)break;
+    // Keep the first side of the two-bar figure. At phrase endings
+    // try the other Latin answers against the current montuno and tumbao.
+    std::set<long> pianoHits,bassHits;
+    if(keys && bass){
+        for(const auto& n:keys->notes)pianoHits.insert(std::lround(n.start*4));
+        for(const auto& n:bass->notes)bassHits.insert(std::lround(n.start*4));
+    }
+    for(double bar=0;bar<beats-1e-9;bar+=8){
+        const char* reply=cell;
+        if(bar>=24 && int(bar)%16==8 && bar+8<=beats && !pianoHits.empty()){
+            auto clashes=[&](const char* candidate){
+                int cost=0;
+                for(int k=16;k<32;++k)if(candidate[k]=='x' && k%4!=0){
+                    const long pos=long(bar*4)+k;
+                    cost+=2*int(pianoHits.count(pos))+int(bassHits.count(pos));
+                }
+                return cost;
+            };
+            for(const auto* candidate:cells)
+                if(clashes(candidate)<clashes(reply))reply=candidate;
+        }
+        for(int step=0;step<32;++step){if((step<16?cell:reply)[step]!='x')continue;const double at=bar+step*.25;if(at>=beats-1./32.)break;
         const std::vector<Note>* chord=nullptr;const std::vector<Note>* next=nullptr;for(const auto& g:chords){if(g.front().start<=at+1e-6)chord=&g;else{next=&g;break;}}
         if(!chord){continue;}const double end=chord->front().start+chord->front().length;if(at-end>1.)continue;   // the engine rests here: so does the montuno
         // an offbeat an 8th or less before the next chord anticipates it, as a montuno does
@@ -3138,6 +3159,7 @@ static void latinMontuno(Clip& c,double beats,double swing=0){   // swing: the b
             if((step/2)%2==0)play.push_back(voices[voices.size()-2]);
             else{Note low=top;low.pitch=top.pitch-12;if(low.pitch>=voices.front().pitch)play.push_back(low);else play.push_back(voices[voices.size()-2]);}}
         for(const auto& n:play){Note m=n;m.start=std::min(beats-1./32.,at+(step%2?swing:0.));m.length=std::min(.22,beats-m.start);m.velocity=std::clamp(n.velocity+(step%4==0?6:step%2?-8:0),1,127);out.push_back(m);}}
+    }
     if(out.size()>=3){c.notes=out;tidyNotes(c,beats);}
 }
 // Keep the recognisable head of the call. When the player has written
@@ -3982,7 +4004,15 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
             if(ti==1&&e.pattern<0&&!isElectronicGenre(s.genre))bassApproach(clip,p,p.clipStart(ti,(int)si),beats);
             if(ti==0&&e.pattern<0){pianoMotif(clip,p,beats,!t.freeTimeline&&beats>=32.&&period<=0&&(type==Section::main||type==Section::drop));pianoTake(clip,p,beats);}
             if(ti==2&&e.pattern<0&&!isElectronicGenre(s.genre)){chordTake(clip,0x51a77e55U,beats,false);const int sm=s.stringsMode;if(sm>=(int)sgk::StringsMode::pad&&sm<=(int)sgk::StringsMode::widePad)padRhythm(clip,(int)(mix(s.seed^0x7f4a7c15U)%5),beats);}   // string pads: each take its own voicing and restrike (no anticipation: a pad holds its chord)
-            if(ti==3&&e.pattern<0&&s.genre==latinHouseGenre&&!p.settings.guitarLead)latinMontuno(clip,beats,.25/3.*takeFeel(e.swing,clip.feel[1],s.swing));   // a chosen pattern plays as written; on the band's swing (it was straight)
+            if(ti==3&&e.pattern<0&&s.genre==latinHouseGenre&&!p.settings.guitarLead){
+                auto partner=[&](int index)->const Clip*{
+                    const auto& other=p.tracks[index];
+                    if(type!=Section::drop||period>0||t.freeTimeline||other.freeTimeline||other.mute||si>=other.clips.size())return nullptr;
+                    const auto& part=other.clips[si];
+                    return part.loopLength>0||part.audioOffset>=0?nullptr:&part;
+                };
+                latinMontuno(clip,beats,.25/3.*takeFeel(e.swing,clip.feel[1],s.swing),partner(0),partner(1));
+            }
             if(t.engine.humanizeSeed&&(!isDrumTrack(ti)||isElectronicGenre(p.settings.genre)))applyFeelSeed(clip,t.engine.humanizeSeed,takeFeel(t.engine.humanize,clip.feel[2],p.settings.humanize));
             if(ti==2){varyStringsTake(clip);clip.stringsStyleAtGeneration=s.stringsMode;}
             if((ti!=0&&ti!=2&&ti!=3&&ti!=leadTrack)||period>0)livePerformance(clip,p,ti,beats);   // band loops: the passes leave them as written
