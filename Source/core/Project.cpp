@@ -2452,6 +2452,25 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                         {const auto& scale=sgk::scaleIntervals(h.scale);voicing.erase(std::remove_if(voicing.begin(),voicing.end(),[&](int q){const int pc=((q-h.key)%12+12)%12,rel=((q-ch.rootPc)%12+12)%12;bool ok=rel==0||std::find(scale.begin(),scale.end(),pc)!=scale.end();
                             for(int iv:{ch.third,ch.fifth,ch.seventh,ch.ninth,ch.eleventh,ch.thirteenth,ch.sixth})ok=ok||(iv>=0&&iv%12==rel);return !ok;}),voicing.end());}   /* no grace notes in the comp chord */
                         if(voicing.empty())continue;std::sort(voicing.begin(),voicing.end());voicing.erase(std::unique(voicing.begin(),voicing.end()),voicing.end());if(voicing.size()>5)voicing.erase(voicing.begin(),voicing.end()-5);
+                        // Soulful: let an inner voice lead a light reply into
+                        // the next harmony. Keep full statements and held tops.
+                        if(p.settings.genre==int(Genre::soulful) && e.fn=="T" && voicing.size()>=3
+                           && chordEnd<to && chordEnd-grid<=1.5 && grid>slotOf(grid)){
+                            const auto next=chordAtBeat(h,chordEnd+.01);
+                            const int inner=voicing[voicing.size()-2];
+                            if(ch.rootPc!=next.rootPc && inner>=60 && voicing.back()-inner<=5){
+                                auto distance=[&](int pitch){
+                                    int bestMove=12;
+                                    for(int interval:{next.third,next.seventh})if(interval>=0){
+                                        const int d=(pitch-next.rootPc-interval+120)%12;
+                                        bestMove=std::min(bestMove,std::min(d,12-d));
+                                    }
+                                    return bestMove;
+                                };
+                                if(distance(inner)<=2 && distance(inner)<distance(voicing.back()))
+                                    voicing.pop_back();
+                            }
+                        }
                         const size_t keep=e.fn=="F"?voicing.size():e.fn=="U"?std::min<size_t>(3,voicing.size()):std::min<size_t>(2,voicing.size());
                         for(size_t k=voicing.size()-keep,r=0;k<voicing.size();++k,++r){const double s=b+r*e.roll/480.;if(s-at>=len)break;out.push_back({s-at,std::max(.05,std::min(e.len,chordEnd-s-.02)),voicing[k],std::clamp(e.vel-(int)r*2,1,127),0});}}}
                 c.notes=std::move(out);tidyNotes(c,len);}}}
