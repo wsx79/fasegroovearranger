@@ -2730,6 +2730,30 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                     if(style.legato&&cadence.size()>2)cadence.erase(cadence.begin());
                     for(size_t j=0;j<cadence.size();++j)
                         cadence[j].tone=hook[cadence.size()-1-j].tone;
+                    // A non-final turnaround can set up the next call.
+                    // Sustain the anthem's arrival, or echo a clipped stab
+                    // in the original call's rhythm before the downbeat.
+                    if(!p.settings.vocalsPresent && cadence.size()>=3){
+                        auto& arrival=cadence[cadence.size()-2];
+                        if(p.settings.genre==int(Genre::ninetiesHouse) &&
+                           strongAt(arrival.at,arrival.len) && arrival.at>=6. &&
+                           cadence.back().at-arrival.at>=1. &&
+                           std::abs(pitchOf(arrival.tone,phrase+24.+arrival.at,true)
+                                    -pitchOf(hook.front().tone,phrase+32.+hook.front().at,
+                                             strongAt(hook.front().at,hook.front().len)))<=7){
+                            arrival.len=8.-arrival.at;
+                            cadence.pop_back();
+                        }else if(p.settings.genre==int(Genre::danceStabs)){
+                            const double gap=hook[1].at-hook[0].at;
+                            const double echo=cadence.back().at-gap;
+                            if(gap<=.75 && echo>=cadence[cadence.size()-3].at+.5 &&
+                               strongAt(arrival.at,arrival.len)==strongAt(echo,.375)){
+                                arrival.at=echo;
+                                arrival.len=std::min(.375,gap);
+                                cadence.back().len=std::min(.375,8.-cadence.back().at);
+                            }
+                        }
+                    }
                 }
             }
             // Afro: if the guitar takes over in bar six, complete the
