@@ -2776,6 +2776,31 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                 if(develop&&!finalPhrase&&r==1&&!style.hypnotic&&(turn&16U))continue;
                 std::vector<H> statement;
                 for(auto h:hook)if(h.at<4.)statement.push_back(h);
+                // On an interior repeat borrow the player's articulation
+                // for the back half of the call. The opening pair, final
+                // refrain and the answer remain the song's own.
+                const auto genre=Genre(p.settings.genre);
+                if(cycle>0 && !finalPhrase && r==1 && !p.settings.vocalsPresent
+                   && (genre==Genre::jackinHouse || genre==Genre::ukGarage)
+                   && statement.size()>=4){
+                    const auto& pattern=style.cells[turn%style.cells.size()];
+                    auto& penult=statement[statement.size()-2];
+                    auto& end=statement.back();
+                    const double anchor=statement[statement.size()-3].at;
+                    // Jackin' uses a chopped pair. Garage leaves a gap
+                    // between the two off-beat accents of the skip.
+                    for(int k=15;k>=8;--k){
+                        const int gap=genre==Genre::jackinHouse?1:3;
+                        if(pattern[k]!='x' || pattern[k-gap]!='x' || (k-gap)*.25<=anchor)continue;
+                        penult.at=(k-gap)*.25;
+                        end.at=k*.25;
+                        penult.len=std::min(penult.len,end.at-penult.at);
+                        end.len=std::min(end.len,4.-end.at);
+                        auto& prev=statement[statement.size()-3];
+                        prev.len=std::min(prev.len,penult.at-prev.at);
+                        break;
+                    }
+                }
                 if(r==0||r==(guitarReply?1:2)){
                     if(!statement.empty()&&!answer.empty())
                         statement.back().len=std::min(statement.back().len,answer.front().at-statement.back().at);
