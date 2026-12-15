@@ -2209,6 +2209,17 @@ static void playedDrums(Project& p,Scope scope,int track,int section,int lastCli
     for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;const int bars=p.sections[(size_t)si].bars;if((type!=Section::main&&type!=Section::drop)||bars<8)continue;
         const auto& passage=*pool[(size_t)(mix(p.settings.seed^(0x9b05688cU+(std::uint32_t)si*0x1f83d9abU))%pool.size())];
         const double from=p.sectionStart(si),to=from+(bars-1)*4.;   // the last bar keeps its fill
+        // On alternate returns exchange the two inner couplets of the soul
+        // performance as a unit. Keep the opening, cadence and drummer's
+        // relative timing intact. Never exchange an incomplete pair.
+        const bool soulReturn=type==Section::drop&&(g==Genre::soulful||g==Genre::deepHouse||g==Genre::gospel);
+        auto phraseBeat=[&](double cycle,int step){
+            const double beat=cycle+step*.25;
+            if(!soulReturn||cycle+24.>to||int((cycle-from)/32.)%2==0)return beat;
+            if(step>=32&&step<64)return beat+8.;
+            if(step>=64&&step<96)return beat-8.;
+            return beat;
+        };
         for(int ti:{5,8,9}){auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||t.engine.pattern==fgd::userPatternIndex())continue;const int lane=ti-4;
             double mean[2]={0,0};int count[2]={0,0};for(const auto& h:passage.hits)if(h.lane==lane){const int k=(int)std::lround(h.tick/120.);const double dev=h.tick/480.-k*.25;mean[k&1]+=dev;count[k&1]++;}
             if(count[0]+count[1]==0)continue;for(int i=0;i<2;++i)mean[i]=count[i]?mean[i]/count[i]:0;
@@ -2218,7 +2229,7 @@ static void playedDrums(Project& p,Scope scope,int track,int section,int lastCli
                 c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){const double b=at+n.start;return b>=from-1./32.&&b<to-1./32.;}),c.notes.end());
                 for(double cycle=from;cycle<to-1e-6;cycle+=32.)for(const auto& h:passage.hits){if(h.lane!=lane)continue;const int k=(int)std::lround(h.tick/120.);
                     const auto feel=t.engine.humanizeSeed?mix(t.engine.humanizeSeed^(std::uint32_t)(h.tick*131+(int)(cycle*7))):0U;   // NEW FEEL: the same passage, played again a little differently
-                    const double dev=std::clamp(h.tick/480.-k*.25-mean[k&1]+(feel?((int)(feel%13)-6)/960.:0.),-.045,.045),b=cycle+k*.25+dev+(k&1?swing:0.);if(b<from||b>=to-1./32.||b-at<0||b-at>=len)continue;
+                    const double dev=std::clamp(h.tick/480.-k*.25-mean[k&1]+(feel?((int)(feel%13)-6)/960.:0.),-.045,.045),b=phraseBeat(cycle,k)+dev+(k&1?swing:0.);if(b<from||b>=to-1./32.||b-at<0||b-at>=len)continue;
                     c.notes.push_back({b-at,ti==9?.4:.1,pitch,std::clamp((int)h.velocity+(feel?(int)((feel>>8)%7)-3:0),1,127),lane});}
                 // A passage with four heavy snare beats doubles the whole kick
                 // pulse. Leave beats one and three to the rhythm section only
