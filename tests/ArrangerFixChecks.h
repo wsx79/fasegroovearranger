@@ -130,6 +130,15 @@ inline void verifyEditorRegenerate(){
             const int si=on.sectionAtBeat(on.clipStart(fga::leadTrack,(int)ci)+.01);if(si<0)continue;const auto type=on.sections[(size_t)si].type;const double from=on.sectionStart(si),at=on.clipStart(fga::leadTrack,(int)ci);
             if(type==fga::Section::intro||type==fga::Section::outro)introSame=introSame&&on.tracks[fga::leadTrack].clips[ci]==off.tracks[fga::leadTrack].clips[ci];
             if(type==fga::Section::main)for(const auto& n:on.tracks[fga::leadTrack].clips[ci].notes)verseRoom=verseRoom&&((int)std::floor((at+n.start-from)/4+1e-9))%4>=2;}
+        bool dropAnswer=false;
+        for(size_t ci=0;ci<on.sections.size();++ci){
+            if(on.sections[ci].type!=fga::Section::drop)continue;
+            for(const auto& n:on.tracks[fga::leadTrack].clips[ci].notes){
+                dropAnswer=true;
+                check(std::fmod(n.start+.0625,16.)>=8.,"drop lead leaves the singer's first two bars free");
+            }
+        }
+        check(dropAnswer,"the instrumental answer survives in the vocal drop");
         check(leadOn<leadOff,"VOCALS PRESENT thins the lead");check(verseRoom,"in a verse the lead answers only in the second half of each phrase");check(introSame,"intros and outros stay instrumental and unchanged");
         for(int ti:{0,2,3})for(size_t ci=0;ci<on.tracks[(size_t)ti].clips.size();++ci){const int si=on.sectionAtBeat(on.clipStart(ti,(int)ci)+.01);if(si<0||(on.sections[(size_t)si].type!=fga::Section::main&&on.sections[(size_t)si].type!=fga::Section::drop))continue;
             for(const auto& n:on.tracks[(size_t)ti].clips[ci].notes)check(n.pitch<84||on.tracks[(size_t)ti].clips[ci].locked,"keys, strings and guitar stay below the voice's presence range");}

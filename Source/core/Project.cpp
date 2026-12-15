@@ -2254,11 +2254,37 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                 int again=0;for(int sj=0;sj<si;++sj)again+=p.sections[(size_t)sj].type==type&&p.sections[(size_t)sj].bars>=8;   /* a repeated section plays its phrase fuller */
                 const auto pick=mix(c.seed^(0x3f84d5b5U+(std::uint32_t)type*0xb5470917U+(std::uint32_t)part*0x9216d5d9U));   /* each take: its own phrase, start bar and details */
                 const auto phrase=played::parse(pool[(size_t)(pick%pool.size())],part==0);const double rot=part==0?2.*(double)((pick>>8)%8):4.*(double)((pick>>8)%4);   /* comping may start on the half bar */
+                // Keep the opening two bars as the signature. A different player
+                // phrase supplies the answering two bars on selected returns.
+                auto score=phrase;
+                double cycleLength=16.;
+                if(part==0&&pool.size()>1&&bars>=8){
+                    const size_t other=(pick%pool.size()+1+mix(pick)%(pool.size()-1))%pool.size();
+                    const auto answer=played::parse(pool[other],true);
+                    score.clear();
+                    cycleLength=bars*4.;
+                    for(int block=0;block<bars;block+=4){
+                        const auto turn=mix(pick+unsigned(block/4));
+                        const bool change=block>0&&(block%8==4||turn%3==0);
+                        const double split=change?((turn&8)?8.:12.):16.;
+                        auto add=[&](const auto& source,double left,double right,double shift){
+                            for(auto hit:source){
+                                double pos=std::fmod(hit.beat-shift+16.,16.);
+                                if(pos<left||pos>=right)continue;
+                                hit.beat=block*4.+pos;
+                                hit.len=std::min(hit.len,right-pos);
+                                score.push_back(hit);
+                            }
+                        };
+                        add(phrase,0.,split,rot);
+                        if(change)add(answer,split,16.,(turn&16)?8.:0.);
+                    }
+                }
                 double engineVel=0,phraseVel=0;int engineCount=0;for(const auto& n:c.notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.){engineVel+=n.velocity;++engineCount;}}
                 for(const auto& e:phrase)phraseVel+=e.vel;phraseVel/=std::max<size_t>(1,phrase.size());const double gain=engineCount>0?std::clamp(engineVel/engineCount/std::max(1.,phraseVel),.7,1.35):1.;   /* the engine's dynamics: repeats still grow */
                 const auto engine=c.notes;std::vector<Note> out;std::uint32_t idx=0;for(const auto& n:c.notes){const double b=at+n.start;if(b<from-1./32.||b>=to-1./32.)out.push_back(n);}
                 auto slotOf=[&](double beat){return from+std::floor((beat-from+1e-6)/slot)*slot;};
-                for(double cycle=from-rot;cycle<to-1e-6;cycle+=16.)for(const auto& e0:phrase){auto e=e0;const auto v=mix(pick^(0x9e3779b9U*++idx)^(std::uint32_t)si*0x27d4eb2dU);
+                for(double cycle=from-(cycleLength==16.?rot:0.);cycle<to-1e-6;cycle+=cycleLength)for(const auto& e0:score){auto e=e0;const auto v=mix(pick^(0x9e3779b9U*++idx)^(std::uint32_t)si*0x27d4eb2dU);
                     const bool downbeat=std::fmod(e.beat,4.)<.05;if(!downbeat&&!again&&v%100<14)continue;   /* the player leaves a note out */
                     if(part==1&&!downbeat&&(v>>7)%100<18)e.fn=e.fn=="O"?"5":e.fn=="5"?"O":e.fn=="R"?"O":e.fn;   /* or answers with another chord tone */
                     if(part==0&&e.fn!="F"&&(v>>7)%100<20)e.fn=e.fn=="U"?"T":"U";
@@ -2918,6 +2944,13 @@ static void repeatVariations(Project& p,const std::function<bool(int,int)>& fres
             if(layerOut)c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return at+n.start-from<32.-1./32.;}),c.notes.end());
             tidyNotes(c,length);}}
 }
+static bool sungBar(const Project& p,int sectionBar,int songBar){
+    const auto& s=p.settings;
+    if(s.vocalPhrase==3)return songBar>=0&&songBar<(int)s.vocalBars.size()&&s.vocalBars[songBar];
+    if(s.vocalPhrase==1)return sectionBar%4>=2;
+    if(s.vocalPhrase==2)return sectionBar%8<4;
+    return sectionBar%4<2;
+}
 static void vocalSpace(Project& p,const std::function<bool(int,int)>& fresh){
     if(!p.settings.vocalsPresent)return;
     const bool soloGuitar=p.settings.guitarLead;
@@ -2927,12 +2960,17 @@ static void vocalSpace(Project& p,const std::function<bool(int,int)>& fresh){
             if(type==Section::intro||type==Section::outro)continue;
             const double from=p.sectionStart(si);std::vector<Note> out;
             for(auto n:c.notes){const double rel=at+n.start-from;const int bar=(int)std::floor(rel/4+1e-9);
-                const auto& sung=p.settings.vocalBars;const int songBar=(int)std::floor((at+n.start)/4+1e-9);
-                const bool singer=p.settings.vocalPhrase==3?songBar>=0&&songBar<(int)sung.size()&&sung[(size_t)songBar]:p.settings.vocalPhrase==1?bar%4>=2:p.settings.vocalPhrase==2?bar%8<4:bar%4<2;
+                const int songBar=(int)std::floor((at+n.start)/4+1e-9);
+                const bool singer=sungBar(p,bar,songBar);
                 if(melody){
-                    if(type==Section::main&&singer)continue;                         // the singer's half of the phrase
+                    if(singer)continue;
+                    const double boundary=4.*(songBar+1)-at;
+                    if(sungBar(p,bar+1,songBar+1)&&n.start+n.length>boundary-.04){
+                        n.length=boundary-.04-n.start;
+                        if(n.length<.05)continue;
+                    }
                     if(type==Section::main&&std::fmod(rel,4.)<2.-1./32.)continue;   // and answers: the first half of a free bar is the singer's breath and pickup
-                    if(type==Section::breakdown&&bar%2==0)continue;                  // answers only
+
                     if(type==Section::drop){const double beat=std::fmod(rel,1.);if(beat>.05&&beat<.95&&n.length<.5)continue;n.velocity=std::max(1,(int)std::lround(n.velocity*.88));}
                     if(ti!=leadTrack&&(type==Section::main||type==Section::drop))while(n.pitch>=84)n.pitch-=12;   // a solo guitar answers under the voice's range too
                 }else if(type==Section::main||type==Section::drop){
@@ -2959,7 +2997,7 @@ static void vocalSpace(Project& p,const std::function<bool(int,int)>& fresh){
                     if(type==Section::main)n.velocity=std::max(1,(int)std::lround(n.velocity*(singer&&ti==0?.82:.9)));
                 }
                 out.push_back(n);}
-            if(out.size()<2&&!(melody&&type==Section::main))continue;   // never empty a part completely (but a verse's lead may rest: the voice sings)
+            if(out.size()<2&&!melody)continue;
             c.notes=std::move(out);tidyNotes(c,p.clipLength(ti,(int)ci));}}
 }
 // Added band parts, written from the band the arranger just generated.
