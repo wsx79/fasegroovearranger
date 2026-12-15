@@ -2313,7 +2313,8 @@ static std::array<bool,64> bassFigure(int genre,const Clip& bass,Section type){
 }
 
 static double placeCompAnswer(Genre genre,const std::vector<played::Token>& answer,
-                              const std::array<bool,64>& attacks,double split,double fallback){
+                              const std::array<bool,64>& attacks,double split,double fallback,
+                              const std::vector<bool>& snare,int offset){
     if(std::none_of(attacks.begin(),attacks.end(),[](bool hit){return hit;}))return fallback;
     double best=fallback;
     int bestScore=-10000;
@@ -2328,6 +2329,12 @@ static double placeCompAnswer(Genre genre,const std::vector<played::Token>& answ
             ++count;
             const bool together=attacks[step],anchor=step%16==0;
             const bool after=attacks[step-2]||attacks[step-1];
+            // Leave syncopated bass/snare unisons clear for the rhythm
+            // section. Gospel full chords can still punctuate the unison.
+            if(step%4 && offset+step<(int)snare.size() && snare[offset+step]){
+                if(together && !(genre==Genre::gospel && hit.fn=="F"))score-=4;
+                else if(!together && after && genre==Genre::soulful)score-=2;
+            }
             switch(genre){
                 case Genre::discoHouse:
                     // Keep the octave pulse; let short stabs answer off it.
@@ -2382,6 +2389,21 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                        !bass.clips[ci].locked&&bass.clips[ci].loopLength<=0&&bass.clips[ci].audioOffset<0&&
                        std::abs(p.clipStart(1,(int)ci)-from)<.001&&std::abs(at-from)<.001)
                         accents=bassFigure(p.settings.genre,bass.clips[ci],type);
+                    const auto genre=(Genre)p.settings.genre;
+                    std::vector<bool> snare;
+                    if(type==Section::drop && (genre==Genre::soulful||genre==Genre::deepHouse||genre==Genre::gospel)
+                       && p.tracks.size()>5 && !t.freeTimeline && std::abs(at-from)<.001){
+                        const auto& drum=p.tracks[5];
+                        if(!drum.mute && !drum.freeTimeline && ci<drum.clips.size()
+                           && std::abs(p.clipStart(5,(int)ci)-from)<.001
+                           && drum.clips[ci].loopLength<=0 && drum.clips[ci].audioOffset<0){
+                            snare.resize(bars*16);
+                            for(const auto& note:drum.clips[ci].notes){
+                                const int step=int(std::lround(note.start*4));
+                                if(step>=0 && step<(int)snare.size())snare[step]=true;
+                            }
+                        }
+                    }
                     score.clear();
                     cycleLength=bars*4.;
                     for(int block=0;block<bars;block+=4){
@@ -2400,7 +2422,7 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                         add(phrase,0.,split,rot);
                         if(change){
                             double shift=(turn&16)?8.:0.;
-                            shift=placeCompAnswer((Genre)p.settings.genre,answer,accents,split,shift);
+                            shift=placeCompAnswer((Genre)p.settings.genre,answer,accents,split,shift,snare,block*16);
                             add(answer,split,16.,shift);
                         }
                     }
