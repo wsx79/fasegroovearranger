@@ -68,6 +68,23 @@ inline void verify(){
             check(complete.notes==preview.notes,"anti-repeat previews preserve the real section's build timing and phrase endings");
         }
         for(auto& t:p.tracks)t.engine.humanize=0;
+        // The last slot is skipped at low density. Resolve the last
+        // sounding note instead, even when it falls on a weak subdivision.
+        {
+            auto sparse=p;
+            sparse.settings.density=sparse.tracks[leadTrack].engine.density=.3;
+            sparse.settings.chordSteps=16;
+            for(unsigned seed=1;seed<=16;++seed){
+                Clip lead;lead.seed=lead.motifSeed=seed;
+                generateElectronicClip(sparse,lead,leadTrack,0,16,Section::drop,true);
+                check(lead.notes.size()==size_t(genre==technoGenre?12:16),"sparse electronic attack count");
+                if(lead.notes.empty())continue;
+                const auto& last=lead.notes.back();
+                const auto chord=chordAtBeat(sparse.settings,last.start);
+                const int iv=(last.pitch-chord.rootPc+120)%12;
+                check(iv==0||iv==chord.third,"sparse lead closes on the root or third");
+            }
+        }
         for(int key=0;key<12;++key)for(int steps:{8,16,32})for(double begin:{0.,1.25}){
             p.settings.key=key;p.settings.chordSteps=steps;
             Clip clip;clip.seed=clip.motifSeed=31;generateElectronicClip(p,clip,3,begin,16,Section::main,true);

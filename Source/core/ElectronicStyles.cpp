@@ -210,6 +210,9 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
             static constexpr int technoDegrees[8][4]{{0,0,2,0},{0,0,2,1},{2,0,2,1},{0,2,0,2},
                 {0,1,0,2},{2,1,0,0},{1,0,2,0},{0,2,1,0}};
             const int count=mixing?2:breakdown?1:techno?4:6;
+            // Sparse figures omit alternate hits after the opening pair.
+            // Resolve on the final played attack, not the skipped one.
+            const int lastHit=count-1-(density<.4 && count>2 && count%2==0 ? 1 : 0);
             for(int i=0;i<count;++i){if(i>1&&density<.4&&i%2)continue;
                 const int evolve=bar/8;
                 // Techno keeps the pulse while its contour turns. Electro
@@ -220,7 +223,7 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
                 const int phrase=(contour+evolve*3+(answer?1+reply%3:0))%8,figure=(rhythm+cycle*5+(answer?1+reply%5:0))%8,cell=techno?technoCells[figure][i]:electroCells[figure][i];const double at=base+cell*.25;
                 const auto chord=chordPerBar?barChord:chordForBeat(s,begin+at);const int tones[]{0,chord.third,chord.fifth};const int degree=techno?technoDegrees[phrase][i]:electroDegrees[phrase][i];
                 int interval=tones[degree];
-                const bool cadence=bar%4==3&&i==count-1;
+                const bool cadence=bar%4==3&&i==lastHit;
                 // a weak step can pass through the scale (a 9th, or a 4th / 6th on minor / major) instead of only arpeggiating the chord
                 if(!cadence&&clip.loopLength<=0&&cell%4!=0&&i>0&&(draw(motif+(unsigned)bar*131U+(unsigned)i*17U)%100)<(techno?28u:40u)){int iv=(draw(motif+(unsigned)bar*37U+(unsigned)i)%2)?2:(chord.third==3?5:9);
                     // a passing tone of the section's scale: the 2nd / 4th / 6th above the root, lowered a semitone when the scale has it flat (Phrygian, Aeolian over v)
