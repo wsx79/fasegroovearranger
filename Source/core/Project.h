@@ -323,6 +323,7 @@ void remapVocalChops(Project&,int track,const SamplerSettings& previous,bool for
 // A new clip variation keeps explicit riff/pattern choices and renews its
 // performance seed and the visible genre-based Density, Swing and Feel.
 // Returns false (and changes nothing) for a locked track or clip.
+void generateNewTake(Project&, Scope, int track, int section, std::uint32_t seed);
 bool regenerateClip(Project&, int track, int clip, std::uint32_t seed);
 // Musical automation for a scope (as generate): build-up sweeps and risers, volume and pan
 // movement, plugin parameter sweeps on the lanes a track already has. No fades in intros or

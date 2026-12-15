@@ -793,7 +793,9 @@ void MainComponent::regenerate(Scope scope,bool newTake){
     auto seed=newTake?(std::uint32_t)juce::Random::getSystemRandom().nextInt():0u;
     if(newTake&&seed==0)seed=1;
     if(scope==Scope::clip)ensureTimelineClip(false);
-    generate(project,scope,selectedTrack,scope==Scope::clip?clipIndex():selectedSection,seed);
+    const int target=scope==Scope::clip?clipIndex():selectedSection;
+    if(newTake)generateNewTake(project,scope,selectedTrack,target,seed);
+    else generate(project,scope,selectedTrack,target,0);
     // A new song may bring a new form: keep the selection inside it.
     if(scope==Scope::song){selectedSection=std::clamp(selectedSection,0,(int)project.sections.size()-1);selectedClip=project.clipAtBeat(selectedTrack,project.sectionStart(selectedSection));selectionBeat=project.sectionStart(selectedSection)+1./1920.;editCursor=-1;}
     arrangement.selectedClips.clear();piano.clearSelection();changed();fitGeneratedView();

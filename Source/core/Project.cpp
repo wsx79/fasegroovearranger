@@ -2408,6 +2408,29 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
     const auto v=mix(seed^0x2545f491U);std::vector<H> hook=hooks[(size_t)(v%hooks.size())];
     {int top=0;for(const auto& h:hook)top=std::max(top,h.tone);const double late=((v>>8)&1)?.5:0.;const int up=(int)((v>>9)&1);const bool mirror=((v>>10)&1)!=0;
      for(auto& h:hook){h.at+=late;if(mirror)h.tone=top-h.tone;h.tone+=up;if(h.at+h.len>8.)h.len=std::max(.25,8.-h.at);}}
+    // The head identifies the tune. Phrase its answer with the player's
+    // own rhythmic vocabulary, retaining the original melodic contour.
+    const auto& style=leadStyle(p.settings.genre);
+    auto response=[&](unsigned draw,bool resolve){
+        const std::string cell=style.cells[draw%style.cells.size()];
+        std::vector<double> accents;
+        for(int step=0;step<16;++step)if(cell[step]=='x')accents.push_back(4.+step*.25);
+        std::vector<H> line;
+        for(auto h:hook)if(h.at>=4.)line.push_back(h);
+        if(resolve)line=tail;
+        if(line.empty()||accents.empty())return line;
+        const size_t count=std::min(accents.size(),line.size());
+        std::vector<H> answer;
+        for(size_t i=0;i<count;++i){
+            const auto select=[&](size_t size){return count==1?size-1:i*(size-1)/(count-1);};
+            answer.push_back({accents[select(accents.size())],0.,line[select(line.size())].tone});
+        }
+        for(size_t i=0;i<count;++i){
+            const double space=(i+1<count?answer[i+1].at:8.)-answer[i].at;
+            answer[i].len=style.legato?space:std::min(space,i+1==count?1.:.5);
+        }
+        return answer;
+    };
     const int lo=std::max(60,t.engine.rangeLow),hi=std::min(p.settings.vocalsPresent?83:86,t.engine.rangeHigh);
     for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.notes.size()<4||!fresh(leadTrack,(int)ci))continue;
         const double at=p.clipStart(leadTrack,(int)ci),length=p.clipLength(leadTrack,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0)continue;const auto type=p.sections[(size_t)si].type;
@@ -2429,6 +2452,9 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
             return q;};
         auto strongAt=[](double at,double len){return len>=1.||std::abs(at-std::round(at))<.05;};
         std::vector<Note> out;const int peak=[&]{int m=0;for(const auto& h:hook)m=std::max(m,h.tone);return m;}();
+        const auto call=response(v>>12,false);
+        const auto change=response((v>>12)+1+mix(c.seed)%(style.cells.size()-1),false);
+        const auto closing=response(mix(c.seed^v),true);
         for(double phrase=from;phrase<length-1e-6&&phrase<last;phrase+=32){
             // drop: the hook four times over eight bars (its fourth return with the lifted tail); verse: its first bar, lower,
             // on bars 5 and 7 (the answer half of the phrase: the first half is the singer's, or the band's)
@@ -2439,10 +2465,21 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                     if(q0>0){const auto hh=activeHarmony(p,std::max(0,p.sectionAtBeat(at+b0+.01)));const auto& iv=sgk::scaleIntervals(hh.scale);std::vector<int> below;
                         for(int q=q0-1;q>=lo&&below.size()<2;--q){const int pc=((q-hh.key)%12+12)%12;if(std::find(iv.begin(),iv.end(),pc)!=iv.end())below.push_back(q);}
                         if(below.size()==2)for(int k=0;k<2;++k){const double b=b0-1.+k*.5;if(b<first-.5||b<0||b>=last-1./32.)continue;out.push_back({b,.42,below[(size_t)(1-k)],88+k*4,0});}}}
-                for(const auto& h:hook){if(!drop&&h.at>=4)break;if(drop&&r==reps-1&&h.at>=4)break;if(drop&&r==1&&h.at>=4)break;   // A, A (its first bar, then the band answers), B (a third higher), A' with the lifted tail
+                // Leave the second statement open for the rhythm section.
+                // On the return bring back the familiar answer after the variation.
+                const bool vary=(r==2)!=laterDrop;
+                const auto& answer=vary?change:call;
+                std::vector<H> statement;
+                for(auto h:hook)if(h.at<4.)statement.push_back(h);
+                if(r==0||r==2){
+                    if(!statement.empty()&&!answer.empty())
+                        statement.back().len=std::min(statement.back().len,answer.front().at-statement.back().at);
+                    statement.insert(statement.end(),answer.begin(),answer.end());
+                }
+                for(const auto& h:statement){
                     const double b=o+h.at;if(b>=length-1./32.||b<first-.5||b>=last-1./32.)continue;const int q=pitchOf((drop?h.tone:std::max(0,h.tone-1))+(drop&&r==2?2:0),b,strongAt(h.at,h.len));if(q<0)continue;   // never before the lead entered, never into a stop
                     out.push_back({b,std::min(h.len*.92,std::min(length,last)-b),q,std::clamp((drop?96:82)+(h.tone==peak?8:0)-(h.len>=1.?4:0),1,127),0});}
-                if(drop&&r==reps-1)for(const auto& h:tail){const double b=o+h.at;if(b>=length-1./32.||b<first-.5||b>=last-1./32.)continue;const int q=pitchOf(h.tone,b,strongAt(h.at,h.len));if(q>=0)out.push_back({b,std::min(h.len*.92,std::min(length,last)-b),q,std::clamp(98+(h.tone>=5?6:0),1,127),0});}}
+                if(drop&&r==reps-1)for(const auto& h:closing){const double b=o+h.at;if(b>=length-1./32.||b<first-.5||b>=last-1./32.)continue;const int q=pitchOf(h.tone,b,strongAt(h.at,h.len));if(q>=0)out.push_back({b,std::min(h.len*.92,std::min(length,last)-b),q,std::clamp(98+(h.tone>=5?6:0),1,127),0});}}
         }
         if(out.size()<3)continue;
         // NEW FEEL and humanize stay: each hook note takes the micro-timing of the engine's nearest onset
@@ -3668,6 +3705,50 @@ void applyGlobalFeel(Project& p,unsigned parameters){
     std::array<std::vector<std::vector<Note>>,4> shaped;{const int bandTracks[4]{2,3,leadTrack,0};for(int k=0;k<4;++k)if(bandTracks[k]<(int)p.tracks.size())for(const auto& c:p.tracks[(size_t)bandTracks[k]].clips)shaped[(size_t)k].push_back(c.notes);}
     generateNotes(p,Scope::song,0,0,0);generateVocalChops(p,Scope::song,0,0,0);addSectionCrashes(p,Scope::song,0,0);transitionMacros(p,Scope::song,0,0);shapeBuildups(p,Scope::song,0,0);preDropRisers(p,Scope::song,0,0);drummerFeel(p,Scope::song,0,0);playedDrums(p,Scope::song,0,0);playedBand(p,Scope::song,0,0);applyDropGaps(p,Scope::song,0,0);bandPasses(p,[](int,int){return true;},[](int,int){return true;},&shaped);rhythmSection(p,Scope::song,0,0);overlapSectionChanges(p,Scope::song,0,0);generateParts(p,Scope::song,0,0);
 }
+// Compare the written rhythm and intervals, ignoring key, velocity and feel.
+// Only the explicit New Take command searches for an alternative. Replaying a
+// saved seed and applying settings still run exactly once.
+static std::vector<int> takeSignature(const Project& p,Scope scope,int track,int section){
+    std::vector<int> result;
+    for(int ti:{0,1,3,leadTrack}){
+        if(ti>=(int)p.tracks.size()||((scope==Scope::track||scope==Scope::clip)&&ti!=track))continue;
+        const auto& t=p.tracks[ti];
+        if(t.locked)continue;
+        int anchor=-1;
+        for(int i=0;i<(int)t.clips.size();++i){
+            if(scope==Scope::clip&&i!=section)continue;
+            if(scope==Scope::section&&p.sectionAtBeat(p.clipStart(ti,i)+.01)!=section)continue;
+            const auto& c=t.clips[i];
+            if(c.locked||c.notes.empty())continue;
+            result.insert(result.end(),{-999,ti,i});
+            for(const auto& n:c.notes){
+                if(n.articulationKey)continue;
+                if(anchor<0)anchor=n.pitch;
+                result.push_back((int)std::lround(n.start*4));
+                result.push_back(n.pitch-anchor);
+            }
+        }
+    }
+    return result;
+}
+
+void generateNewTake(Project& p,Scope scope,int track,int section,std::uint32_t seed){
+    const auto previous=takeSignature(p,scope,track,section);
+    if(!seed||previous.empty()){generate(p,scope,track,section,seed);return;}
+    for(unsigned attempt=0;attempt<4;++attempt){
+        auto candidate=p;
+        const auto next=attempt?(mix(seed+attempt*0x9e3779b9U)|1U):seed;
+        generate(candidate,scope,track,section,next);
+        if(takeSignature(candidate,scope,track,section)!=previous){
+            p=std::move(candidate);
+            return;
+        }
+    }
+    // A constrained part may have no alternative. Preserve the requested
+    // take and its automation rather than applying the last search seed.
+    generate(p,scope,track,section,seed);
+}
+
 bool regenerateClip(Project& p,int track,int clip,std::uint32_t seed) {
     if(track<0||track>=(int)p.tracks.size()||!hasGenerator(p.tracks[(size_t)track]))return false;
     auto& t=p.tracks[(size_t)track];

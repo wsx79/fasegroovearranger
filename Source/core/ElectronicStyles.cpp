@@ -180,8 +180,13 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
                 {0,1,0,2},{2,1,0,0},{1,0,2,0},{0,2,1,0}};
             const int count=mixing?2:breakdown?1:techno?4:6;
             for(int i=0;i<count;++i){if(i>1&&density<.4&&i%2)continue;
-                const int evolve=bar/8;   // every eight bars the line takes another figure and contour: it develops, it does not loop one riff all song
-                const int phrase=(contour+evolve*3+(answer?1+reply%3:0))%8,figure=(rhythm+evolve*5+(answer?1+reply%5:0))%8,cell=techno?technoCells[figure][i]:electroCells[figure][i];const double at=base+cell*.25;
+                const int evolve=bar/8;
+                // Techno keeps the pulse while its contour turns. Electro
+                // restates the opening rhythm before changing the answer.
+                const bool develop=drop&&clip.loopLength<=0&&evolve>0;
+                const int cycle=develop&&techno&&!answer?0:
+                                develop&&!techno&&bar%8<2?0:evolve;
+                const int phrase=(contour+evolve*3+(answer?1+reply%3:0))%8,figure=(rhythm+cycle*5+(answer?1+reply%5:0))%8,cell=techno?technoCells[figure][i]:electroCells[figure][i];const double at=base+cell*.25;
                 const auto chord=chordPerBar?barChord:chordForBeat(s,begin+at);const int tones[]{0,chord.third,chord.fifth};const int degree=techno?technoDegrees[phrase][i]:electroDegrees[phrase][i];
                 int interval=tones[degree];
                 const bool cadence=bar%4==3&&i==count-1;
