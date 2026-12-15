@@ -16,6 +16,10 @@ inline void verify(const std::string& folder={}){
             check(p.sections.front().type==Section::intro&&p.sections.back().type==Section::outro,"every automatic song has real DJ bookends");
             for(size_t si=0;si<p.sections.size();++si){const auto& s=p.sections[si];
                 if(s.type==Section::intro||s.type==Section::outro)check(s.bars==16||s.bars==32||((genre==(int)fga::Genre::gospel||genre==(int)fga::Genre::neoSoul||genre==(int)fga::Genre::chill)&&s.bars==8),"DJ passages retain 16/32-bar lengths independently of harmony (song genres: 8 too)");
+                if(genre==int(Genre::gospel)||genre==int(Genre::neoSoul)||genre==int(Genre::chill)){
+                    if(s.type==Section::breakdown||s.type==Section::buildup||s.type==Section::outro)
+                        check(s.bars==8||s.bars==16,"song transitions and outros use short phrase lengths");
+                }
                 if(s.type==Section::breakdown){
                     size_t next=si+1;while(next<p.sections.size()&&p.sections[next].type!=Section::drop)++next;
                     check(next<p.sections.size(),"every automatic breakdown leads to a musical return");

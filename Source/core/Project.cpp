@@ -1448,7 +1448,7 @@ void varyForm(Project& p,std::uint32_t seed) {
         if(valid.empty())return grid;
         return valid[(size_t)(mix(seed+(std::uint32_t)index*97U)%valid.size())];
     };
-    std::vector<int> next;int before=0,after=0;
+    std::vector<int> next;int before=0,after=0,alternateEnd=0;
     for(size_t i=0;i<p.sections.size();++i){
         const auto type=p.sections[i].type;
         const int io[]{16,32},bb[]{8,16},body[]{16,24,32,32};   // 32 bars at most: a 48-bar loop of one verse or drop made a ten-minute, repetitive song (32 counts twice: the common length)
@@ -1460,22 +1460,20 @@ void varyForm(Project& p,std::uint32_t seed) {
         const int g=p.settings.genre;const bool song=g==(int)Genre::gospel||g==(int)Genre::neoSoul||g==(int)Genre::chill;
         if((type==Section::intro||type==Section::outro)&&g==(int)Genre::afroHouse){choices=io+1;count=1;}
         if(song&&(type==Section::intro||type==Section::outro)){choices=g==(int)Genre::gospel&&type==Section::intro?io:songIo;count=g==(int)Genre::gospel&&type==Section::intro?1:2;}
-        else if(song&&choices==body){choices=type==Section::main?songVerse:songBody;count=3;}
+        else if(song&&(type==Section::main||type==Section::drop)){choices=type==Section::main?songVerse:songBody;count=3;}
         else if(type==Section::breakdown||type==Section::buildup){choices=bb;count=2;}
         const int grid=type==Section::main||type==Section::drop?phrase:8;
         const int shortPhrase[]{8,16};const bool preview=p.sections[i].name=="Theme preview"||p.sections[i].name=="Theme response";
         const int pick=preview?pickLength(shortPhrase,2,(int)i,8):pickLength(choices,count,(int)i,grid);
+        // A different total must still respect this section's role,
+        // phrase grid and genre (including fixed Afro bookends).
+        if(i+1==p.sections.size()&&!preview)
+            for(int k=0;k<count;++k)if(choices[k]!=pick&&choices[k]%grid==0){
+                alternateEnd=choices[k];break;
+            }
         next.push_back(pick);before+=p.sections[i].bars;after+=pick;
     }
-    if(after==before){
-        const auto type=p.sections.back().type;
-        const int io[]{16,32},bb[]{8,16},body[]{16,24,32,32};
-        const int* choices=body;int count=4;
-        if(type==Section::intro||type==Section::outro){choices=io;count=2;}
-        else if(type==Section::breakdown||type==Section::buildup){choices=bb;count=2;}
-        if(type==Section::outro&&p.settings.genre==(int)Genre::afroHouse)count=0;   // the 32-bar mix-out stays
-        for(int k=0;k<count;++k)if(choices[k]!=next.back()&&choices[k]%8==0){next.back()=choices[k];break;}
-    }
+    if(after==before&&alternateEnd)next.back()=alternateEnd;
     for(size_t i=0;i<next.size();++i)if(next[i]!=p.sections[i].bars)resizeFormSection(p,(int)i,next[i]);
 }
 // Without locks a new song follows the current settings: a factory form of
