@@ -3739,7 +3739,16 @@ static void ensemblePlan(Project& p,const std::function<bool(int,int)>& fresh){
         const double s0=p.sectionStart(si);const int phrases=p.sections[(size_t)si].bars/4;
         for(int k=0;k<phrases;++k){const double from=s0+k*16.,to=from+16.;
             if(!(playsIn(p,0,from,to)&&playsIn(p,2,from,to)&&playsIn(p,3,from,to)&&playsIn(p,leadTrack,from,to)))continue;
-            if(guitarGroove&&k%2==0)continue;if(type==Section::drop&&k==0)continue;   /* the drop's first phrase opens with everyone */const int rest=guitarGroove||k%2==1?2:3;auto& t=p.tracks[(size_t)rest];if(t.locked)continue;   // the pad opens each section; the guitar rests first
+            if(guitarGroove&&k%2==0)continue;
+            if(type==Section::drop&&k==0)continue;
+            // When the guitar has sat out the opening eight bars, let
+            // it answer the strings instead of extending the rest to twelve.
+            // Continue trading four-bar phrases from that entrance.
+            const bool band=g==Genre::soulful||g==Genre::gospel||g==Genre::neoSoul;
+            const bool exchange=band && !guitarGroove && type==Section::drop && k>=2
+                && !playsIn(p,3,s0,s0+32.) && playsIn(p,2,s0,s0+32.);
+            const int rest=guitarGroove || ((k%2==1)!=exchange) ? 2 : 3;
+            auto& t=p.tracks[(size_t)rest];if(t.locked)continue;
             for(size_t ci=0;ci<t.clips.size();++ci){if(!fresh(rest,(int)ci))continue;auto& c=t.clips[ci];if(c.locked||c.loopLength>0)continue;const double at=p.clipStart(rest,(int)ci);
                 const size_t before=c.notes.size();std::vector<Note> kept;for(const auto& n:c.notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.)continue;Note m=n;if(b<from&&b+m.length>from)m.length=std::max(1./16.,from-b);kept.push_back(m);}
                 if(kept.size()*4>=before&&kept.size()>=4)c.notes=std::move(kept);}}}   // never more than three quarters of a take
