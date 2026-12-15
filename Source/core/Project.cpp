@@ -2644,7 +2644,14 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
             const auto& iv=sgk::scaleIntervals(hh.scale);std::vector<int> scale;for(int q=lo;q<=hi;++q){const int pc=((q-hh.key)%12+12)%12;if(std::find(iv.begin(),iv.end(),pc)!=iv.end())scale.push_back(q);}
             if(scale.empty())return -1;const int floorQ=drop?floorPitch:60;size_t base=0;
             while(base<scale.size()&&(scale[base]<floorQ||((scale[base]-ch.rootPc)%12+12)%12!=0))++base;if(base>=scale.size()){base=0;while(base<scale.size()&&scale[base]<floorQ)++base;if(base>=scale.size())base=scale.size()-1;}
-            static const int steps[]{0,1,2,4,5,7,8,9,11};const size_t at2=std::min(scale.size()-1,base+(size_t)steps[std::clamp(tone,0,8)]);int q=scale[at2];
+            static const int steps[]{0,1,2,4,5,7,8,9,11};
+            // Turn the returning line back down through the scale at the
+            // range ceiling instead of flattening the answer to one note.
+            const int degree=int(base)+steps[std::clamp(tone,0,8)];
+            const int top=int(scale.size())-1;
+            const int index=laterDrop&&!p.settings.vocalsPresent&&degree>top
+                ?std::max(0,2*top-degree):std::min(top,degree);
+            int q=scale[(size_t)index];
             if(strong){auto chordTone=[&](int x){const int r=((x-ch.rootPc)%12+12)%12;return r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12);};
                 for(int d=0;d<=4;++d){if(q-d>=lo&&chordTone(q-d)){q-=d;break;}if(q+d<=hi&&chordTone(q+d)){q+=d;break;}}}
             return q;};
