@@ -3280,6 +3280,30 @@ static void leadContour(Project& p,const std::function<bool(int,int)>& fresh){
             if(d==0){int dir=next.pitch>prev.pitch?1:next.pitch<prev.pitch?-1:(i%2?1:-1);q=neighbour(prev.pitch,dir);}
             else if(std::abs(d)>=5)q=neighbour(prev.pitch,d>0?1:-1);
             if(q!=n.pitch&&q>=55&&q<=91){n.pitch=q;changed=true;}}
+        // Resolve octave dips at the Afro answer/call boundary after
+        // contour shaping. Connect the two neighbours via the active chord.
+        if(p.settings.genre==afroHouseGenre && type==Section::drop && !p.settings.vocalsPresent
+           && !p.settings.guitarLead && t.engine.pattern<0){
+            for(size_t i=1;i+1<c.notes.size();++i){
+                auto& n=c.notes[i];
+                const auto& next=c.notes[i+1];
+                const auto& prev=c.notes[i-1];
+                const double phase=std::fmod(next.start+.08,32.);
+                if(next.start<32 || phase<16 || phase>=18 || next.start-n.start>2.05
+                   || n.start-prev.start>2.05 || std::abs(next.pitch-n.pitch)<=9)continue;
+                const auto chord=chordAtBeat(h,at+n.start+.01);
+                int cost=std::abs(next.pitch-n.pitch)+std::abs(n.pitch-prev.pitch);
+                for(int q=std::max(60,t.engine.rangeLow);q<=std::min(86,t.engine.rangeHigh);++q){
+                    const int iv=(q-chord.rootPc+12)%12;
+                    if(iv!=0 && iv!=chord.third && iv!=chord.fifth && iv!=chord.seventh)continue;
+                    const int left=std::abs(q-prev.pitch),right=std::abs(next.pitch-q);
+                    if(!left || !right || left>7 || right>7 || left+right>=cost)continue;
+                    cost=left+right;
+                    n.pitch=q;
+                    changed=true;
+                }
+            }
+        }
         if(changed)tidyNotes(c,p.clipLength(leadTrack,(int)ci));}
 }
 static void leadAnswer(Project& p,const std::function<bool(int,int)>& fresh){
