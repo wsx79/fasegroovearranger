@@ -83,6 +83,9 @@ inline void verify(){
                 const auto chord=chordAtBeat(sparse.settings,last.start);
                 const int iv=(last.pitch-chord.rootPc+120)%12;
                 check(iv==0||iv==chord.third,"sparse lead closes on the root or third");
+                const auto count=lead.notes.size();
+                if(count>=3)check(last.pitch!=lead.notes[count-2].pitch ||
+                                  last.pitch!=lead.notes[count-3].pitch,"sparse cadence avoids a third identical attack");
             }
         }
         for(int key=0;key<12;++key)for(int steps:{8,16,32})for(double begin:{0.,1.25}){

@@ -234,7 +234,16 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
                     // a passing tone of the section's scale: the 2nd / 4th / 6th above the root, lowered a semitone when the scale has it flat (Phrygian, Aeolian over v)
                     auto inScale=[&](int pc){pc=((pc%12)+12)%12;for(int d=0;d<7;++d)if(((sgk::buildChord(s.key,s.scale,d,sgk::Extension::triad).rootPc%12)+12)%12==pc)return true;return false;};
                     if(!inScale(chord.rootPc+iv))iv=inScale(chord.rootPc+iv-1)?iv-1:inScale(chord.rootPc+iv+1)?iv+1:interval;interval=iv;}
-                if(cadence)interval=contour%2?0:chord.third;
+                if(cadence){
+                    interval=contour%2?0:chord.third;
+                    // A sparse answer can already have struck the target
+                    // twice. Resolve to the other guide tone in that case.
+                    const auto size=clip.notes.size();
+                    if(lastHit<count-1 && size>=2 && clip.notes[size-2].start>=base-.05 &&
+                       clip.notes[size-2].pitch==clip.notes.back().pitch &&
+                       (clip.notes.back().pitch-chord.rootPc-interval)%12==0)
+                        interval=interval==0?chord.third:0;
+                }
                 else if(!techno&&!mixing&&!breakdown&&i==count-2&&cell%4!=0){auto colour=s;colour.extension=2;const auto extended=chordForBeat(colour,begin+at);const int upper=contour%2?extended.seventh:extended.ninth;if(upper>=0)interval=upper;}
                 const int voiced=nearestPitch(chord.rootPc+interval,previousLead,60,84);previousLead=voiced;const int pitch=std::clamp(voiced+12*e.globalOctave,0,127);const double gate=breakdown?.8:techno?.13:std::clamp(e.gate*.55,.12,.3);
                 note(at,cadence?std::max(gate,techno?.25:.35):gate,pitch,(i==0?drop?106:94:drop?93:81)+(int)(draw(motif+i*17U)%5),answer?1:0);
