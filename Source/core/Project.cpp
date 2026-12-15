@@ -2940,7 +2940,24 @@ static void latinMontuno(Clip& c,double beats,double swing=0){   // swing: the b
         for(const auto& n:play){Note m=n;m.start=std::min(beats-1./32.,at+(step%2?swing:0.));m.length=std::min(.22,beats-m.start);m.velocity=std::clamp(n.velocity+(step%4==0?6:step%2?-8:0),1,127);out.push_back(m);}}
     if(out.size()>=3){c.notes=out;tidyNotes(c,beats);}
 }
-static void pianoMotif(Clip& c,const Project& p,double length){
+// Keep the recognisable head of the call. When the player has written
+// a different ending, let it survive the third-bar recall. Split only at
+// chord attacks, never in the middle of a rolled voicing.
+static double pianoHandoff(Genre genre,unsigned seed,int phrase){
+    const bool early=(mix(seed+unsigned(phrase/4)*977U)&1u)!=0;
+    switch(genre){
+        case Genre::jackinHouse: return early?1.:2.;
+        case Genre::pianoJack: return early?1.5:2.5;
+        case Genre::ukGarage: return early?1.25:2.25;
+        case Genre::afroHouse: return early?1.5:3.;
+        case Genre::latinHouse: return early?2.:3.;
+        case Genre::pianoHouse: return early?2.:2.5;
+        case Genre::ninetiesHouse: return early?2.5:3.;
+        case Genre::danceStabs: return early?1.:1.5;
+        default: return 4.;
+    }
+}
+static void pianoMotif(Clip& c,const Project& p,double length,bool develop){
     if(isElectronicGenre(p.settings.genre)||c.notes.size()<8)return;
     {   // decisions read the written grid (1/32), so a feel that moves a chord a few ms never changes them
         const int bars=(int)std::floor(length/4+1e-9);auto q=[](double x){return std::round(x*8)/8;};
@@ -2957,6 +2974,35 @@ static void pianoMotif(Clip& c,const Project& p,double length){
                 double len=0;for(const auto& n:g)len=std::max(len,n.length);len=std::min(len,to*4+4-at-1./64.);if(len<1./32.)continue;
                 const int vel=(int)std::lround(g.front().velocity*scale);
                 for(const auto& n:*chord){Note m=n;m.start=at;m.length=len;m.velocity=std::clamp(vel+(n.velocity-chord->front().velocity),1,127);made.push_back(m);}}
+            const auto genre=static_cast<Genre>(p.settings.genre);
+            const double split=develop?pianoHandoff(genre,c.seed,phrase):4.;
+            if(split<4.){
+                const double boundary=to*4.+split;
+                const auto tail=std::find_if(dst.begin(),dst.end(),[&](const auto& group){
+                    return q(group.front().start)>=boundary;
+                });
+                if(tail!=dst.end()&&!made.empty()&&q(made.front().start)<boundary){
+                    made.erase(std::remove_if(made.begin(),made.end(),[&](const Note& n){
+                        return q(n.start)>=boundary;
+                    }),made.end());
+                    const double arrival=tail->front().start;
+                    for(auto& n:made)n.length=std::min(n.length,std::max(.04,arrival-n.start-.03));
+                    for(auto it=tail;it!=dst.end();++it){
+                        // Quick chord pairs in Jackin' trade registers. Leave
+                        // the anchor intact and release the lower hand on the reply.
+                        const bool shortReply=(genre==Genre::jackinHouse||genre==Genre::pianoJack||
+                                               genre==Genre::danceStabs)&&it!=dst.begin()&&
+                            q(it->front().start)-q((it-1)->front().start)<=.5;
+                        const int low=std::min_element(it->begin(),it->end(),[](const Note& a,const Note& b){
+                            return a.pitch<b.pitch;
+                        })->pitch;
+                        for(auto n:*it){
+                            if(shortReply&&it->size()>=3&&n.pitch==low)n.length=std::min(n.length,.12);
+                            made.push_back(n);
+                        }
+                    }
+                }
+            }
             if(made.empty())continue;
             c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return q(n.start)>=to*4-1e-9&&q(n.start)<to*4+4-1e-9;}),c.notes.end());
             c.notes.insert(c.notes.end(),made.begin(),made.end());changed=true;}
@@ -3734,7 +3780,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
             if(ti==0||ti==2||ti==3)fitSustainedTensions(clip,p,guide,p.clipStart(ti,(int)si),period);
             if(guide>=0&&guide<(int)p.sections.size()&&p.sections[(size_t)guide].energy>=0){const double v=energyVelocity(p.sections[(size_t)guide].energy);for(auto& n:clip.notes)n.velocity=std::clamp((int)std::lround(n.velocity*v),1,127);}
             if(ti==1&&e.pattern<0&&!isElectronicGenre(s.genre))bassApproach(clip,p,p.clipStart(ti,(int)si),beats);
-            if(ti==0&&e.pattern<0){pianoMotif(clip,p,beats);pianoTake(clip,p,beats);}
+            if(ti==0&&e.pattern<0){pianoMotif(clip,p,beats,!t.freeTimeline&&beats>=32.&&period<=0&&(type==Section::main||type==Section::drop));pianoTake(clip,p,beats);}
             if(ti==2&&e.pattern<0&&!isElectronicGenre(s.genre)){chordTake(clip,0x51a77e55U,beats,false);const int sm=s.stringsMode;if(sm>=(int)sgk::StringsMode::pad&&sm<=(int)sgk::StringsMode::widePad)padRhythm(clip,(int)(mix(s.seed^0x7f4a7c15U)%5),beats);}   // string pads: each take its own voicing and restrike (no anticipation: a pad holds its chord)
             if(ti==3&&e.pattern<0&&s.genre==latinHouseGenre&&!p.settings.guitarLead)latinMontuno(clip,beats,.25/3.*takeFeel(e.swing,clip.feel[1],s.swing));   // a chosen pattern plays as written; on the band's swing (it was straight)
             if(t.engine.humanizeSeed&&(!isDrumTrack(ti)||isElectronicGenre(p.settings.genre)))applyFeelSeed(clip,t.engine.humanizeSeed,takeFeel(t.engine.humanize,clip.feel[2],p.settings.humanize));
