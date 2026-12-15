@@ -2093,7 +2093,47 @@ static void additiveLift(Project& p,Scope scope,int track,int section,int lastCl
             if(reply)add(c,at,finish-1.,.16,T,74,0);
             add(c,at,finish-.5,.15,T,96,0);
         }else{
-            for(int k=0;k<3;++k)add(c,at,finish-1.5+k*.5,.42,below[(size_t)(2-k)],88+k*6,0);
+            // Approach the incoming root from the outgoing chord. Alternate
+            // direction on returns without changing the harmony or the stop.
+            int occurrence=0;
+            for(int j=1;j<si;++j)
+                if(p.sections[j].type==Section::drop&&p.sections[j-1].type==Section::buildup)++occurrence;
+            const auto idea=mix(p.settings.seed^0xb2d42c17U);
+            const bool descend=((idea+occurrence)&1u)!=0;
+            int neighbour=below.front();
+            if(descend)for(int q=T+1;q<T+12;++q){
+                const int pc=((q-dh.key)%12+12)%12;
+                if(std::find(iv.begin(),iv.end(),pc)!=iv.end()){neighbour=q;break;}
+            }
+            const bool sparse=genre==Genre::deepHouse||genre==Genre::chill;
+            const bool clipped=genre==Genre::jackinHouse||genre==Genre::pianoJack||
+                               genre==Genre::discoHouse||genre==Genre::ukGarage;
+            const bool hands=isAfroLatinGenre(p.settings.genre);
+            const double pickup=sparse?1.5:clipped?.75:hands?1.25:reply?1.75:1.5;
+            const auto outgoing=chordAt(finish-pickup);
+            int start=neighbour;
+            for(int step=1;step<=5;++step){
+                const int pitch=neighbour+(descend?step:-step);
+                const int interval=(pitch-outgoing.rootPc+12)%12;
+                const int pc=((pitch-dh.key)%12+12)%12;
+                if(interval!=0&&interval!=outgoing.third&&interval!=outgoing.fifth&&interval!=outgoing.seventh)continue;
+                if(std::find(iv.begin(),iv.end(),pc)!=iv.end()){start=pitch;break;}
+            }
+            const double lastBeat=clipped||hands?.25:.5;
+            if(start!=neighbour){
+                const bool run=!sparse&&!hands&&!clipped&&std::abs(start-neighbour)>2;
+                const double space=pickup-lastBeat;
+                add(c,at,finish-pickup,clipped?.16:run?.4:space-.12,start,86,0);
+                if(run){
+                    for(int pitch=neighbour+(descend?1:-1);pitch!=start;pitch+=descend?1:-1){
+                        const int pc=((pitch-dh.key)%12+12)%12;
+                        if(std::find(iv.begin(),iv.end(),pc)==iv.end())continue;
+                        add(c,at,finish-1.,.34,pitch,90,0);
+                        break;
+                    }
+                }
+            }
+            add(c,at,finish-lastBeat,lastBeat-.09,neighbour,96,0);
         }
         limit=stop;});
 }

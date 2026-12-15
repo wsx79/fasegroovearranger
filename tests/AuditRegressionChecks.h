@@ -45,6 +45,22 @@ inline void verifyAuditRegressions(){
         }
         check(tested,"long drop fixture");
     }
+    {
+        auto song=newProject((int)Genre::deepHouse);
+        generate(song,Scope::song,0,0,4242);
+        std::vector<std::vector<std::pair<int,int>>> entries;
+        for(size_t i=1;i<song.sections.size();++i){
+            if(song.sections[i].type!=Section::drop||song.sections[i-1].type!=Section::buildup)continue;
+            entries.emplace_back();
+            const double end=4.*song.sections[i-1].bars;
+            for(const auto& n:song.tracks[leadTrack].clips[i-1].notes){
+                check(n.start+n.length<=end+.001,"pickup ends before the new harmony");
+                entries.back().emplace_back((int)std::lround((end-n.start)*4),n.pitch);
+            }
+        }
+        check(entries.size()>=2&&!entries[0].empty()&&!entries[1].empty()&&entries[0]!=entries[1],
+              "Deep House varies the approach on the second drop");
+    }
     for(int genre:{technoGenre,electroHouseGenre}){
         auto song=newProject(genre);
         generate(song,Scope::song,0,0,4242);
