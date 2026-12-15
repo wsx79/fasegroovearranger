@@ -221,6 +221,11 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
                 const int cycle=develop&&techno&&!answer?0:
                                 develop&&!techno&&bar%8<2?0:evolve;
                 const int phrase=(contour+evolve*3+(answer?1+reply%3:0))%8,figure=(rhythm+cycle*5+(answer?1+reply%5:0))%8,cell=techno?technoCells[figure][i]:electroCells[figure][i];const double at=base+cell*.25;
+                // In the developed Electro exchange, hand the back half
+                // of the bar to the keys. On the bass turn the lead keeps
+                // its full answer. Preserve the opening and four-bar close.
+                if(!techno && keysSpeak && evolve>0 && !s.vocalsPresent &&
+                   bar%4!=3 && cell>=8)continue;
                 const auto chord=chordPerBar?barChord:chordForBeat(s,begin+at);const int tones[]{0,chord.third,chord.fifth};const int degree=techno?technoDegrees[phrase][i]:electroDegrees[phrase][i];
                 int interval=tones[degree];
                 const bool cadence=bar%4==3&&i==lastHit;
