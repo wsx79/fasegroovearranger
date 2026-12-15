@@ -27,6 +27,24 @@ inline void verifyAuditRegressions(){
         check(p.tracks[0].clips==untouched,"clip regeneration leaves other tracks untouched");
     }
     for(int genre:{technoGenre,electroHouseGenre}){
+        auto song=newProject(genre);
+        generate(song,Scope::song,0,0,4242);
+        int drop=0;
+        while(drop<(int)song.sections.size()&&song.sections[drop].type!=Section::drop)++drop;
+        check(drop<(int)song.sections.size(),"electronic response has a drop");
+        if(drop<(int)song.sections.size()){
+            const auto& keys=song.tracks[0].clips[drop];
+            std::set<int> call,answer;
+            for(const auto& n:keys.notes){
+                const int step=(int)std::lround(n.start*4);
+                if(step<64)call.insert(step);
+                else if(step<128)answer.insert(step-64);
+            }
+            check(!call.empty()&&!answer.empty()&&call!=answer,"second four bars develop the stab rhythm");
+            const auto bass=song.tracks[1].clips;
+            generateNewTake(song,Scope::clip,0,drop,93512);
+            check(song.tracks[1].clips==bass,"changing the electronic keys leaves the bass take intact");
+        }
         auto p=newProject(genre);p.sections={{Section::main,4,"Main"}};p.normalise();generate(p,Scope::track,leadTrack);
         const auto baseline=p.tracks[leadTrack].clips[0].notes;check(!baseline.empty(),"electronic lead octave fixture");
         for(int octave:{-2,-1,1,2}){p.tracks[leadTrack].engine.globalOctave=octave;generate(p,Scope::track,leadTrack);auto expected=baseline;

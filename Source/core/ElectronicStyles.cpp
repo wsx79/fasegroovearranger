@@ -113,6 +113,17 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
     // Include the following bar in previews: humanisation can anticipate its
     // first attack across the window boundary. The fingerprint trims the tail.
     for(int bar=0;bar<bars&&(previewBeats<=0||bar*4.<previewBeats+4.);++bar){const double base=bar*4.;const double segment=s.chordSteps*.25;const bool chordPerBar=segment>=4.&&std::fmod(begin,4.)<1e-9;const auto barChord=chordForBeat(s,begin+base);const auto variation=draw(motif+bar*313U);const bool fill=!mixing&&e.fillEvery>0&&(bar+1)%e.fillEvery==0;
+        // A shared phrase cue independent of track seeds and generation order.
+        // Leave the opening four bars intact. In the answer, trade one beat
+        // (Techno) or half a bar (Electro) without disturbing the bass anchor.
+        const auto turn=draw(s.seed+unsigned(section+1)*131U+unsigned(bar/8)*977U);
+        const int exchange=4+int(turn%3);
+        const bool trade=drop&&clip.loopLength<=0&&beats>=32.&&
+                         !p.tracks[0].mute&&!p.tracks[1].mute&&
+                         (bar%8==exchange||bar%8==exchange+1);
+        const bool keysFirst=(turn&8U)!=0;
+        const bool keysSpeak=trade&&((bar%8==exchange)==keysFirst);
+        const int answerBeat=techno?1+int((turn>>4)%3):2;
         if(track==1){
             if(build&&bar>=bars-2)continue;
             if(breakdown){if(bar%4==0){const auto chord=chordForBeat(s,begin+base);note(base,1.4,36+chord.rootPc,70);}continue;}
@@ -123,6 +134,10 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
             // the Electro drop rolls: its own rolling or gallop figure, not the main's line again (the two sounded alike)
             const auto drawn=draw(motif+97U)%(std::uint32_t)std::size(cells);static constexpr unsigned dropFigures[4]{8u,9u,10u,11u};const auto figure=drop&&!techno?dropFigures[(drawn+(unsigned)std::lround(std::max(0.,begin)/32.))%4u]:drawn;   // four rolling, offbeat and gallop figures: one drop is not the next
             for(int cell:cells[figure]){if(cell<0)break;if(cell!=cells[figure][0]&&(variation+(unsigned)cell*17)%100>(unsigned)(35+density*65))continue;
+                // Let the keys occupy the gap. Keep the first bass attack
+                // and the pulse of the rolling line even in the answer.
+                if(keysSpeak&&cell!=cells[figure][0]&&cell%4!=0&&
+                   (techno?cell/4==answerBeat:cell>=8&&cell%4!=2))continue;
                 const double at=base+cell*.25;const auto chord=chordPerBar?barChord:chordForBeat(s,begin+at);int pitch=24+chord.rootPc;if(pitch<28)pitch+=12;
                 // Root anchors, with fifth/octave answers inside the same chord.
                 // Repeat the two-bar idea; small phrase-end changes develop it.
@@ -143,7 +158,17 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
                 const bool single=(contour>>3)%4==0,pickup=(contour>>6)%3==0&&bar%4==3&&!breakdown&&!mixing;const int low=(contour>>9)%3==0?43:48;
                 const int count=(stabBeats[fig][1]>=0&&!single?2:1)+(pickup?1:0);
                 for(int h=0;h<count;++h){
-                    const double at=base+(pickup&&h==count-1?3.75:stabBeats[fig][h]);const auto chord=chordForBeat(s,begin+at);
+                    const bool pickupNote=pickup&&h==count-1;
+                    double pos=pickupNote?3.75:stabBeats[fig][h];
+                    if(trade&&!pickupNote){
+                        if(!keysSpeak&&h>0)continue;
+                        if(keysSpeak&&h==count-1-int(pickup)){
+                            // Preserve the offbeat subdivision, move only the echo.
+                            const double echo=answerBeat+pos-std::floor(pos);
+                            if((h==0||echo>stabBeats[fig][0]+.25)&&(!pickup||echo<3.5))pos=echo;
+                        }
+                    }
+                    const double at=base+pos;const auto chord=chordForBeat(s,begin+at);
                     const int root=nearestPitch(chord.rootPc,previousRoot,low,low+12);previousRoot=root;const double length=breakdown?1.25:.16;
                     note(at,length,root,breakdown?55:70);note(at,length,root+chord.fifth,64);
                     if(!mixing&&!breakdown)note(at,length,root+12,57);
@@ -154,8 +179,14 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
                     {.5,1.75,2.5,3.5,-1},{0,1.5,2.5,3.25,-1},{.75,1.5,2.5,3.75,-1},{.5,1.25,2.75,3.5,-1}};
                 const int fig=(rhythm+(bar%4>=2?reply%5:0))%std::size(stabs);
                 const int rest=(int)((contour>>3)%6);   // one inner stab may rest in each take
-                for(int hit=0;hit<(breakdown?1:6);++hit){if(!breakdown&&stabs[fig][hit]<0)break;if(!breakdown&&hit>0&&hit==rest)continue;const double at=base+(breakdown?1.:stabs[fig][hit]);
-                    const auto chord=chordForBeat(s,begin+at);previousVoicing=voiceTriad(chord,previousVoicing);                    for(size_t voice=0;voice<previousVoicing.size();++voice)note(at,breakdown?1.25:.18,previousVoicing[voice],(breakdown?52:hit==0?72:63)-(int)voice*3);
+                for(int hit=0;hit<(breakdown?1:6);++hit){if(!breakdown&&stabs[fig][hit]<0)break;if(!breakdown&&hit>0&&hit==rest)continue;
+                    const double pos=breakdown?1.:stabs[fig][hit];
+                    if(trade&&!keysSpeak&&pos>=2.)continue;
+                    const double at=base+pos;
+                    const auto chord=chordForBeat(s,begin+at);previousVoicing=voiceTriad(chord,previousVoicing);
+                    const double duration=breakdown?1.25:(keysSpeak&&pos>=2.? .34:.18);
+                    for(size_t voice=0;voice<previousVoicing.size();++voice)
+                        note(at,duration,previousVoicing[voice],(breakdown?52:hit==0?72:63)-(int)voice*3);
                 }
             }else{
                 static constexpr double answers[]{.5,1.25,1.5,1.75,2.25,2.5,2.75,3.5};
