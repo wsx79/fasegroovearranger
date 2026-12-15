@@ -3329,16 +3329,21 @@ static void leadContour(Project& p,const std::function<bool(int,int)>& fresh){
             if(d==0){int dir=next.pitch>prev.pitch?1:next.pitch<prev.pitch?-1:(i%2?1:-1);q=neighbour(prev.pitch,dir);}
             else if(std::abs(d)>=5)q=neighbour(prev.pitch,d>0?1:-1);
             if(q!=n.pitch&&q>=55&&q<=91){n.pitch=q;changed=true;}}
-        // Resolve octave dips at the Afro answer/call boundary after
-        // contour shaping. Connect the two neighbours via the active chord.
-        if(p.settings.genre==afroHouseGenre && type==Section::drop && !p.settings.vocalsPresent
+        // Connect the two neighbours via the active chord. Keep the
+        // Afro handoff, Neo Soul pickups and Chill legato answers distinct.
+        const auto genre=Genre(p.settings.genre);
+        if((genre==Genre::afroHouse || genre==Genre::neoSoul || genre==Genre::chill)
+           && type==Section::drop && !p.settings.vocalsPresent
            && !p.settings.guitarLead && t.engine.pattern<0){
             for(size_t i=1;i+1<c.notes.size();++i){
                 auto& n=c.notes[i];
                 const auto& next=c.notes[i+1];
                 const auto& prev=c.notes[i-1];
                 const double phase=std::fmod(next.start+.08,32.);
-                if(next.start<32 || phase<16 || phase>=18 || next.start-n.start>2.05
+                if(genre==Genre::afroHouse && (next.start<32 || phase<16 || phase>=18))continue;
+                if(genre==Genre::neoSoul && (n.length>=1. || std::abs(n.start-std::round(n.start))<.1))continue;
+                if(genre==Genre::chill && (n.start+n.length+.25<next.start || phase<4.))continue;
+                if(next.start-n.start>2.05
                    || n.start-prev.start>2.05 || std::abs(next.pitch-n.pitch)<=9)continue;
                 const auto chord=chordAtBeat(h,at+n.start+.01);
                 int cost=std::abs(next.pitch-n.pitch)+std::abs(n.pitch-prev.pitch);
