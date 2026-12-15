@@ -2587,6 +2587,9 @@ static void leadMotifs(Project& p,const std::function<bool(int,int)>& fresh){
 // tones so it follows the harmony, comes back every two bars in every drop, its last return closing on another tail.
 // The lead's phrases never returned (similarity 0.17)
 // while the band stayed put: a hit is the other way round. Regenerating the lead draws another hook.
+static bool playsIn(const Project& p,int ti,double from,double to){const auto& t=p.tracks[(size_t)ti];if(t.mute)return false;for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(ti,(int)ci);
+        for(const auto& n:t.clips[ci].notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.)return true;}}return false;}
+
 static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
     if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre))return;auto& t=p.tracks[(size_t)leadTrack];
     if(t.locked||t.instrument=="sample"||t.engine.pattern>=0)return;
@@ -2729,6 +2732,34 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                         cadence[j].tone=hook[cadence.size()-1-j].tone;
                 }
             }
+            // Afro: if the guitar takes over in bar six, complete the
+            // lead's answer in bar four, leaving the next call open.
+            bool guitarReply=false;
+            if(p.settings.genre==afroHouseGenre && cycle>0 && !p.settings.vocalsPresent
+               && !p.settings.guitarLead && !p.tracks[3].mute && phrase+24<=last){
+                const auto& guitar=p.tracks[3];
+                std::set<int> early,late;
+                for(size_t i=0;i<guitar.clips.size();++i){
+                    const double start=p.clipStart(3,(int)i)-at-phrase;
+                    if(start>=24 || start+p.clipLength(3,(int)i)<=12)continue;
+                    const auto& part=guitar.clips[i];
+                    if(part.loopLength>0 || part.audioOffset>=0)continue;
+                    for(const auto& note:part.notes){
+                        const int step=int(std::lround((start+note.start)*4));
+                        if(step>=48 && step<64)early.insert(step);
+                        if(step>=80 && step<96)late.insert(step);
+                    }
+                }
+                // ensemblePlan rests the rhythm guitar on alternate
+                // four-bar phrases when keys, pad and lead all play.
+                const double start=at+phrase;
+                const int block=int(std::lround((start-p.sectionStart(si))/16.));
+                const bool guitarRests=block>0 && block%2==0 && !guitar.locked
+                    && !guitar.freeTimeline && ci<guitar.clips.size() && fresh(3,(int)ci)
+                    && !guitar.clips[ci].locked && guitar.clips[ci].loopLength<=0
+                    && playsIn(p,0,start,start+16.) && playsIn(p,2,start,start+16.);
+                guitarReply=(early.empty() || guitarRests) && late.size()>=3;
+            }
             const int reps=drop?4:2;
             for(int r=0;r<reps;++r){const double o=drop?phrase+r*8:phrase+16+r*8;if(o>=length-1e-6||o>=last)break;
                 // a pickup into the phrase: two scale notes climbing to its first note
@@ -2738,14 +2769,14 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                         if(below.size()==2)for(int k=0;k<2;++k){const double b=b0-1.+k*.5;if(b<first-.5||b<0||b>=last-1./32.)continue;out.push_back({b,.42,below[(size_t)(1-k)],88+k*4,0});}}}
                 // Leave the second statement open for the rhythm section.
                 // On the return bring back the familiar answer after the variation.
-                const bool vary=(r==2)!=laterDrop;
+                const bool vary=(r==(guitarReply?1:2))!=laterDrop;
                 const auto& answer=vary?bridge:call;
                 // Let the band complete an inner phrase before the full
                 // refrain returns. Keep the pickup and the final cadence.
                 if(develop&&!finalPhrase&&r==1&&!style.hypnotic&&(turn&16U))continue;
                 std::vector<H> statement;
                 for(auto h:hook)if(h.at<4.)statement.push_back(h);
-                if(r==0||r==2){
+                if(r==0||r==(guitarReply?1:2)){
                     if(!statement.empty()&&!answer.empty())
                         statement.back().len=std::min(statement.back().len,answer.front().at-statement.back().at);
                     statement.insert(statement.end(),answer.begin(),answer.end());
@@ -3628,12 +3659,10 @@ static void ensemblePlan(Project& p,const std::function<bool(int,int)>& fresh){
     if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre))return;
     const auto g=(Genre)normaliseGenre(p.settings.genre);const bool guitarGroove=p.settings.guitarLead||g==Genre::jackinHouse||g==Genre::pianoJack||g==Genre::discoHouse;
     const int sm=p.settings.stringsMode;const bool pad=sm>=(int)sgk::StringsMode::pad&&sm<=(int)sgk::StringsMode::widePad;
-    auto playsIn=[&](int ti,double from,double to){const auto& t=p.tracks[(size_t)ti];if(t.mute)return false;for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(ti,(int)ci);
-        for(const auto& n:t.clips[ci].notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.)return true;}}return false;};
     for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;if(type!=Section::main&&type!=Section::drop)continue;
         const double s0=p.sectionStart(si);const int phrases=p.sections[(size_t)si].bars/4;
         for(int k=0;k<phrases;++k){const double from=s0+k*16.,to=from+16.;
-            if(!(playsIn(0,from,to)&&playsIn(2,from,to)&&playsIn(3,from,to)&&playsIn(leadTrack,from,to)))continue;
+            if(!(playsIn(p,0,from,to)&&playsIn(p,2,from,to)&&playsIn(p,3,from,to)&&playsIn(p,leadTrack,from,to)))continue;
             if(guitarGroove&&k%2==0)continue;if(type==Section::drop&&k==0)continue;   /* the drop's first phrase opens with everyone */const int rest=guitarGroove||k%2==1?2:3;auto& t=p.tracks[(size_t)rest];if(t.locked)continue;   // the pad opens each section; the guitar rests first
             for(size_t ci=0;ci<t.clips.size();++ci){if(!fresh(rest,(int)ci))continue;auto& c=t.clips[ci];if(c.locked||c.loopLength>0)continue;const double at=p.clipStart(rest,(int)ci);
                 const size_t before=c.notes.size();std::vector<Note> kept;for(const auto& n:c.notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.)continue;Note m=n;if(b<from&&b+m.length>from)m.length=std::max(1./16.,from-b);kept.push_back(m);}
@@ -3643,7 +3672,7 @@ static void ensemblePlan(Project& p,const std::function<bool(int,int)>& fresh){
     if(!guitarGroove){auto& gt=p.tracks[3];if(!gt.locked)for(size_t ci=0;ci<gt.clips.size();++ci){if(!fresh(3,(int)ci))continue;auto& c=gt.clips[ci];if(c.locked||c.loopLength>0||c.notes.size()<8)continue;
         const double at=p.clipStart(3,(int)ci),len=p.clipLength(3,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||(p.sections[(size_t)si].type!=Section::main&&p.sections[(size_t)si].type!=Section::drop))continue;
         std::sort(c.notes.begin(),c.notes.end(),byStartPitch);std::vector<Note> out;
-        for(double ph=0;ph<len-1e-6;ph+=16.){const bool lead=playsIn(leadTrack,at+ph,at+ph+16.);
+        for(double ph=0;ph<len-1e-6;ph+=16.){const bool lead=playsIn(p,leadTrack,at+ph,at+ph+16.);
             for(double half=ph;half<std::min(len,ph+16.)-1e-6;half+=2.){std::vector<Note> in;for(const auto& n:c.notes)if(n.start>=half-.125&&n.start<half+2.-.125)in.push_back(n);if(in.empty())continue;
                 if(!lead||in.size()<3||std::fmod(half,4.)<1.){out.insert(out.end(),in.begin(),in.end());continue;}   // the first half of each bar keeps the take's figure
                 const double first=in.front().start;for(const auto& n:in)if(n.start-first<1./24.){Note x=n;x.length=std::max(.25,std::min(len,half+2.)-x.start-.05);x.velocity=std::max(1,x.velocity-8);out.push_back(x);}}}
