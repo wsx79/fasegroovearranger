@@ -2427,11 +2427,43 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                         }
                     }
                 }
+                // Reprise the opening bass gesture under a busy snare instead
+                // of repeating the four-bar run. Keep its final approach and
+                // resolve all functions against the destination harmony.
+                std::vector<bool> reprise;
+                const auto genre=Genre(p.settings.genre);
+                if(part==1 && type==Section::drop && (genre==Genre::soulful||genre==Genre::gospel)
+                   && p.tracks.size()>5 && !t.freeTimeline && std::abs(at-from)<.001){
+                    const auto& drum=p.tracks[5];
+                    if(!drum.mute && !drum.freeTimeline && ci<drum.clips.size()
+                       && std::abs(p.clipStart(5,(int)ci)-from)<.001
+                       && drum.clips[ci].loopLength<=0 && drum.clips[ci].audioOffset<0){
+                        std::vector<int> strokes(bars);
+                        for(const auto& n:drum.clips[ci].notes){
+                            const int step=int(std::lround(n.start*4));
+                            if(step>=0 && step<bars*16 && step%4)++strokes[step/16];
+                        }
+                        reprise.resize(bars);
+                        for(int bar=4;bar<bars-1;++bar)
+                            reprise[bar]=strokes[bar]>=2 && strokes[bar]>strokes[bar-4];
+                    }
+                }
                 double engineVel=0,phraseVel=0;int engineCount=0;for(const auto& n:c.notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.){engineVel+=n.velocity;++engineCount;}}
                 for(const auto& e:phrase)phraseVel+=e.vel;phraseVel/=std::max<size_t>(1,phrase.size());const double gain=engineCount>0?std::clamp(engineVel/engineCount/std::max(1.,phraseVel),.7,1.35):1.;   /* the engine's dynamics: repeats still grow */
                 const auto engine=c.notes;std::vector<Note> out;std::uint32_t idx=0;for(const auto& n:c.notes){const double b=at+n.start;if(b<from-1./32.||b>=to-1./32.)out.push_back(n);}
                 auto slotOf=[&](double beat){return from+std::floor((beat-from+1e-6)/slot)*slot;};
                 for(double cycle=from-(cycleLength==16.?rot:0.);cycle<to-1e-6;cycle+=cycleLength)for(const auto& e0:score){auto e=e0;const auto v=mix(pick^(0x9e3779b9U*++idx)^(std::uint32_t)si*0x27d4eb2dU);
+                    if(!reprise.empty() && e.beat>=12. && e.beat<15.5){
+                        const int bar=int((cycle+12.-from)/4.);
+                        if(bar>=0 && bar<bars && reprise[bar]){
+                            // Match by ordinal to keep subsequent take decisions stable.
+                            auto first=std::find_if(score.begin(),score.end(),[](const auto& hit){return hit.beat>=12.;});
+                            const auto index=&e0-&*first;
+                            if(score[index].beat>=3.5)continue;
+                            e=score[index];
+                            e.beat+=12.;
+                        }
+                    }
                     const bool downbeat=std::fmod(e.beat,4.)<.05;if(!downbeat&&!again&&v%100<14)continue;   /* the player leaves a note out */
                     if(part==1&&!downbeat&&(v>>7)%100<18)e.fn=e.fn=="O"?"5":e.fn=="5"?"O":e.fn=="R"?"O":e.fn;   /* or answers with another chord tone */
                     if(part==0&&e.fn!="F"&&(v>>7)%100<20)e.fn=e.fn=="U"?"T":"U";
