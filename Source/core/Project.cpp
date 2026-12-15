@@ -2242,6 +2242,69 @@ inline std::vector<Token> parse(const char* text,bool comp){std::vector<Token> o
 }
 static const char* playedStyle(int genre,bool comp){const auto g=(Genre)genre;
     if(g==Genre::soulful||g==Genre::gospel)return "soul";if(g==Genre::neoSoul)return comp?"soul":"soul";if(g==Genre::deepHouse||g==Genre::chill)return "deep";if(g==Genre::discoHouse)return "disco";return nullptr;}
+static unsigned playedPick(unsigned seed,Section type,int part){
+    return mix(seed^(0x3f84d5b5U+(unsigned)type*0xb5470917U+(unsigned)part*0x9216d5d9U));
+}
+
+// Follow the bass player's underlying figure, before performance offsets,
+// anticipations and fills. This gives the same answer when only keys regenerate.
+static std::array<bool,64> bassFigure(int genre,const Clip& bass,Section type){
+    std::array<bool,64> attacks{};
+    const auto pick=playedPick(bass.seed,type,1);
+    std::vector<const char*> pool;
+    for(const auto& [key,value]:played::playedBassPhrases)
+        if(std::string(key)==playedStyle(genre,false))pool.push_back(value);
+    if(!pool.empty())for(const auto& hit:played::parse(pool[pick%pool.size()],false)){
+        const int step=(int(std::lround(hit.beat*4))+64-16*int((pick>>8)%4))%64;
+        if(hit.fn!="G")attacks[step]=true;
+    }
+    return attacks;
+}
+
+static double placeCompAnswer(Genre genre,const std::vector<played::Token>& answer,
+                              const std::array<bool,64>& attacks,double split,double fallback){
+    if(std::none_of(attacks.begin(),attacks.end(),[](bool hit){return hit;}))return fallback;
+    double best=fallback;
+    int bestScore=-10000;
+    for(int rotation=0;rotation<4;++rotation){
+        const double shift=std::fmod(fallback+rotation*4.,16.);
+        int score=0,count=0;
+        for(const auto& hit:answer){
+            const double pos=std::fmod(hit.beat-shift+16.,16.);
+            if(pos<split)continue;
+            const int step=(int)std::lround(pos*4);
+            if(step>=64)continue;
+            ++count;
+            const bool together=attacks[step],anchor=step%16==0;
+            const bool after=attacks[step-2]||attacks[step-1];
+            switch(genre){
+                case Genre::discoHouse:
+                    // Keep the octave pulse; let short stabs answer off it.
+                    score+=anchor?2:together?-1:after?3:1;
+                    break;
+                case Genre::chill:
+                    score+=hit.len>=1.?3:together?-1:0;
+                    break;
+                case Genre::deepHouse:
+                    score+=hit.len>=1.?(anchor?3:1):(together?-2:1);
+                    break;
+                case Genre::gospel:
+                    score+=together&&hit.fn=="F"?3:after?2:0;
+                    break;
+                case Genre::neoSoul:
+                    score+=together?-2:after&&step%4?4:1;
+                    break;
+                default: // Soulful
+                    score+=anchor?2:together?-2:after?3:1;
+                    break;
+            }
+        }
+        if(!count)continue;
+        score=score*16/count;
+        if(score>bestScore){bestScore=score;best=shift;}
+    }
+    return best;
+}
 static void playedBand(Project& p,Scope scope,int track,int section,int lastClip=-1){
     if((int)p.tracks.size()<2)return;
     for(int part:{1,0}){const char* style=playedStyle(p.settings.genre,part==0);if(!style)continue;auto& t=p.tracks[(size_t)part];
@@ -2252,7 +2315,7 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
             for(size_t ci=0;ci<t.clips.size();++ci){if(!editableTake(p,scope,track,section,part,(int)ci,lastClip))continue;auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0)continue;
                 const double at=p.clipStart(part,(int)ci),len=p.clipLength(part,(int)ci);if(at>=to||at+len<=from)continue;
                 int again=0;for(int sj=0;sj<si;++sj)again+=p.sections[(size_t)sj].type==type&&p.sections[(size_t)sj].bars>=8;   /* a repeated section plays its phrase fuller */
-                const auto pick=mix(c.seed^(0x3f84d5b5U+(std::uint32_t)type*0xb5470917U+(std::uint32_t)part*0x9216d5d9U));   /* each take: its own phrase, start bar and details */
+                const auto pick=playedPick(c.seed,type,part);   /* each take: its own phrase, start bar and details */
                 const auto phrase=played::parse(pool[(size_t)(pick%pool.size())],part==0);const double rot=part==0?2.*(double)((pick>>8)%8):4.*(double)((pick>>8)%4);   /* comping may start on the half bar */
                 // Keep the opening two bars as the signature. A different player
                 // phrase supplies the answering two bars on selected returns.
@@ -2261,6 +2324,13 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                 if(part==0&&pool.size()>1&&bars>=8){
                     const size_t other=(pick%pool.size()+1+mix(pick)%(pool.size()-1))%pool.size();
                     const auto answer=played::parse(pool[other],true);
+                    const auto& bass=p.tracks[1];
+                    std::array<bool,64> accents{};
+                    if(!bass.mute&&!bass.locked&&!bass.freeTimeline&&!t.freeTimeline&&ci<bass.clips.size()&&
+                       bass.instrument!="sample"&&bass.engine.pattern!=sgk::userPatternIndex()&&
+                       !bass.clips[ci].locked&&bass.clips[ci].loopLength<=0&&bass.clips[ci].audioOffset<0&&
+                       std::abs(p.clipStart(1,(int)ci)-from)<.001&&std::abs(at-from)<.001)
+                        accents=bassFigure(p.settings.genre,bass.clips[ci],type);
                     score.clear();
                     cycleLength=bars*4.;
                     for(int block=0;block<bars;block+=4){
@@ -2277,7 +2347,11 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                             }
                         };
                         add(phrase,0.,split,rot);
-                        if(change)add(answer,split,16.,(turn&16)?8.:0.);
+                        if(change){
+                            double shift=(turn&16)?8.:0.;
+                            shift=placeCompAnswer((Genre)p.settings.genre,answer,accents,split,shift);
+                            add(answer,split,16.,shift);
+                        }
                     }
                 }
                 double engineVel=0,phraseVel=0;int engineCount=0;for(const auto& n:c.notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.){engineVel+=n.velocity;++engineCount;}}

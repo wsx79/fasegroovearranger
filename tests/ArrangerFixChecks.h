@@ -72,6 +72,22 @@ inline void verifyInstrumentChanges(){
     check(trackPrint(k.tracks[1])==bass&&k.tracks[0].clips[1]==lockedPiano,"locked track and clip ignore panel changes");
 }
 inline void verifyEditorRegenerate(){
+    // The piano must hear the same bass figure on APPLY as on song creation.
+    for(auto style:{fga::Genre::soulful,fga::Genre::gospel,fga::Genre::deepHouse,
+                    fga::Genre::neoSoul,fga::Genre::discoHouse,fga::Genre::chill}){
+        auto song=fga::newProject((int)style);
+        fga::generate(song,fga::Scope::song,0,0,4242);
+        for(int i=0;i<(int)song.sections.size();++i){
+            if(song.sections[i].type!=fga::Section::drop)continue;
+            const auto notes=song.tracks[0].clips[i].notes;
+            const auto bass=song.tracks[1].clips;
+            fga::generate(song,fga::Scope::clip,0,i,0);
+            check(notes==song.tracks[0].clips[i].notes,"APPLY preserves the piano answer");
+            fga::generateNewTake(song,fga::Scope::clip,0,i,17231);
+            check(bass==song.tracks[1].clips,"new piano take preserves bass");
+            break;
+        }
+    }
     auto p=fga::newProject(1);
     p.tracks[0].clips[1].notes.clear();const auto other=p.tracks[0].clips[2];const auto motif=p.tracks[0].clips[1].motifSeed;const auto engine=p.tracks[0].engine.pattern;
     check(fga::regenerateClip(p,0,1,12345),"editor regenerate runs");
