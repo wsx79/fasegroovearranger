@@ -2527,11 +2527,34 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
         auto strongAt=[](double at,double len){return len>=1.||std::abs(at-std::round(at))<.05;};
         std::vector<Note> out;const int peak=[&]{int m=0;for(const auto& h:hook)m=std::max(m,h.tone);return m;}();
         const auto call=response(v>>12,false);
-        const auto change=response((v>>12)+1+mix(c.seed)%(style.cells.size()-1),false);
+        const auto replyIndex=(v>>12)+1+mix(c.seed)%(style.cells.size()-1);
+        const auto change=response(replyIndex,false);
         const auto closing=response(mix(c.seed^v),true);
         for(double phrase=from;phrase<length-1e-6&&phrase<last;phrase+=32){
-            // drop: the hook four times over eight bars (its fourth return with the lifted tail); verse: its first bar, lower,
-            // on bars 5 and 7 (the answer half of the phrase: the first half is the singer's, or the band's)
+            // Preserve the eight-bar exposition. Develop its answer, not the
+            // opening call. Hypnotic lines keep their pulse for longer.
+            const int cycle=(int)((phrase-from)/32);
+            const auto turn=mix(c.seed+unsigned(cycle)*0x9e3779b9U);
+            const bool finalPhrase=phrase+32>=last;
+            const bool develop=cycle>0&&(!style.hypnotic||cycle%2==0||finalPhrase);
+            auto bridge=change;
+            auto cadence=closing;
+            if(develop){
+                const auto alternate=replyIndex+1+turn%(style.cells.size()-1);
+                if(!style.hypnotic)bridge=response(alternate,false);
+                // Borrow the head's intervals for the answering voice. The
+                // chord-aware pitch resolver below voices them at their new beat.
+                for(size_t j=0;j<bridge.size();++j){
+                    const size_t k=(turn&8U)?bridge.size()-1-j:j;
+                    bridge[j].tone=hook[k].tone;
+                }
+                if(!finalPhrase){
+                    cadence=response(alternate,true);
+                    if(style.legato&&cadence.size()>2)cadence.erase(cadence.begin());
+                    for(size_t j=0;j<cadence.size();++j)
+                        cadence[j].tone=hook[cadence.size()-1-j].tone;
+                }
+            }
             const int reps=drop?4:2;
             for(int r=0;r<reps;++r){const double o=drop?phrase+r*8:phrase+16+r*8;if(o>=length-1e-6||o>=last)break;
                 // a pickup into the phrase: two scale notes climbing to its first note
@@ -2542,7 +2565,10 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                 // Leave the second statement open for the rhythm section.
                 // On the return bring back the familiar answer after the variation.
                 const bool vary=(r==2)!=laterDrop;
-                const auto& answer=vary?change:call;
+                const auto& answer=vary?bridge:call;
+                // Let the band complete an inner phrase before the full
+                // refrain returns. Keep the pickup and the final cadence.
+                if(develop&&!finalPhrase&&r==1&&!style.hypnotic&&(turn&16U))continue;
                 std::vector<H> statement;
                 for(auto h:hook)if(h.at<4.)statement.push_back(h);
                 if(r==0||r==2){
@@ -2553,7 +2579,7 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                 for(const auto& h:statement){
                     const double b=o+h.at;if(b>=length-1./32.||b<first-.5||b>=last-1./32.)continue;const int q=pitchOf((drop?h.tone:std::max(0,h.tone-1))+(drop&&r==2?2:0),b,strongAt(h.at,h.len));if(q<0)continue;   // never before the lead entered, never into a stop
                     out.push_back({b,std::min(h.len*.92,std::min(length,last)-b),q,std::clamp((drop?96:82)+(h.tone==peak?8:0)-(h.len>=1.?4:0),1,127),0});}
-                if(drop&&r==reps-1)for(const auto& h:closing){const double b=o+h.at;if(b>=length-1./32.||b<first-.5||b>=last-1./32.)continue;const int q=pitchOf(h.tone,b,strongAt(h.at,h.len));if(q>=0)out.push_back({b,std::min(h.len*.92,std::min(length,last)-b),q,std::clamp(98+(h.tone>=5?6:0),1,127),0});}}
+                if(drop&&r==reps-1)for(const auto& h:cadence){const double b=o+h.at;if(b>=length-1./32.||b<first-.5||b>=last-1./32.)continue;const int q=pitchOf(h.tone,b,strongAt(h.at,h.len));if(q>=0)out.push_back({b,std::min(h.len*.92,std::min(length,last)-b),q,std::clamp(98+(h.tone>=5?6:0),1,127),0});}}
         }
         if(out.size()<3)continue;
         // NEW FEEL and humanize stay: each hook note takes the micro-timing of the engine's nearest onset

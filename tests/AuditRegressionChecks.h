@@ -26,6 +26,25 @@ inline void verifyAuditRegressions(){
             check(n.pitch%12==(slot?5:0),"regenerated split clip keeps the absolute chord phase");check(n.start>=0&&n.start+n.length<=p.clipLength(1,tail)+1e-7,"cropped notes stay within the clip");}
         check(p.tracks[0].clips==untouched,"clip regeneration leaves other tracks untouched");
     }
+    {
+        auto song=newProject((int)Genre::pianoHouse);
+        generate(song,Scope::song,0,0,4242);
+        bool tested=false;
+        for(size_t i=0;i<song.sections.size();++i){
+            if(song.sections[i].type!=Section::drop||song.sections[i].bars<16)continue;
+            // Ignore velocity and microtiming. Keep the call, develop the response.
+            std::vector<std::pair<int,int>> first,second;
+            for(const auto& n:song.tracks[leadTrack].clips[i].notes){
+                const int step=(int)std::lround(n.start*4);
+                if(step>=0&&step<256)(step<128?first:second).emplace_back(step%128,n.pitch);
+            }
+            check(!first.empty()&&!second.empty()&&first.front()==second.front(),"drop recalls the lead pickup");
+            check(first!=second,"the next eight bars develop the piano house hook");
+            tested=true;
+            break;
+        }
+        check(tested,"long drop fixture");
+    }
     for(int genre:{technoGenre,electroHouseGenre}){
         auto song=newProject(genre);
         generate(song,Scope::song,0,0,4242);
