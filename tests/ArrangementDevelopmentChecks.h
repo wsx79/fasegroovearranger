@@ -43,6 +43,34 @@ inline void verify(const std::string& folder={}){
             }
         }
         check(forms.size()>=3,"every genre varies section roles, beyond changing their duration");
+        for(int mode=0;mode<4;++mode){
+            auto vocal=base;
+            auto& settings=vocal.settings;
+            settings.vocalsPresent=true;
+            settings.vocalPhrase=mode;
+            if(mode==3){
+                settings.vocalBars.resize(512);
+                for(size_t i=0;i<settings.vocalBars.size();++i)settings.vocalBars[i]=i%7==0||i%7==4;
+            }
+            generate(vocal,Scope::song,0,0,290147);
+            int answers=0;
+            for(size_t i=0;i<vocal.sections.size();++i){
+                const auto type=vocal.sections[i].type;
+                if(type==Section::intro||type==Section::outro)continue;
+                auto sung=[&](int bar){
+                    const size_t absolute=size_t(vocal.sectionStart((int)i)/4)+bar;
+                    if(mode==3)return absolute<settings.vocalBars.size() && settings.vocalBars[absolute]!=0;
+                    return mode==2?bar%8<4:mode==1?bar%4>=2:bar%4<2;
+                };
+                for(const auto& note:vocal.tracks[leadTrack].clips[i].notes){
+                    const int bar=int(note.start/4);
+                    check(!sung(bar),"lead leaves sung bars free");
+                    check(!sung(bar+1)||note.start+note.length<=4.*(bar+1)+.001,"lead releases before the singer returns");
+                    ++answers;
+                }
+            }
+            check(answers>0,"vocal spacing keeps instrumental answers");
+        }
         auto layout=base;check(rearrangeSong(layout,91),"factory rearrangement succeeds");
         check(layout.sections.front().bars==base.sections.front().bars&&layout.sections.back().bars==base.sections.back().bars,"layout-only editing preserves the source mix runway lengths");
         verifyClubProject(layout,genre,"");

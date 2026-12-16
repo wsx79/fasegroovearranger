@@ -2177,6 +2177,7 @@ static void drummerFeel(Project& p,Scope scope,int track,int section,int lastCli
 // (six or seven tracks on the same beat). Now about two parts in three that enter wait a bar (now and then two), and
 // two in three of the bass, drums and percussion that leave go two beats or a bar early: the change spreads over the bars around the line, as a
 // band plays it. A drop still lands with everyone; kick, snare, closed hat and FX keep the grid; the Lift is written.
+static std::uint64_t engineOutput(const std::vector<Note>& notes);
 static void overlapSectionChanges(Project& p,Scope scope,int track,int section,int lastClip=-1){
     static constexpr int parts[]{0,1,3,6,7,9,10,11,12,13,14,15};   // (the strings pad keeps its voice-led bed, the lead its phrases)
     for(int si=1;si<(int)p.sections.size();++si){const auto next=p.sections[(size_t)si].type,prev=p.sections[(size_t)si-1].type;
@@ -2192,7 +2193,10 @@ static void overlapSectionChanges(Project& p,Scope scope,int track,int section,i
                 const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);if(at>=to||at+len<=from)continue;
                 c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){const double b=at+n.start;return b>=from-1./32.&&b<to-1./32.;}),c.notes.end());
                 for(auto& n:c.notes){const double b=at+n.start;if(b<from&&b+n.length>from)n.length=std::max(1./64.,from-b);}
-                tidyNotes(c,len);}}}
+                tidyNotes(c,len);
+                // Apply must recognise the final take after a delayed entry.
+                // Otherwise it revoices the raw guitar against already-shaped neighbours.
+                if((ti==0||ti==3)&&c.bandResult)c.bandResult=engineOutput(c.notes);}}}
 }
 // PLAYED DRUMS: in the band genres (Soulful, Gospel, Deep, Disco, Neo Soul, Chill) the snare and the hats of a verse
 // or a drop are no longer the engine's grid: each section plays an eight-bar passage of a real drummer (PlayedDrums.h,
