@@ -10,6 +10,37 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    // Compare sounded harmony, including free chords and the section origin.
+    auto phrase=[](const Project& p,int section){
+        const auto h=activeHarmony(p,section);
+        std::vector<std::pair<int,int>> result;
+        for(int i=0;i<h.chordCount;++i){
+            const auto ch=chordAtBeat(h,p.sectionStart(section)+i*h.chordSteps*.25+.01);
+            result.emplace_back(ch.rootPc,ch.third);
+        }
+        return result;
+    };
+    for(const auto& fixture:std::vector<std::pair<Genre,unsigned>>{
+            {Genre::soulful,831991},{Genre::gospel,928473},{Genre::neoSoul,4242},
+            {Genre::jackinHouse,928473},{Genre::afroHouse,289733}}){
+        auto song=newProject(int(fixture.first));
+        generate(song,Scope::song,0,0,fixture.second);
+        std::vector<Signature> drops,breaks;
+        for(int i=0;i<int(song.sections.size());++i){
+            if(song.sections[i].type==Section::drop)drops.push_back(phrase(song,i));
+            if(song.sections[i].type==Section::breakdown)breaks.push_back(phrase(song,i));
+        }
+        if(fixture.first==Genre::afroHouse || fixture.first==Genre::jackinHouse){
+            const bool vamp=fixture.first==Genre::afroHouse;
+            check(!breaks.empty() && breaks.front().size()==2 &&
+                  (breaks.front()[0]==breaks.front()[1])==vamp,"preserve the vamp but avoid a collapsed break");
+        }else{
+            check(drops.size()>=2 && drops[0].size()>=4 && drops[0].size()==drops[1].size() &&
+                  drops[0][0]==drops[1][0] && drops[0][1]==drops[1][1] &&
+                  drops[0].back()!=drops[1].back(),"return keeps the opening and develops its cadence");
+            check(breaks.size()>=2 && breaks[0]!=breaks[1],"breaks reflect their own refrain");
+        }
+    }
     for(int genre=0;genre<numGenres;++genre){
         auto base=newProject(genre);base.sections={{Section::main,8,"Review"},{Section::drop,8,"Answer"}};
         for(auto& t:base.tracks)t.clips.assign(2,{});

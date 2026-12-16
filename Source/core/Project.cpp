@@ -1601,30 +1601,72 @@ static void sectionHarmonies(Project& p,std::uint32_t seed){
     // the answer depends on the question: the main progression enters the choice, so new main chords bring a new chorus
     std::uint32_t mainHash=(std::uint32_t)s.key*31U+(std::uint32_t)s.scale*17U+(std::uint32_t)s.chordCount;for(int i=0;i<8;++i)mainHash=mix(mainHash+(std::uint32_t)(s.degrees[(size_t)i]+1)*131U+(std::uint32_t)(s.freeChords[(size_t)i]+2)*977U);
     if(!loop){const auto first=mix(seed+4111U+mainHash)%choices.size();
-        for(size_t n=0;n<choices.size()&&drops.size()<2;++n){Settings answer=s;chooseProgression(answer,choices[(first+n)%choices.size()]);answer.key=s.key;
+        const bool chorus=s.genre==int(Genre::soulful)||s.genre==int(Genre::gospel)||s.genre==int(Genre::neoSoul);
+        // Keep the first two chords of a sung-style refrain when the genre
+        // offers a different cadence. Otherwise keep the seeded contrast.
+        auto develops=[&](const Settings& candidate){
+            const auto& firstDrop=drops.front();
+            if(firstDrop.chordCount<4 || candidate.chordCount!=firstDrop.chordCount)return false;
+            auto sameSlot=[&](int i){return candidate.degrees[i]==firstDrop.degrees[i]
+                && candidate.freeChords[i]==firstDrop.freeChords[i];};
+            return sameSlot(1) && !sameSlot(candidate.chordCount-1);
+        };
+        for(size_t n=0;n<choices.size();++n){Settings answer=s;chooseProgression(answer,choices[(first+n)%choices.size()]);answer.key=s.key;
             if(answer.scale!=s.scale||sameHarmony(answer,s)||answer.chordCount<2)continue;const auto tonic=onTonic(answer);if(!tonic||sameHarmony(*tonic,s))continue;   // rotated, it must still contrast with the main part
-            if(std::any_of(drops.begin(),drops.end(),[&](const Settings& d){return sameHarmony(d,*tonic);}))continue;drops.push_back(*tonic);}}
+            if(std::any_of(drops.begin(),drops.end(),[&](const Settings& d){return sameHarmony(d,*tonic);}))continue;
+            if(drops.empty()){drops.push_back(*tonic);continue;}
+            if(chorus && develops(*tonic)){
+                drops.resize(1);
+                drops.push_back(*tonic);
+                break;
+            }
+            if(drops.size()==1)drops.push_back(*tonic);
+            if(!chorus || drops.front().chordCount<4)break;
+        }
+    }
     // one phrase only: the later drop keeps it with another cadence (its last chord becomes IV, or vi)
     if(drops.size()==1&&drops.front().chordCount>=3){Settings again=drops.front();const size_t last=(size_t)(again.chordCount-1);again.degrees[last]=again.degrees[last]==3?5:3;again.freeChords[last]=-1;if(!sameHarmony(again,s)&&!sameHarmony(again,drops.front()))drops.push_back(again);}
-    const bool found=!drops.empty();const Settings drop=found?drops.front():s;
-    Settings breakdown=found?drop:s;{const int count=breakdown.chordCount;const int second=count>=4?2:count>1?1:0;
-        breakdown.degrees={breakdown.degrees[0],breakdown.degrees[(size_t)second],0,0,0,0,0,0};breakdown.freeChords={breakdown.freeChords[0],breakdown.freeChords[(size_t)second],-1,-1,-1,-1,-1,-1};
-        breakdown.chordCount=2;breakdown.chordSteps=std::min(64,s.chordSteps*2);}
-    /* eight bars: the progression repeats to fill them and the turn comes only in the last one (a short vamp
-       would otherwise hit the dominant every two or three bars) */
-    // Half-bar chords play a bar each in the build-up: eight slots then fill its eight bars, so the turn comes
-    // only in the last one (eight half-bar chords would cycle every four bars and turn twice).
-    Settings build=s;if(build.chordSteps==8)build.chordSteps=16;{const int slots=build.chordSteps>=8&&(128%build.chordSteps)==0?std::min(8,128/build.chordSteps):0;
-        if(slots>build.chordCount&&slots<=8){const int count=std::max(1,build.chordCount);for(int i=count;i<slots;++i){build.degrees[(size_t)i]=build.degrees[(size_t)(i%count)];build.freeChords[(size_t)i]=build.freeChords[(size_t)(i%count)];}build.chordCount=slots;}}
+    const bool found=!drops.empty();
+    // Reduce the coming refrain to two slow chords. The midpoint can
+    // itself be a tonic reprise. In that case use a contrasting chord
+    // from the same phrase. Leave deliberate one-chord vamps alone.
+    auto breakPhrase=[&](const Settings& source,int previousRoot){
+        Settings result=source;
+        const int count=std::clamp(source.chordCount,1,8);
+        const int middle=count>=4?2:count-1;
+        auto root=[&](int slot){return chordAtBeat(source,source.harmonyOrigin+slot*source.chordSteps*.25+.01).rootPc;};
+        const int anchor=root(0);
+        int second=middle;
+        for(int offset=0;offset<count;++offset){
+            const int slot=(middle+offset)%count;
+            const int candidate=root(slot);
+            if(candidate==anchor)continue;
+            second=slot;
+            if(candidate!=previousRoot)break;
+        }
+        result.degrees={source.degrees[0],source.degrees[second],0,0,0,0,0,0};
+        result.freeChords={source.freeChords[0],source.freeChords[second],-1,-1,-1,-1,-1,-1};
+        result.chordCount=2;
+        result.chordSteps=std::min(64,s.chordSteps*2);
+        return result;
+    };
+    Settings build=s;
     // a pedal toward the dominant, not a new progression: IV for half the lift, then V (bVII in Afro and Dorian)
-    {build=s;build.chordCount=2;build.chordSteps=std::max(16,std::min(64,s.chordSteps*4));build.degrees={3,4,0,0,0,0,0,0};build.freeChords={-1,-1,-1,-1,-1,-1,-1,-1};}
+    {build.chordCount=2;build.chordSteps=std::max(16,std::min(64,s.chordSteps*4));build.degrees={3,4,0,0,0,0,0,0};build.freeChords={-1,-1,-1,-1,-1,-1,-1,-1};}
     if(build.chordCount>=2){const size_t last=(size_t)(build.chordCount-1);
         if(s.genre==afroHouseGenre||s.scale==1){build.degrees[last]=6;build.freeChords[last]=10;}   // Afro and Dorian turn on the major bVII (in any scale), not a V7
         else{build.degrees[last]=4;build.freeChords[last]=24+7;}}   // a dominant on the fifth (major V/V7 even in minor, not v)
     auto store=[&](SectionHarmony& h,const Settings& from){h.enabled=true;h.automatic=true;h.key=from.key;h.scale=from.scale;h.chordCount=from.chordCount;h.chordSteps=from.chordSteps;h.degrees=from.degrees;h.freeChords=from.freeChords;h.manualChords.fill(false);};
-    int dropIndex=0;
+    int dropIndex=0,previousBreakRoot=-1;
     for(auto& section:p.sections){auto& h=section.harmony;if(h.enabled&&!h.automatic)continue;h.enabled=false;h.automatic=false;   /* the user's own section chords stay */
-        if(section.type==Section::drop&&found){store(h,drops[(size_t)(dropIndex++)%drops.size()]);}else if(section.type==Section::breakdown)store(h,breakdown);else if(section.type==Section::buildup&&s.chordCount>=2)store(h,build);}
+        if(section.type==Section::drop&&found)store(h,drops[(size_t)(dropIndex++)%drops.size()]);
+        else if(section.type==Section::breakdown){
+            const auto& source=found?drops[size_t(dropIndex)%drops.size()]:s;
+            const auto phrase=breakPhrase(source,loop?-1:previousBreakRoot);
+            store(h,phrase);
+            previousBreakRoot=chordAtBeat(phrase,phrase.harmonyOrigin+phrase.chordSteps*.25+.01).rootPc;
+        }else if(section.type==Section::buildup&&s.chordCount>=2)store(h,build);
+    }
 }
 void newSongHarmony(Project& p,std::uint32_t seed) {
     auto& s=p.settings;const auto before=s;
