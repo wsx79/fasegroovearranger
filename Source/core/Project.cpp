@@ -2341,14 +2341,42 @@ static unsigned playedPick(unsigned seed,Section type,int part){
     return mix(seed^(0x3f84d5b5U+(unsigned)type*0xb5470917U+(unsigned)part*0x9216d5d9U));
 }
 
+// Disco takes have eight attacks per bar. Trade the last two bars of
+// a repeated octave figure for a different player's line, retaining
+// the anchor and approach. The keys consult this same score on rebuild.
+static std::map<int,played::Token> discoResponse(const std::vector<const char*>& pool,
+                                               unsigned pick,int bars){
+    if(pool.size()<2)return {};
+    const auto index=pick%pool.size();
+    const auto base=played::parse(pool[index],false);
+    if(base.size()!=32)return {};
+    std::map<int,played::Token> score;
+    for(int block=4;block+4<=bars;block+=4){
+        const auto turn=mix(pick+unsigned(block/4));
+        if(block%8==0 && turn%3!=0)continue;
+        const auto other=(index+1+turn%(pool.size()-1))%pool.size();
+        const auto answer=played::parse(pool[other],false);
+        if(answer.size()!=base.size())continue;
+        const int start=(pick>>8)%4;
+        for(int step=16;step<31;++step){
+            const int pos=(step+start*8)%32;
+            auto hit=answer[pos];
+            score.emplace(block*8+step,hit);
+        }
+    }
+    return score;
+}
+
 // Follow the bass player's underlying figure, before performance offsets,
 // anticipations and fills. This gives the same answer when only keys regenerate.
-static std::array<bool,64> bassFigure(int genre,const Clip& bass,Section type){
+static std::array<bool,64> bassFigure(int genre,const Clip& bass,Section type,int bars,
+                                      std::map<int,played::Token>& answers){
     std::array<bool,64> attacks{};
     const auto pick=playedPick(bass.seed,type,1);
     std::vector<const char*> pool;
     for(const auto& [key,value]:played::playedBassPhrases)
         if(std::string(key)==playedStyle(genre,false))pool.push_back(value);
+    if(genre==int(Genre::discoHouse) && bars>=8)answers=discoResponse(pool,pick,bars);
     if(!pool.empty())for(const auto& hit:played::parse(pool[pick%pool.size()],false)){
         const int step=(int(std::lround(hit.beat*4))+64-16*int((pick>>8)%4))%64;
         if(hit.fn!="G")attacks[step]=true;
@@ -2358,12 +2386,17 @@ static std::array<bool,64> bassFigure(int genre,const Clip& bass,Section type){
 
 static double placeCompAnswer(Genre genre,const std::vector<played::Token>& answer,
                               const std::array<bool,64>& attacks,double split,double fallback,
-                              const std::vector<bool>& snare,int offset){
+                              const std::vector<bool>& snare,const std::vector<bool>& kick,int offset){
     if(std::none_of(attacks.begin(),attacks.end(),[](bool hit){return hit;}))return fallback;
     double best=fallback;
     int bestScore=-10000;
-    for(int rotation=0;rotation<4;++rotation){
-        const double shift=std::fmod(fallback+rotation*4.,16.);
+    // When the octave bass doubles the kick, audition the same answer
+    // an eighth later as well. Keep the four original rotations on ties.
+    const bool disco=genre==Genre::discoHouse && !kick.empty();
+    int originalHits=0;
+    for(int rotation=0;rotation<(disco?8:4);++rotation){
+        const bool syncopate=rotation>=4;
+        const double shift=std::fmod(fallback+(rotation%4)*4.+(syncopate?15.5:0.),16.);
         int score=0,count=0;
         for(const auto& hit:answer){
             const double pos=std::fmod(hit.beat-shift+16.,16.);
@@ -2382,6 +2415,8 @@ static double placeCompAnswer(Genre genre,const std::vector<played::Token>& answ
             switch(genre){
                 case Genre::discoHouse:
                     // Keep the octave pulse; let short stabs answer off it.
+                    if(together && offset+step<int(kick.size()) && kick[offset+step] && !anchor)
+                        score-=4;
                     score+=anchor?2:together?-1:after?3:1;
                     break;
                 case Genre::chill:
@@ -2402,7 +2437,10 @@ static double placeCompAnswer(Genre genre,const std::vector<played::Token>& answ
             }
         }
         if(!count)continue;
+        if(syncopate && count!=originalHits)continue;
         score=score*16/count;
+        if(syncopate)score-=8; // require a clear gain before changing the pulse
+        else if(score>bestScore)originalHits=count;
         if(score>bestScore){bestScore=score;best=shift;}
     }
     return best;
@@ -2428,26 +2466,30 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                     const auto answer=played::parse(pool[other],true);
                     const auto& bass=p.tracks[1];
                     std::array<bool,64> accents{};
+                    std::map<int,played::Token> answers;
                     if(!bass.mute&&!bass.locked&&!bass.freeTimeline&&!t.freeTimeline&&ci<bass.clips.size()&&
                        bass.instrument!="sample"&&bass.engine.pattern!=sgk::userPatternIndex()&&
                        !bass.clips[ci].locked&&bass.clips[ci].loopLength<=0&&bass.clips[ci].audioOffset<0&&
                        std::abs(p.clipStart(1,(int)ci)-from)<.001&&std::abs(at-from)<.001)
-                        accents=bassFigure(p.settings.genre,bass.clips[ci],type);
+                        accents=bassFigure(p.settings.genre,bass.clips[ci],type,p.settings.vocalsPresent?0:bars,answers);
                     const auto genre=(Genre)p.settings.genre;
-                    std::vector<bool> snare;
-                    if(type==Section::drop && (genre==Genre::soulful||genre==Genre::deepHouse||genre==Genre::gospel)
-                       && p.tracks.size()>5 && !t.freeTimeline && std::abs(at-from)<.001){
-                        const auto& drum=p.tracks[5];
-                        if(!drum.mute && !drum.freeTimeline && ci<drum.clips.size()
-                           && std::abs(p.clipStart(5,(int)ci)-from)<.001
-                           && drum.clips[ci].loopLength<=0 && drum.clips[ci].audioOffset<0){
-                            snare.resize(bars*16);
-                            for(const auto& note:drum.clips[ci].notes){
-                                const int step=int(std::lround(note.start*4));
-                                if(step>=0 && step<(int)snare.size())snare[step]=true;
-                            }
+                    std::vector<bool> snare,kick;
+                    auto drumSteps=[&](size_t trackIndex,std::vector<bool>& steps){
+                        if(trackIndex>=p.tracks.size() || t.freeTimeline || std::abs(at-from)>=.001)return;
+                        const auto& drum=p.tracks[trackIndex];
+                        if(drum.mute || drum.freeTimeline || ci>=drum.clips.size()
+                           || std::abs(p.clipStart(int(trackIndex),int(ci))-from)>=.001
+                           || drum.clips[ci].loopLength>0 || drum.clips[ci].audioOffset>=0)return;
+                        for(const auto& note:drum.clips[ci].notes){
+                            const int step=int(std::lround(note.start*4));
+                            if(step<0 || step>=bars*16)continue;
+                            if(steps.empty())steps.resize(bars*16);
+                            steps[step]=true;
                         }
-                    }
+                    };
+                    if(genre==Genre::discoHouse && !p.settings.vocalsPresent)drumSteps(4,kick);
+                    if(type==Section::drop && (genre==Genre::soulful||genre==Genre::deepHouse||genre==Genre::gospel))
+                        drumSteps(5,snare);
                     score.clear();
                     cycleLength=bars*4.;
                     for(int block=0;block<bars;block+=4){
@@ -2466,7 +2508,14 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                         add(phrase,0.,split,rot);
                         if(change){
                             double shift=(turn&16)?8.:0.;
-                            shift=placeCompAnswer((Genre)p.settings.genre,answer,accents,split,shift,snare,block*16);
+                            auto rhythm=accents;
+                            for(auto it=answers.lower_bound(block*8);it!=answers.end() && it->first<(block+4)*8;++it){
+                                const int pair=(it->first%32)*2;
+                                rhythm[pair]=rhythm[pair+1]=false;
+                                const auto& hit=it->second;
+                                if(hit.fn!="G")rhythm[pair+int(std::lround(hit.beat*4))%2]=true;
+                            }
+                            shift=placeCompAnswer(genre,answer,rhythm,split,shift,snare,kick,block*16);
                             add(answer,split,16.,shift);
                         }
                     }
@@ -2492,11 +2541,19 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                             reprise[bar]=strokes[bar]>=2 && strokes[bar]>strokes[bar-4];
                     }
                 }
+                std::map<int,played::Token> bassTurns;
+                if(part==1 && genre==Genre::discoHouse && !p.settings.vocalsPresent && !t.freeTimeline
+                   && std::abs(at-from)<.001)bassTurns=discoResponse(pool,pick,bars);
                 double engineVel=0,phraseVel=0;int engineCount=0;for(const auto& n:c.notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.){engineVel+=n.velocity;++engineCount;}}
                 for(const auto& e:phrase)phraseVel+=e.vel;phraseVel/=std::max<size_t>(1,phrase.size());const double gain=engineCount>0?std::clamp(engineVel/engineCount/std::max(1.,phraseVel),.7,1.35):1.;   /* the engine's dynamics: repeats still grow */
                 const auto engine=c.notes;std::vector<Note> out;std::uint32_t idx=0;for(const auto& n:c.notes){const double b=at+n.start;if(b<from-1./32.||b>=to-1./32.)out.push_back(n);}
                 auto slotOf=[&](double beat){return from+std::floor((beat-from+1e-6)/slot)*slot;};
                 for(double cycle=from-(cycleLength==16.?rot:0.);cycle<to-1e-6;cycle+=cycleLength)for(const auto& e0:score){auto e=e0;const auto v=mix(pick^(0x9e3779b9U*++idx)^(std::uint32_t)si*0x27d4eb2dU);
+                    if(!bassTurns.empty()){
+                        const int position=int(std::floor((cycle+e.beat-from)*2));
+                        const auto it=bassTurns.find(position);
+                        if(it!=bassTurns.end())e=it->second;
+                    }
                     if(!reprise.empty() && e.beat>=12. && e.beat<15.5){
                         const int bar=int((cycle+12.-from)/4.);
                         if(bar>=0 && bar<bars && reprise[bar]){

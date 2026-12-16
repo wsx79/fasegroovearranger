@@ -10,6 +10,27 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    {
+        auto song=newProject(int(Genre::discoHouse));
+        generate(song,Scope::song,0,0,831991);
+        // Bar seven of the verse answers the keys between the offbeat and beat two.
+        auto hit=[&](int track,double beat){
+            const auto& clips=song.tracks[track].clips;
+            for(int i=0;i<int(clips.size());++i){
+                const double at=song.clipStart(track,i);
+                for(const auto& n:clips[i].notes)
+                    if(std::abs(at+n.start-beat)<.06)return true;
+            }
+            return false;
+        };
+        const double bar=38.*4.;
+        check(hit(4,bar) && hit(1,bar) && hit(0,bar+.5) && !hit(1,bar+.5)
+              && hit(1,bar+.75) && hit(1,bar+1.),"disco bass answers keys and rejoins kick");
+        const auto bass=song.tracks[1].clips;
+        const auto keys=song.tracks[0].clips;
+        generate(song);
+        check(bass==song.tracks[1].clips && keys==song.tracks[0].clips,"disco response stable on Apply");
+    }
     // Compare sounded harmony, including free chords and the section origin.
     auto phrase=[](const Project& p,int section){
         const auto h=activeHarmony(p,section);
