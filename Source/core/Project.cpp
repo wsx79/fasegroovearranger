@@ -2367,17 +2367,41 @@ static std::map<int,played::Token> discoResponse(const std::vector<const char*>&
     return score;
 }
 
+// The fourth written bar is a run. At its return let the keys take
+// the foreground, or let Gospel keep the run for the final cadence.
+// Map by ordinal so omissions and humanisation elsewhere keep their seed.
+static std::vector<played::Token> bassRecall(Genre genre,unsigned pick,int bars,
+                                             const std::vector<played::Token>& phrase,int bar,bool busySnare){
+    if(bar<4 || bar>=bars-1 || (bar+int((pick>>8)%4))%4!=3)return {};
+    if(genre!=Genre::neoSoul && genre!=Genre::soulful && genre!=Genre::gospel)return {};
+    const int block=bar/4;
+    const auto turn=mix(pick+unsigned(block));
+    if(!busySnare && block%2==0 && turn%3!=0)return {};
+    // Neo Soul leaves a long opening under the Rhodes. Soulful recalls
+    // the octave gesture, Gospel the second bar's inner chord tones.
+    const int source=busySnare || genre==Genre::neoSoul ? 0 : genre==Genre::gospel ? 1 : (turn&8)?2:0;
+    std::vector<played::Token> result;
+    for(auto hit:phrase){
+        if(int(hit.beat/4)!=source || std::fmod(hit.beat,4.)>=3.45)continue;
+        hit.beat=12.+std::fmod(hit.beat,4.);
+        hit.len=std::min(hit.len,15.46-hit.beat);
+        result.push_back(hit);
+    }
+    return result;
+}
+
 // Follow the bass player's underlying figure, before performance offsets,
 // anticipations and fills. This gives the same answer when only keys regenerate.
 static std::array<bool,64> bassFigure(int genre,const Clip& bass,Section type,int bars,
-                                      std::map<int,played::Token>& answers){
+                                      std::map<int,played::Token>& answers,std::vector<played::Token>& bassLine){
     std::array<bool,64> attacks{};
     const auto pick=playedPick(bass.seed,type,1);
     std::vector<const char*> pool;
     for(const auto& [key,value]:played::playedBassPhrases)
         if(std::string(key)==playedStyle(genre,false))pool.push_back(value);
     if(genre==int(Genre::discoHouse) && bars>=8)answers=discoResponse(pool,pick,bars);
-    if(!pool.empty())for(const auto& hit:played::parse(pool[pick%pool.size()],false)){
+    if(!pool.empty())bassLine=played::parse(pool[pick%pool.size()],false);
+    for(const auto& hit:bassLine){
         const int step=(int(std::lround(hit.beat*4))+64-16*int((pick>>8)%4))%64;
         if(hit.fn!="G")attacks[step]=true;
     }
@@ -2459,19 +2483,45 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                 const auto phrase=played::parse(pool[(size_t)(pick%pool.size())],part==0);const double rot=part==0?2.*(double)((pick>>8)%8):4.*(double)((pick>>8)%4);   /* comping may start on the half bar */
                 // Keep the opening two bars as the signature. A different player
                 // phrase supplies the answering two bars on selected returns.
+                // Reprise the opening bass gesture under a busy snare instead
+                // of repeating the four-bar run. Keep its final approach and
+                // resolve all functions against the destination harmony.
+                std::vector<bool> reprise;
+                const auto genre=Genre(p.settings.genre);
+                if(type==Section::drop && (genre==Genre::soulful||genre==Genre::gospel)
+                   && p.tracks.size()>5 && !t.freeTimeline && std::abs(at-from)<.001){
+                    const auto& drum=p.tracks[5];
+                    if(!drum.mute && !drum.freeTimeline && ci<drum.clips.size()
+                       && std::abs(p.clipStart(5,(int)ci)-from)<.001
+                       && drum.clips[ci].loopLength<=0 && drum.clips[ci].audioOffset<0){
+                        std::vector<int> strokes(bars);
+                        for(const auto& n:drum.clips[ci].notes){
+                            const int step=int(std::lround(n.start*4));
+                            if(step>=0 && step<bars*16 && step%4)++strokes[step/16];
+                        }
+                        reprise.resize(bars);
+                        for(int bar=4;bar<bars-1;++bar)
+                            reprise[bar]=strokes[bar]>=2 && strokes[bar]>strokes[bar-4];
+                    }
+                }
+                auto responseAt=[&](unsigned bassPick,const auto& line,int bar){
+                    const bool busy=bar>=0 && bar<int(reprise.size()) && reprise[bar];
+                    return bassRecall(genre,bassPick,bars,line,bar,busy);
+                };
                 auto score=phrase;
                 double cycleLength=16.;
                 if(part==0&&pool.size()>1&&bars>=8){
                     const size_t other=(pick%pool.size()+1+mix(pick)%(pool.size()-1))%pool.size();
                     const auto answer=played::parse(pool[other],true);
                     const auto& bass=p.tracks[1];
+                    std::vector<played::Token> bassLine;
                     std::array<bool,64> accents{};
                     std::map<int,played::Token> answers;
                     if(!bass.mute&&!bass.locked&&!bass.freeTimeline&&!t.freeTimeline&&ci<bass.clips.size()&&
                        bass.instrument!="sample"&&bass.engine.pattern!=sgk::userPatternIndex()&&
                        !bass.clips[ci].locked&&bass.clips[ci].loopLength<=0&&bass.clips[ci].audioOffset<0&&
                        std::abs(p.clipStart(1,(int)ci)-from)<.001&&std::abs(at-from)<.001)
-                        accents=bassFigure(p.settings.genre,bass.clips[ci],type,p.settings.vocalsPresent?0:bars,answers);
+                        accents=bassFigure(p.settings.genre,bass.clips[ci],type,bars,answers,bassLine);
                     const auto genre=(Genre)p.settings.genre;
                     std::vector<bool> snare,kick;
                     auto drumSteps=[&](size_t trackIndex,std::vector<bool>& steps){
@@ -2509,6 +2559,16 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                         if(change){
                             double shift=(turn&16)?8.:0.;
                             auto rhythm=accents;
+                            if(!bassLine.empty()){
+                                const auto bassPick=playedPick(bass.clips[ci].seed,type,1);
+                                const int run=3-int((bassPick>>8)%4);
+                                const auto recall=responseAt(bassPick,bassLine,block+run);
+                                if(!recall.empty()){
+                                    std::fill_n(rhythm.begin()+run*16,14,false);
+                                    for(const auto& hit:recall)
+                                        if(hit.fn!="G")rhythm[run*16+int(std::lround((hit.beat-12.)*4))]=true;
+                                }
+                            }
                             for(auto it=answers.lower_bound(block*8);it!=answers.end() && it->first<(block+4)*8;++it){
                                 const int pair=(it->first%32)*2;
                                 rhythm[pair]=rhythm[pair+1]=false;
@@ -2520,30 +2580,11 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                         }
                     }
                 }
-                // Reprise the opening bass gesture under a busy snare instead
-                // of repeating the four-bar run. Keep its final approach and
-                // resolve all functions against the destination harmony.
-                std::vector<bool> reprise;
-                const auto genre=Genre(p.settings.genre);
-                if(part==1 && type==Section::drop && (genre==Genre::soulful||genre==Genre::gospel)
-                   && p.tracks.size()>5 && !t.freeTimeline && std::abs(at-from)<.001){
-                    const auto& drum=p.tracks[5];
-                    if(!drum.mute && !drum.freeTimeline && ci<drum.clips.size()
-                       && std::abs(p.clipStart(5,(int)ci)-from)<.001
-                       && drum.clips[ci].loopLength<=0 && drum.clips[ci].audioOffset<0){
-                        std::vector<int> strokes(bars);
-                        for(const auto& n:drum.clips[ci].notes){
-                            const int step=int(std::lround(n.start*4));
-                            if(step>=0 && step<bars*16 && step%4)++strokes[step/16];
-                        }
-                        reprise.resize(bars);
-                        for(int bar=4;bar<bars-1;++bar)
-                            reprise[bar]=strokes[bar]>=2 && strokes[bar]>strokes[bar-4];
-                    }
-                }
                 std::map<int,played::Token> bassTurns;
-                if(part==1 && genre==Genre::discoHouse && !p.settings.vocalsPresent && !t.freeTimeline
+                if(part==1 && genre==Genre::discoHouse && !t.freeTimeline
                    && std::abs(at-from)<.001)bassTurns=discoResponse(pool,pick,bars);
+                const auto runStart=std::find_if(score.begin(),score.end(),[](const auto& hit){return hit.beat>=12.;})-score.begin();
+                std::vector<played::Token> recall;
                 double engineVel=0,phraseVel=0;int engineCount=0;for(const auto& n:c.notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.){engineVel+=n.velocity;++engineCount;}}
                 for(const auto& e:phrase)phraseVel+=e.vel;phraseVel/=std::max<size_t>(1,phrase.size());const double gain=engineCount>0?std::clamp(engineVel/engineCount/std::max(1.,phraseVel),.7,1.35):1.;   /* the engine's dynamics: repeats still grow */
                 const auto engine=c.notes;std::vector<Note> out;std::uint32_t idx=0;for(const auto& n:c.notes){const double b=at+n.start;if(b<from-1./32.||b>=to-1./32.)out.push_back(n);}
@@ -2554,15 +2595,12 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                         const auto it=bassTurns.find(position);
                         if(it!=bassTurns.end())e=it->second;
                     }
-                    if(!reprise.empty() && e.beat>=12. && e.beat<15.5){
-                        const int bar=int((cycle+12.-from)/4.);
-                        if(bar>=0 && bar<bars && reprise[bar]){
-                            // Match by ordinal to keep subsequent take decisions stable.
-                            auto first=std::find_if(score.begin(),score.end(),[](const auto& hit){return hit.beat>=12.;});
-                            const auto index=&e0-&*first;
-                            if(score[index].beat>=3.5)continue;
-                            e=score[index];
-                            e.beat+=12.;
+                    if(part==1 && e.beat>=12. && e.beat<15.5 && !t.freeTimeline && std::abs(at-from)<.001){
+                        const auto index=(&e0-score.data())-runStart;
+                        if(index==0)recall=responseAt(pick,phrase,int((cycle+12.-from)/4.));
+                        if(!recall.empty()){
+                            if(size_t(index)>=recall.size())continue;
+                            e=recall[size_t(index)];
                         }
                     }
                     const bool downbeat=std::fmod(e.beat,4.)<.05;if(!downbeat&&!again&&v%100<14)continue;   /* the player leaves a note out */

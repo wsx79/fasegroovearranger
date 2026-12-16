@@ -26,10 +26,37 @@ inline void verify(){
         const double bar=38.*4.;
         check(hit(4,bar) && hit(1,bar) && hit(0,bar+.5) && !hit(1,bar+.5)
               && hit(1,bar+.75) && hit(1,bar+1.),"disco bass answers keys and rejoins kick");
+        auto space=newProject(int(Genre::discoHouse));
+        space.settings.vocalsPresent=true;
+        generate(space,Scope::song,0,0,831991);
+        for(int ti:{1,4,5})
+            check(space.tracks[ti].clips==song.tracks[ti].clips,"vocal space preserves disco rhythm section");
         const auto bass=song.tracks[1].clips;
         const auto keys=song.tracks[0].clips;
         generate(song);
         check(bass==song.tracks[1].clips && keys==song.tracks[0].clips,"disco response stable on Apply");
+    }
+    // A phrase return keeps the root and approach while the inner
+    // attacks follow the style's own gesture instead of the full run.
+    struct ReturnCase { Genre genre; int bar; std::vector<int> steps; };
+    for(const auto& example:std::vector<ReturnCase>{
+            {Genre::soulful,38,{0,6,8,11,14}}, {Genre::gospel,21,{0,8,11,14}},
+            {Genre::neoSoul,13,{0,10,14}}}){
+        auto song=newProject(int(example.genre));
+        generate(song,Scope::song,0,0,831991);
+        std::vector<int> steps;
+        const auto& clips=song.tracks[1].clips;
+        for(int i=0;i<int(clips.size());++i){
+            const auto start=song.clipStart(1,i);
+            for(const auto& n:clips[i].notes){
+                const int step=int(std::lround((start+n.start)*4))-(example.bar-1)*16;
+                if(step>=0 && step<16)steps.push_back(step);
+            }
+        }
+        check(steps==example.steps,"bass recalls the style gesture and keeps the approach");
+        const auto bass=clips;
+        generate(song,Scope::track,0,0,0);
+        check(bass==song.tracks[1].clips,"keys regenerate without rewriting the answer on bass");
     }
     // Compare sounded harmony, including free chords and the section origin.
     auto phrase=[](const Project& p,int section){
