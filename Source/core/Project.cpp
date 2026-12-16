@@ -2696,7 +2696,8 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
             // range ceiling instead of flattening the answer to one note.
             const int degree=int(base)+steps[std::clamp(tone,0,8)];
             const int top=int(scale.size())-1;
-            const int index=laterDrop&&!p.settings.vocalsPresent&&degree>top
+            // Keep the initial pedal in hypnotic styles and the reserved vocal register.
+            const int index=(laterDrop || !style.hypnotic) && !p.settings.vocalsPresent && degree>top
                 ?std::max(0,2*top-degree):std::min(top,degree);
             int q=scale[(size_t)index];
             if(strong){auto chordTone=[&](int x){const int r=((x-ch.rootPc)%12+12)%12;return r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12);};

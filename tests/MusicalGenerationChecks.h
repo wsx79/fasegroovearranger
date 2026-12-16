@@ -25,6 +25,22 @@ inline void verify(){
             {Genre::jackinHouse,928473},{Genre::afroHouse,289733}}){
         auto song=newProject(int(fixture.first));
         generate(song,Scope::song,0,0,fixture.second);
+        if(fixture.first==Genre::soulful){
+            // The first drop's lifted answer used to pin all three notes at the ceiling.
+            int firstDrop=0;
+            while(firstDrop<int(song.sections.size()) && song.sections[firstDrop].type!=Section::drop)++firstDrop;
+            check(firstDrop<int(song.sections.size()),"Soulful fixture has a refrain");
+            const double start=song.sectionStart(firstDrop)+16.;
+            std::vector<int> answer;
+            const auto& clips=song.tracks[leadTrack].clips;
+            for(int i=0;i<int(clips.size());++i){
+                const double offset=song.clipStart(leadTrack,i)-start;
+                for(const auto& note:clips[i].notes)
+                    if(offset+note.start>.65 && offset+note.start<3.)answer.push_back(note.pitch);
+            }
+            check(answer.size()==3 && answer[0]>answer[1] && answer[1]<answer[2],
+                  "lifted hook turns below the ceiling and returns");
+        }
         std::vector<Signature> drops,breaks;
         for(int i=0;i<int(song.sections.size());++i){
             if(song.sections[i].type==Section::drop)drops.push_back(phrase(song,i));
