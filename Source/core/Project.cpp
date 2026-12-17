@@ -4116,6 +4116,45 @@ static void interlockKeys(Clip& clip,const Project& p,int ci,int si,
     if(last>=0)tidyNotes(clip,p.clipLength(0,ci));
 }
 
+// On the return of a sustained break, let the upper voice answer the
+// held harmony. Both attacks must already be in the written chord.
+static void breakKeys(Clip& clip,Genre genre){
+    auto& notes=clip.notes;
+    using Chord=std::map<int,size_t>;
+    std::map<int,Chord> bars;
+    for(size_t i=0;i<notes.size();++i){
+        const auto& n=notes[i];
+        const int bar=int(std::lround(n.start/4));
+        if(std::abs(n.start-bar*4.)>.06 || n.length<3.25 || n.length>4 ||
+           !bars[bar].emplace(n.pitch,i).second)return;
+    }
+    auto same=[](const Chord& a,const Chord& b){
+        return a.size()==b.size() && std::equal(a.begin(),a.end(),b.begin(),
+            [](auto x,auto y){return x.first==y.first;});
+    };
+    bool changed=false;
+    for(const auto& [bar,chord]:bars){
+        if(bar<8 || bar%2==0 || chord.size()<3 || !bars.count(bar-1) ||
+           !bars.count(bar-8) || !same(chord,bars.at(bar-1)) || !same(chord,bars.at(bar-8)))continue;
+        const int top=chord.rbegin()->first;
+        const auto turn=mix(clip.seed+unsigned(bar/4));
+        if(bar%4!=((turn&1)?1:3))continue;
+        for(auto it=chord.rbegin();it!=chord.rend();++it){
+            const int gap=top-it->first;
+            if(gap && !(genre==Genre::ninetiesHouse && gap==12) &&
+               !(genre==Genre::danceStabs && gap<=5 && chord.size()>=4))continue;
+            auto& note=notes[it->second];
+            double offset=genre==Genre::ukGarage ? .75 : 1.5;
+            if(genre==Genre::ninetiesHouse)offset=gap ? .5 : 1.;
+            if(genre==Genre::danceStabs && (turn&2))offset=2.5;
+            note.start+=offset;
+            note.length-=offset;
+            changed=true;
+        }
+    }
+    if(changed)std::stable_sort(notes.begin(),notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});
+}
+
 // On a repeated comping chord, let one hand approach the next
 // voicing by inversion. Keep the riff's first attack and pitch classes.
 static void connectPianoReply(Clip& clip,const Project& p,int ci){
@@ -4123,11 +4162,16 @@ static void connectPianoReply(Clip& clip,const Project& p,int ci){
     const auto& keys=p.tracks[0];
     if(keys.freeTimeline || keys.engine.pattern==sgk::userPatternIndex() || keys.instrument=="sample" ||
        p.settings.vocalsPresent || clip.audioOffset>=0 || clip.notes.empty())return;
-    if(!isAfroLatinGenre(p.settings.genre) && genre!=Genre::pianoHouse && genre!=Genre::jackinHouse && genre!=Genre::pianoJack)return;
     const double at=p.clipStart(0,ci);
     const int si=p.sectionAtBeat(at+.01);
     if(si<0)return;
     const auto type=p.sections[si].type;
+    if(type==Section::breakdown && p.sections[si].bars>=16 && std::abs(at-p.sectionStart(si))<.01 &&
+       (genre==Genre::ukGarage || genre==Genre::ninetiesHouse || genre==Genre::danceStabs)){
+        breakKeys(clip,genre);
+        return;
+    }
+    if(!isAfroLatinGenre(p.settings.genre) && genre!=Genre::pianoHouse && genre!=Genre::jackinHouse && genre!=Genre::pianoJack)return;
     if(type!=Section::main && type!=Section::drop)return;
     auto& notes=clip.notes;
     std::vector<size_t> attacks;

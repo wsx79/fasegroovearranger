@@ -37,6 +37,28 @@ inline void verify(){
         generate(song);
         check(bass==song.tracks[1].clips && keys==song.tracks[0].clips,"disco response stable on Apply");
     }
+    struct BreakCase { Genre genre; unsigned seed; int bar,step,pitch; };
+    for(const auto& ex:std::vector<BreakCase>{
+        {Genre::ukGarage,474883,60,3,75},
+        {Genre::ninetiesHouse,831991,28,4,94},
+        {Genre::danceStabs,474883,68,10,69}}){
+        auto song=newProject(int(ex.genre));
+        generate(song,Scope::song,0,0,ex.seed);
+        const auto keys=song.tracks[0].clips;
+        bool first=false,answer=false,support=false;
+        for(int i=0;i<int(keys.size());++i){
+            const auto at=song.clipStart(0,i);
+            for(const auto& n:keys[i].notes){
+                const auto step=std::lround((at+n.start)*4)-16*(ex.bar-1);
+                first|=step==-128 && n.pitch==ex.pitch;
+                answer|=step==ex.step && n.pitch==ex.pitch;
+                support|=step==0 && n.pitch<ex.pitch && n.length>ex.step*.25;
+            }
+        }
+        check(first && answer && support,"break upper voice answers over sustained harmony");
+        generate(song);
+        check(keys==song.tracks[0].clips,"break stable on Apply");
+    }
     struct HatCase { Genre genre; unsigned seed; int bar,opening,closed; };
     for(const auto& ex:std::vector<HatCase>{
         {Genre::ukGarage,831991,25,6,5},
