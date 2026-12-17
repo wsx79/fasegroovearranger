@@ -37,6 +37,28 @@ inline void verify(){
         generate(song);
         check(bass==song.tracks[1].clips && keys==song.tracks[0].clips,"disco response stable on Apply");
     }
+    struct HookReply { Genre genre; unsigned seed; int bar,partner,accent,reply; };
+    for(const auto& ex:std::vector<HookReply>{
+        {Genre::jackinHouse,289733,54,0,7,5},
+        {Genre::pianoJack,831991,146,0,3,5},
+        {Genre::discoHouse,831991,62,3,3,5}}){
+        auto song=newProject(int(ex.genre));
+        generate(song,Scope::song,0,0,ex.seed);
+        auto hit=[&](int track,int step){
+            const auto& clips=song.tracks[track].clips;
+            for(int i=0;i<int(clips.size());++i){
+                const auto at=song.clipStart(track,i);
+                for(const auto& n:clips[i].notes)
+                    if(std::lround((at+n.start)*4)==16*(ex.bar-1)+step)return true;
+            }
+            return false;
+        };
+        check(hit(ex.partner,ex.accent) && !hit(leadTrack,ex.accent)
+              && !hit(ex.partner,ex.reply) && hit(leadTrack,ex.reply),"lead answers comping on return");
+        const auto lead=song.tracks[leadTrack].clips;
+        generate(song,Scope::track,leadTrack,0,0);
+        check(lead==song.tracks[leadTrack].clips,"hook reply stable on track Apply");
+    }
     struct BreakCase { Genre genre; unsigned seed; int bar,step,pitch; };
     for(const auto& ex:std::vector<BreakCase>{
         {Genre::ukGarage,474883,60,3,75},

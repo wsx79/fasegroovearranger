@@ -2899,18 +2899,22 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
         const auto replyIndex=(v>>12)+1+mix(c.seed)%(style.cells.size()-1);
         const auto change=response(replyIndex,false);
         const auto closing=response(mix(c.seed^v),true);
-        // In Piano House the piano owns the groove. Compare the available
-        // answer rhythms against its actual attacks, including strummed chords.
-        std::set<int> pianoSteps;
-        if(p.settings.genre==int(Genre::pianoHouse) && !p.tracks[0].mute && !p.settings.vocalsPresent){
-            const auto& keys=p.tracks[0];
-            for(size_t i=0;i<keys.clips.size();++i){
-                const double start=p.clipStart(0,(int)i)-at;
-                if(start>=length || start+p.clipLength(0,(int)i)<=0)continue;
-                const auto& piano=keys.clips[i];
-                if(piano.loopLength>0 || piano.audioOffset>=0)continue;
-                for(const auto& note:piano.notes)
-                    pianoSteps.insert(int(std::lround((start+note.start)*4)));
+        // Find space in the actual comping part, including strummed chords.
+        // Disco answers the guitar, Jackin' answers the keys.
+        const auto genre=Genre(p.settings.genre);
+        const int partner=genre==Genre::discoHouse?3:0;
+        const bool jack=genre==Genre::jackinHouse || genre==Genre::pianoJack;
+        std::set<int> accents;
+        if((genre==Genre::pianoHouse || jack || partner==3) &&
+           !p.tracks[partner].mute && !p.settings.vocalsPresent){
+            const auto& backing=p.tracks[partner];
+            for(size_t i=0;i<backing.clips.size();++i){
+                const double start=p.clipStart(partner,(int)i)-at;
+                if(start>=length || start+p.clipLength(partner,(int)i)<=0)continue;
+                const auto& part=backing.clips[i];
+                if(part.loopLength>0 || part.audioOffset>=0)continue;
+                for(const auto& note:part.notes)
+                    accents.insert(int(std::lround((start+note.start)*4)));
             }
         }
         for(double phrase=from;phrase<length-1e-6&&phrase<last;phrase+=32){
@@ -2931,7 +2935,7 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                     const size_t k=(turn&8U)?bridge.size()-1-j:j;
                     bridge[j].tone=hook[k].tone;
                 }
-                if(!pianoSteps.empty()){
+                if(!accents.empty()){
                     const double entry=phrase+(laterDrop?0.:16.);
                     // Compare played pitches: moving a passing note onto a
                     // beat can snap it to the chord and erase the contour.
@@ -2940,7 +2944,7 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                         for(const auto& note:line){
                             const double beat=entry+note.at;
                             if(beat>=last || beat>=length)return std::make_pair(100,0);
-                            hits+=int(pianoSteps.count(int(std::lround(beat*4))));
+                            hits+=int(accents.count(int(std::lround(beat*4))));
                             const int q=pitchOf(note.tone+(laterDrop?0:2),beat,strongAt(note.at,note.len));
                             low=std::min(low,q);
                             high=std::max(high,q);
@@ -3038,7 +3042,6 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                 // On an interior repeat borrow the player's articulation
                 // for the back half of the call. The opening pair, final
                 // refrain and the answer remain the song's own.
-                const auto genre=Genre(p.settings.genre);
                 if(cycle>0 && !finalPhrase && r==1 && !p.settings.vocalsPresent
                    && (genre==Genre::jackinHouse || genre==Genre::ukGarage)
                    && statement.size()>=4){
