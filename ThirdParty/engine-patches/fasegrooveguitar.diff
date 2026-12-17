@@ -79,7 +79,7 @@
  GuitarPattern makeVariation (const GuitarPattern& source, std::uint32_t seed)
  {
      Random r (seed * 2654435761u + 17u);
-@@ -1209,13 +1144,5 @@
+@@ -1214,13 +1149,5 @@
      }
  }
  

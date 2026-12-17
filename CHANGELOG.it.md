@@ -12,6 +12,7 @@
 - L'hook viene anticipato: il break prima di ogni drop successivo al primo finisce con il primo gesto dell'hook, più piano, due battute prima del drop, poi silenzio.
 - Il dialogo della strofa Soulful tra keys e basso resiste a un NEW TAKE di uno solo dei due (i keys prendevano un altro piano e potevano guidare entrambi la stessa battuta).
 - JUCE 8.0.18-security, le correzioni di sicurezza della serie JUCE 8: protezione contro file audio e immagini malformati, dati non validi dai plugin VST3 ospitati, voci ZIP attraverso link simbolici, JSON, XML e dati di progetto annidati troppo a fondo, overflow con stringhe e buffer molto grandi. La scansione dei plugin mantiene le correzioni per WaveShell e per il contesto host.
+- La stessa canzone su Windows, macOS e Linux: i motori di batteria, chitarra e lead estraevano passo e battuta di una nota di fill in un ordine che il C++ lascia aperto, quindi la build Windows scriveva altri ghost del rullante e altri lick (e gli archi, le tastiere e la chitarra che rispondono). Un test ora confronta con Linux le note di ogni piattaforma.
 
 ## 0.81.0
 

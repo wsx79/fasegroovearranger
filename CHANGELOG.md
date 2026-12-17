@@ -12,6 +12,7 @@
 - The hook is teased: the break before every drop after the first ends with the hook's first gesture, softer, two bars before the drop, then silence.
 - The Soulful verse dialogue between keys and bass survives a NEW TAKE of either player alone (the keys took another plan and both could lead the same bar).
 - JUCE 8.0.18-security, the security fixes of the JUCE 8 line: protection against malformed audio and image files, invalid data from hosted VST3 plug-ins, ZIP entries through symbolic links, deeply nested JSON, XML and project data, and overflows with very large strings and buffers. The plug-in scanner keeps its WaveShell and host-context fixes.
+- The same song on Windows, macOS and Linux: the drums, guitar and lead engines drew a fill note's step and bar in an order C++ leaves open, so the Windows build wrote other snare ghosts and licks (and the strings, keys and guitar that answer them). A test now compares the notes of each platform with Linux.
 
 ## 0.81.0
 

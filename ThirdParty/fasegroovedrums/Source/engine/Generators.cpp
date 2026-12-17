@@ -744,8 +744,13 @@ DrumPattern makeSectionVariation (const DrumPattern& source, std::uint32_t seed)
     }
 
     // Ghost notes on the snare now and then.
+    // (two draws, one per statement: C++ leaves the order of a + b open and MSVC took the other one)
     if (r.chance (0.5f))
-        p[Lane::snare][(size_t) (r.nextInt (len / 16) * 16 + r.pick ({ 7, 10, 15 }))] = 'g';
+    {
+        const int bar = r.nextInt (len / 16);
+        const int step = r.pick ({ 7, 10, 15 });
+        p[Lane::snare][(size_t) (bar * 16 + step)] = 'g';
+    }
 
     // And the turnaround of the last bar.
     return makeVariation (p, seed + 7);
