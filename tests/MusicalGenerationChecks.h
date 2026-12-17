@@ -86,6 +86,25 @@ inline void verify(){
         generate(song);
         check(lead==song.tracks[leadTrack].clips,"Apply does not double the shuffle");
     }
+    struct PianoTurn { Genre genre; unsigned seed; int bar,step; std::set<int> pitches; };
+    for(const auto& example:std::vector<PianoTurn>{
+            {Genre::pianoHouse,73191,100,3,{69,73,78}},
+            {Genre::jackinHouse,831991,23,10,{68,72,75,77}},
+            {Genre::pianoJack,289733,28,2,{61,65,72}}}){
+        auto song=newProject(int(example.genre));
+        generate(song,Scope::song,0,0,example.seed);
+        const auto piano=song.tracks[0].clips;
+        std::set<int> chord;
+        for(int i=0;i<int(piano.size());++i){
+            const auto at=song.clipStart(0,i);
+            for(const auto& n:piano[i].notes)
+                if(std::lround((at+n.start)*4)==(example.bar-1)*16+example.step)
+                    chord.insert(n.pitch);
+        }
+        check(chord==example.pitches,"piano reply leads into the next voicing");
+        generate(song);
+        check(piano==song.tracks[0].clips,"Apply preserves piano inversions");
+    }
     // Compare sounded harmony, including free chords and the section origin.
     auto phrase=[](const Project& p,int section){
         const auto h=activeHarmony(p,section);

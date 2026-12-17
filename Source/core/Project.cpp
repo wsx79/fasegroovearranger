@@ -3959,6 +3959,66 @@ static void liftUnderDrop(Project& p,const std::function<bool(int,int)>& fresh){
                 c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& q){const double b=at+q.start;if(b<begin||b>=finish)return false;const double r=std::fmod(b-begin+1./32.,grid);return r>1./16.;}),c.notes.end());}
             tidyNotes(c,len);}}
 }
+// On a repeated comping chord, let one hand approach the next
+// voicing by inversion. Keep the riff's first attack and pitch classes.
+static void connectPianoReply(Clip& clip,const Project& p,int ci){
+    const auto genre=Genre(p.settings.genre);
+    const auto& keys=p.tracks[0];
+    if(keys.freeTimeline || keys.engine.pattern==sgk::userPatternIndex() || keys.instrument=="sample" ||
+       p.settings.vocalsPresent || clip.audioOffset>=0 || clip.notes.empty())return;
+    if(genre!=Genre::pianoHouse && genre!=Genre::jackinHouse && genre!=Genre::pianoJack)return;
+    const double at=p.clipStart(0,ci);
+    const int si=p.sectionAtBeat(at+.01);
+    if(si<0)return;
+    const auto type=p.sections[si].type;
+    if(type!=Section::main && type!=Section::drop)return;
+    auto& notes=clip.notes;
+    std::vector<size_t> attacks;
+    for(size_t i=0;i<notes.size();++i)
+        if(!i || notes[i].start-notes[attacks.back()].start>=1./24.)attacks.push_back(i);
+    attacks.push_back(notes.size());
+    auto pitches=[&](size_t k){
+        std::set<int> result;
+        for(size_t i=attacks[k];i<attacks[k+1];++i)result.insert(notes[i].pitch);
+        return result;
+    };
+    int lastPhrase=-1;
+    for(size_t k=attacks.size();k>3;--k){
+        const auto i=k-3;
+        const int bar=int((at+notes[attacks[i]].start-p.sectionStart(si)+.06)/4.);
+        if(bar%4<2 || bar/4==lastPhrase)continue;
+        const auto chord=pitches(i);
+        if(chord.size()<3 || chord!=pitches(i-1))continue;
+        const auto next=pitches(i+1);
+        if(next.size()<2 || next==chord)continue;
+        const double gap=notes[attacks[i+1]].start-notes[attacks[i]].start;
+        if(gap>1.5 || (genre==Genre::jackinHouse && gap>.8))continue;
+        const int low=*chord.begin(),high=*chord.rbegin();
+        // Prefer the upper line in piano styles and lower replies in Jackin'.
+        const int hand=genre==Genre::jackinHouse?-1:1;
+        for(int dir:{hand,-hand}){
+            const int from=dir>0?low:high, to=from+12*dir;
+            const int edge=dir>0?high:low, target=dir>0?*next.rbegin():*next.begin();
+            if(to<std::max(52,keys.engine.rangeLow) || to>std::min(84,keys.engine.rangeHigh)
+               || (to-edge)*dir<2 || std::abs(to-edge)>5
+               || std::abs(to-target)>=std::abs(edge-target))continue;
+            const int other=dir>0?*std::next(chord.begin()):*std::next(chord.rbegin());
+            const int destination=dir>0?*next.begin():*next.rbegin();
+            if(std::abs(other-destination)+std::abs(to-target)
+               >std::abs(from-destination)+std::abs(edge-target))continue;
+            auto voice=std::find_if(notes.begin()+attacks[i],notes.begin()+attacks[i+1],
+                                     [&](const Note& n){return n.pitch==from;});
+            if(std::any_of(notes.begin(),notes.end(),[&](const Note& n){
+                return n.pitch==to && n.start<voice->start+voice->length
+                    && n.start+n.length>voice->start;
+            }))continue;
+            voice->pitch=to;
+            lastPhrase=bar/4;
+            break;
+        }
+    }
+    if(lastPhrase>=0)tidyNotes(clip,p.clipLength(0,ci));
+}
 static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,const std::function<bool(int,int)>& articulate,const std::array<std::vector<std::vector<Note>>,4>* shaped=nullptr){
     // A clip whose engine output is the one already shaped gets its shaped notes back, untouched.
     static constexpr int bandTracks[4]{2,3,leadTrack,0};std::set<std::pair<int,int>> kept;
@@ -3971,7 +4031,10 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     sectionTension(p,fresh);pianoClearsBass(p,fresh);shapeLeadMelody(p,fresh);leadMotifs(p,fresh);leadHook(p,fresh);bandInterplay(p,fresh);repeatVariations(p,fresh);vocalSpace(p,fresh);ensembleVoicing(p,fresh);leadAnswer(p,fresh);leadContour(p,fresh);if(!isElectronicGenre(p.settings.genre))trimHoldovers(p,fresh);bassOnChordTones(p,articulate);slashBass(p,articulate);bandRoles(p,fresh);finalVoicing(p,fresh);ensemblePlan(p,fresh);
     liftUnderDrop(p,fresh);
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
-        for(size_t ci=0;ci<clips.size();++ci)if(!clips[ci].locked&&clips[ci].loopLength<=0&&fresh(ti,(int)ci))livePerformance(clips[ci],p,ti,p.clipLength(ti,(int)ci));}
+        for(size_t ci=0;ci<clips.size();++ci)if(!clips[ci].locked&&clips[ci].loopLength<=0&&fresh(ti,(int)ci)){
+            if(ti==0)connectPianoReply(clips[ci],p,int(ci));
+            livePerformance(clips[ci],p,ti,p.clipLength(ti,(int)ci));
+        }}
     // only the takes this generation wrote: another clip of the track, or a locked one, keeps its articulation as it is
     for(size_t ti=0;ti<p.tracks.size();++ti)if(p.tracks[ti].articulation>0&&!p.tracks[ti].locked)for(size_t ci=0;ci<p.tracks[ti].clips.size();++ci)if(p.tracks[ti].clips[ci].loopLength<=0&&articulate((int)ti,(int)ci))applyArticulation(p,(int)ti,(int)ci);
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size())continue;auto& clips=p.tracks[(size_t)ti].clips;
