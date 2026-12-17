@@ -37,6 +37,28 @@ inline void verify(){
         generate(song);
         check(bass==song.tracks[1].clips && keys==song.tracks[0].clips,"disco response stable on Apply");
     }
+    struct HatCase { Genre genre; unsigned seed; int bar,opening,closed; };
+    for(const auto& ex:std::vector<HatCase>{
+        {Genre::ukGarage,831991,25,6,5},
+        {Genre::neoSoul,831991,17,6,7},
+        {Genre::gospel,4242,43,10,9}}){
+        auto song=newProject(int(ex.genre));
+        generate(song,Scope::song,0,0,ex.seed);
+        auto hit=[&](int track,int step){
+            const auto& clips=song.tracks[track].clips;
+            for(int i=0;i<int(clips.size());++i){
+                const double at=song.clipStart(track,i);
+                for(const auto& n:clips[i].notes)
+                    if(std::lround((at+n.start)*4)==16*(ex.bar-1)+step)return true;
+            }
+            return false;
+        };
+        check(hit(8,ex.closed) && !hit(8,ex.opening) && hit(9,ex.opening)
+              && !hit(9,ex.closed),"closed hat leaves room for open accent");
+        const auto hats=song.tracks[8].clips;
+        generate(song,Scope::track,8,0,0);
+        check(hats==song.tracks[8].clips,"hat exchange stable on track Apply");
+    }
     // A phrase return keeps the root and approach while the inner
     // attacks follow the style's own gesture instead of the full run.
     struct ReturnCase { Genre genre; int bar; std::vector<int> steps; };

@@ -2285,6 +2285,55 @@ static void deepShaker(Project& p,Scope scope,int track,int section,int lastClip
     }
 }
 
+// A closed hat can set up the opening rather than choking it on
+// every offbeat. Preserve the drummer's first statement and last fill.
+static void hatExchange(Project& p,Scope scope,int track,int section,int lastClip){
+    const auto genre=Genre(p.settings.genre);
+    const bool garage=genre==Genre::ukGarage, gospel=genre==Genre::gospel;
+    if(p.tracks.size()<10 || (!garage && !gospel && genre!=Genre::neoSoul))return;
+    auto& closed=p.tracks[8];
+    const auto& open=p.tracks[9];
+    if(closed.mute || open.mute || closed.locked || closed.freeTimeline || open.freeTimeline ||
+       closed.engine.pattern==fgd::userPatternIndex())return;
+    for(int i=0;i<int(p.sections.size()) && i<int(closed.clips.size()) && i<int(open.clips.size());++i){
+        auto& c=closed.clips[i];
+        const auto& other=open.clips[i];
+        const auto& sec=p.sections[i];
+        if((sec.type!=Section::main && sec.type!=Section::drop) || sec.bars<8 ||
+           !editableTake(p,scope,track,section,8,i,lastClip) || c.locked ||
+           c.loopLength>0 || other.loopLength>0 || c.audioOffset>=0 || other.audioOffset>=0 ||
+           std::abs(p.clipStart(8,i)-p.sectionStart(i))>.001 ||
+           std::abs(p.clipStart(9,i)-p.sectionStart(i))>.001)continue;
+        std::set<int> openings,strokes;
+        for(const auto& n:other.notes)openings.insert(int(std::lround(n.start*4)));
+        for(const auto& n:c.notes)strokes.insert(int(std::lround(n.start*4)));
+        const double swing=takeFeel(closed.engine.swing,c.feel[1],p.settings.swing)/12.;
+        int lastBar=-1;
+        for(size_t j=0;j<c.notes.size();++j){
+            auto& note=c.notes[j];
+            const int step=int(std::lround(note.start*4)),bar=step/16;
+            if(bar<2 || bar==lastBar || bar>=sec.bars-1 || step%4!=2 ||
+               !openings.count(step) || !strokes.count(step-32))continue;
+            // Garage skips into the opening, Neo Soul answers behind it.
+            // Gospel reserves the push for the back half of the phrase.
+            const auto turn=mix(c.seed+unsigned(bar/4)*977U);
+            const int beat=step%16/4;
+            if(gospel){
+                if(bar%4<2 || beat!=2+int(turn&1))continue;
+            }else if(beat%2!=int((turn^(bar%2))&1))continue;
+            const int target=step+(garage || gospel ? -1 : 1);
+            if(openings.count(target) || strokes.count(target))continue;
+            const double start=note.start+(target-step)*.25+swing;
+            if(std::lround(start*4)!=target ||
+               (j && c.notes[j-1].start+c.notes[j-1].length>start) ||
+               (j+1<c.notes.size() && start+note.length>c.notes[j+1].start))continue;
+            note.start=start;
+            lastBar=bar;
+        }
+        if(lastBar>=0)tidyNotes(c,p.clipLength(8,i));
+    }
+}
+
 // PLAYED DRUMS: in the band genres (Soulful, Gospel, Deep, Disco, Neo Soul, Chill) the snare and the hats of a verse
 // or a drop are no longer the engine's grid: each section plays an eight-bar passage of a real drummer (PlayedDrums.h,
 // soul, funk or hip-hop), looped, with its backbeat, its ghost notes, its hat accents and how it sits around the beat.
@@ -4236,7 +4285,7 @@ void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
     if(seed&&(scope==Scope::track||scope==Scope::clip)&&isManualTrack(track)){p.normalise();prepareGenerationFeel(p,scope,track,section,seed,lastClip);}
     generateNotes(p,scope,track,section,seed,lastClip);
     generateVocalChops(p,scope,track,section,seed,lastClip);
-    addSectionCrashes(p,scope,track,section);transitionMacros(p,scope,track,section,lastClip);shapeBuildups(p,scope,track,section,lastClip);preDropRisers(p,scope,track,section,lastClip);drummerFeel(p,scope,track,section,lastClip);playedDrums(p,scope,track,section,lastClip);playedBand(p,scope,track,section,lastClip);applyDropGaps(p,scope,track,section,lastClip);
+    addSectionCrashes(p,scope,track,section);transitionMacros(p,scope,track,section,lastClip);shapeBuildups(p,scope,track,section,lastClip);preDropRisers(p,scope,track,section,lastClip);drummerFeel(p,scope,track,section,lastClip);playedDrums(p,scope,track,section,lastClip);hatExchange(p,scope,track,section,lastClip);playedBand(p,scope,track,section,lastClip);applyDropGaps(p,scope,track,section,lastClip);
     {const auto fresh=[&](int ti,int ci){for(int k=0;k<4;++k)if(bandTracks[k]==ti){const auto& before=written[(size_t)k];return scope==Scope::song||ci>=(int)before.size()||before[(size_t)ci]!=p.tracks[(size_t)ti].clips[(size_t)ci].notes;}return false;};
      bandPasses(p,fresh,[&](int ti,int ci){return editableTake(p,scope,track,section,ti,ci,lastClip);},&written);}
     rhythmSection(p,scope,track,section,lastClip);   // last: the bass locks to the kick after the band passes have voiced around it
@@ -4572,7 +4621,7 @@ void applyGlobalFeel(Project& p,unsigned parameters){
     }
     // Apply the existing takes once; no new form, harmony, tempo or automation.
     std::array<std::vector<std::vector<Note>>,4> shaped;{const int bandTracks[4]{2,3,leadTrack,0};for(int k=0;k<4;++k)if(bandTracks[k]<(int)p.tracks.size())for(const auto& c:p.tracks[(size_t)bandTracks[k]].clips)shaped[(size_t)k].push_back(c.notes);}
-    generateNotes(p,Scope::song,0,0,0);generateVocalChops(p,Scope::song,0,0,0);addSectionCrashes(p,Scope::song,0,0);transitionMacros(p,Scope::song,0,0);shapeBuildups(p,Scope::song,0,0);preDropRisers(p,Scope::song,0,0);drummerFeel(p,Scope::song,0,0);playedDrums(p,Scope::song,0,0);playedBand(p,Scope::song,0,0);applyDropGaps(p,Scope::song,0,0);bandPasses(p,[](int,int){return true;},[](int,int){return true;},&shaped);rhythmSection(p,Scope::song,0,0);overlapSectionChanges(p,Scope::song,0,0);generateParts(p,Scope::song,0,0);
+    generateNotes(p,Scope::song,0,0,0);generateVocalChops(p,Scope::song,0,0,0);addSectionCrashes(p,Scope::song,0,0);transitionMacros(p,Scope::song,0,0);shapeBuildups(p,Scope::song,0,0);preDropRisers(p,Scope::song,0,0);drummerFeel(p,Scope::song,0,0);playedDrums(p,Scope::song,0,0);hatExchange(p,Scope::song,0,0,-1);playedBand(p,Scope::song,0,0);applyDropGaps(p,Scope::song,0,0);bandPasses(p,[](int,int){return true;},[](int,int){return true;},&shaped);rhythmSection(p,Scope::song,0,0);overlapSectionChanges(p,Scope::song,0,0);generateParts(p,Scope::song,0,0);
 }
 // Compare the written rhythm and intervals, ignoring key, velocity and feel.
 // Only the explicit New Take command searches for an alternative. Replaying a
