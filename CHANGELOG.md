@@ -2,6 +2,9 @@
 
 ## 0.81.0
 
+- One hook per song: the first drop's opening two bars of lead come back at the head of every drop and every sixteen bars, moved onto the chords they meet; in the last of two or more drops the whole chorus sits an octave higher when the register allows. Between drops the hook's opening now matches 75–100% in most styles (was 10–40%).
+- An energy curve over the whole song: intros, breaks and outros play softer, each returning verse a little harder, each later drop harder again, the last the peak. The second drop is stronger than the first in 86% of songs (was 72%), the peak falls on a late drop in 94% (was 85%).
+- The same MIDI on macOS, Windows and Linux: notes with the same attack keep their order on every platform.
 - Parts that develop instead of looping: the lead's phrases, answers and cadences grow across long drops and returning sections (recalled hook openings, turns at the top of the register, answers fitted around the piano and guitar), the keys' comping develops across phrases and connects repeated chords to the next voicing, and returning guitar phrases shape themselves around the comping. In Techno and Electro, bass and stabs trade phrases with the kick across drops.
 - Style details: Afro piano inner voices lock with the congas, Latin octave replies with the tumbao; Disco bass replies and piano syncopation follow the kick; Soulful, Gospel and Neo Soul bass recalls follow the keys; Deep House shaker replies and turning lead pedals; closed hats phrased around open-hat accents in Garage, Neo Soul and Gospel; the shuffled lead keeps its swing in UK Garage and Neo Soul.
 - Forms: automatic breaks built from the harmony that follows, chorus openings recalled; short transitions and outros respected in Gospel, Neo Soul and Chill; counter-melodies only inside the singer's real rests.

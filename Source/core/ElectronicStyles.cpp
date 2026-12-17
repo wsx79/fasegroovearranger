@@ -15,8 +15,8 @@ std::array<int,4> voiceTriad(const sgk::Chord& chord,const std::array<int,4>& pr
     std::array<int,4> best{55,60,64,67};int score=10000;
     for(int octave=3;octave<=5;++octave)for(int inversion=0;inversion<3;++inversion){
         std::array<int,3> triad{12*octave+chord.rootPc,12*octave+chord.rootPc+chord.third,12*octave+chord.rootPc+chord.fifth};
-        for(int n=0;n<inversion;++n)triad[(size_t)n]+=12;std::sort(triad.begin(),triad.end());
-        std::array<int,4> notes{triad[0],triad[1],triad[2],triad[0]+12};std::sort(notes.begin(),notes.end());
+        for(int n=0;n<inversion;++n)triad[(size_t)n]+=12;std::stable_sort(triad.begin(),triad.end());
+        std::array<int,4> notes{triad[0],triad[1],triad[2],triad[0]+12};std::stable_sort(notes.begin(),notes.end());
         if(notes.front()<55||notes.back()>72)continue;int cost=0;for(size_t n=0;n<notes.size();++n)cost+=std::abs(notes[n]-previous[n]);
         if(cost<score){score=cost;best=notes;}
     }return best;
@@ -319,7 +319,7 @@ std::uint32_t freshElectronicMotif(const Project& p,const Clip& previous,int tra
         std::vector<std::pair<int,int>> result;int first=-1;
         const auto& source=clip.loopSource.empty()?clip.notes:clip.loopSource;
         for(const auto& n:source){if(n.start>=window)break;if(first<0)first=n.pitch;result.emplace_back((int)std::lround(n.start*4),pitches?n.pitch-first:0);}
-        std::sort(result.begin(),result.end());result.erase(std::unique(result.begin(),result.end()),result.end());return result;
+        std::stable_sort(result.begin(),result.end());result.erase(std::unique(result.begin(),result.end()),result.end());return result;
     };
     const auto old=fingerprint(previous,true),oldRhythm=fingerprint(previous,false);
     if(old.empty())return seed;
