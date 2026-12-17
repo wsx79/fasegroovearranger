@@ -3704,7 +3704,7 @@ static void pianoMotif(Clip& c,const Project& p,double length,bool develop){
 // repeats). On the weak 8ths and 16ths inside a phrase, a repeated note becomes the scale's neighbour on the way to the
 // next note, and a leap of a fourth or more becomes a step in its direction; the notes on the beat (the chord tones the
 // motif and the hook rest on) stay. Verses and drops; generated, unlocked lead takes.
-static void leadContour(Project& p,const std::function<bool(int,int)>& fresh){
+static void leadContour(Project& p,const std::function<bool(int,int)>& fresh,bool stepsOnly=false){
     if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre))return;   // (Techno and Electro: hypnotic repeats are the idiom)
     auto& t=p.tracks[(size_t)leadTrack];if(t.locked||t.instrument=="sample")return;
     for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.notes.size()<4||!fresh(leadTrack,(int)ci))continue;
@@ -3713,15 +3713,18 @@ static void leadContour(Project& p,const std::function<bool(int,int)>& fresh){
         auto neighbour=[&](int from,int dir){for(int d=1;d<=2;++d){const int q=from+dir*d;if(inScale(q))return q;}return from;};
         std::sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});bool changed=false;
         for(size_t i=1;i+1<c.notes.size();++i){auto& n=c.notes[i];const auto& prev=c.notes[i-1];const auto& next=c.notes[i+1];
-            if(n.start-prev.start>1.01||next.start-n.start>1.01)continue;const double in=std::fmod(at+n.start+1e-3,1.);if(in<.1||in>.9)continue;   // the beat stays
+            auto g=[](const Note& x){return std::round(x.start*4)/4.;};   /* on the 16th grid: NEW FEEL timing never decides the line */
+            if(g(n)-g(prev)>1.01||g(next)-g(n)>1.01)continue;const double in=std::fmod(at+g(n)+1e-3,1.);if(in<.1||in>.9)continue;   // the beat stays
             const int d=n.pitch-prev.pitch;int q=n.pitch;
             if(d==0){int dir=next.pitch>prev.pitch?1:next.pitch<prev.pitch?-1:(i%2?1:-1);q=neighbour(prev.pitch,dir);}
             else if(std::abs(d)>=5)q=neighbour(prev.pitch,d>0?1:-1);
+            else if(std::abs(d)>=3&&(n.pitch-prev.pitch)*(next.pitch-n.pitch)<=0){   /* a third out and back: a sung line steps instead */
+                const int span=next.pitch-prev.pitch;q=neighbour(prev.pitch,span>0?1:span<0?-1:(d>0?1:-1));}
             if(q!=n.pitch&&q>=55&&q<=91){n.pitch=q;changed=true;}}
         // Connect the two neighbours via the active chord. Keep the
         // Afro handoff, Neo Soul pickups and Chill legato answers distinct.
         const auto genre=Genre(p.settings.genre);
-        if((genre==Genre::afroHouse || genre==Genre::neoSoul || genre==Genre::chill)
+        if(!stepsOnly && (genre==Genre::afroHouse || genre==Genre::neoSoul || genre==Genre::chill)
            && type==Section::drop && !p.settings.vocalsPresent
            && !p.settings.guitarLead && t.engine.pattern<0){
             for(size_t i=1;i+1<c.notes.size();++i){
@@ -4584,6 +4587,31 @@ static void removeFragments(Clip& clip){
     }),notes.end());
 }
 
+// The last word on harmony: two band parts never hold a semitone (or a minor ninth) against each other for half a beat
+// or more. The protagonist keeps its note (lead, then keys, then guitar, then strings); the other part lets that one
+// note of its chord go, when the chord keeps two others. Read on the 16th grid, so NEW FEEL timing never decides it.
+static void bandDeclash(Project& p,const std::function<bool(int,int)>& fresh){
+    if((int)p.tracks.size()<=leadTrack)return;
+    struct Ev{double a,b;int pitch,rank,ti;size_t ci,ni;};std::vector<Ev> ev;
+    const int order[4]{leadTrack,0,3,2};
+    for(int r=0;r<4;++r){const int ti=order[r];const auto& t=p.tracks[(size_t)ti];if(t.mute)continue;
+        for(size_t ci=0;ci<t.clips.size();++ci){const auto& c=t.clips[ci];if(c.loopLength>0||c.audioOffset>=0)continue;const double at=p.clipStart(ti,(int)ci);
+            for(size_t ni=0;ni<c.notes.size();++ni){const auto& n=c.notes[ni];if(n.velocity<=0)continue;const double a=std::round((at+n.start)*16)/16.,b=std::round((at+n.start+n.length)*16)/16.;ev.push_back({a,b,n.pitch,r,ti,ci,ni});}}}
+    std::sort(ev.begin(),ev.end(),[](const Ev& x,const Ev& y){return x.a<y.a||(x.a==y.a&&x.rank<y.rank);});
+    std::set<std::tuple<int,size_t,size_t>> gone;std::set<std::pair<int,size_t>> touched;
+    auto chordRoom=[&](const Ev& e){const auto& c=p.tracks[(size_t)e.ti].clips[e.ci];const double s=c.notes[e.ni].start;int others=0;
+        for(size_t k=0;k<c.notes.size();++k)if(k!=e.ni&&c.notes[k].velocity>0&&!gone.count({e.ti,e.ci,k})&&std::abs(c.notes[k].start-s)<1./16.)++others;return others>=2;};
+    for(size_t i=0;i<ev.size();++i)for(size_t j=i+1;j<ev.size()&&ev[j].a<ev[i].b;++j){const auto& x=ev[i];const auto& y=ev[j];
+        if(x.ti==y.ti||gone.count({x.ti,x.ci,x.ni})||gone.count({y.ti,y.ci,y.ni})||std::min(x.b,y.b)-y.a<.5)continue;
+        const int lo=std::min(x.pitch,y.pitch),hi=std::max(x.pitch,y.pitch);if(hi==lo||(hi-lo)%12!=1)continue;
+        const Ev& v=x.rank>y.rank?x:y;const Ev& keeper=x.rank>y.rank?y:x;
+        if(v.ti==leadTrack||p.tracks[(size_t)v.ti].locked||p.tracks[(size_t)v.ti].clips[v.ci].locked||!fresh(v.ti,(int)v.ci))continue;
+        if(keeper.a-v.a>=.5){auto& n=p.tracks[(size_t)v.ti].clips[v.ci].notes[v.ni];const double end=keeper.a-p.clipStart(v.ti,(int)v.ci)-1./32.;   /* sounded first: it stops where the other enters */
+            if(end>n.start+.1){n.length=std::min(n.length,end-n.start);ev[x.rank>y.rank?i:j].b=keeper.a;touched.insert({v.ti,v.ci});continue;}}
+        if(!chordRoom(v))continue;
+        gone.insert({v.ti,v.ci,v.ni});touched.insert({v.ti,v.ci});}
+    for(const auto& [ti,ci]:touched){auto& c=p.tracks[(size_t)ti].clips[ci];std::vector<Note> keep;for(size_t k=0;k<c.notes.size();++k)if(!gone.count({ti,ci,k}))keep.push_back(c.notes[k]);c.notes=std::move(keep);}
+}
 static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,const std::function<bool(int,int)>& articulate,const std::array<std::vector<std::vector<Note>>,4>* shaped=nullptr){
     // A change in the singer's rests invalidates the shaped parts together.
     std::uint64_t vocalKey=0;
@@ -4603,6 +4631,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     sectionTension(p,fresh);pianoClearsBass(p,fresh);shapeLeadMelody(p,fresh);leadMotifs(p,fresh);leadHook(p,fresh);bandInterplay(p,fresh);repeatVariations(p,fresh);vocalSpace(p,fresh);ensembleVoicing(p,fresh);leadAnswer(p,fresh);leadContour(p,fresh);if(!isElectronicGenre(p.settings.genre))trimHoldovers(p,fresh);bassOnChordTones(p,articulate);slashBass(p,articulate);bandRoles(p,fresh);finalVoicing(p,fresh);ensemblePlan(p,fresh);
     liftUnderDrop(p,fresh);
     keysEcho(p,fresh);
+    leadContour(p,fresh,true);   /* the later passes moved the line: it sings by step again */
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
         for(size_t ci=0;ci<clips.size();++ci)if(!clips[ci].locked&&clips[ci].loopLength<=0&&fresh(ti,(int)ci)){
             if(ti==leadTrack)developSustainedLead(clips[ci],p,int(ci));
@@ -4611,6 +4640,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
             livePerformance(clips[ci],p,ti,p.clipLength(ti,(int)ci));
             if(ti==0 && hands)connectPianoReply(clips[ci],p,int(ci));
         }}
+    bandDeclash(p,fresh);
     // only the takes this generation wrote: another clip of the track, or a locked one, keeps its articulation as it is
     for(size_t ti=0;ti<p.tracks.size();++ti)if(p.tracks[ti].articulation>0&&!p.tracks[ti].locked)for(size_t ci=0;ci<p.tracks[ti].clips.size();++ci)if(p.tracks[ti].clips[ci].loopLength<=0&&articulate((int)ti,(int)ci))applyArticulation(p,(int)ti,(int)ci);
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size())continue;auto& clips=p.tracks[(size_t)ti].clips;
