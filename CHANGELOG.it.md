@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## 0.82.0
+
+- Un solo orologio d'ensemble: ogni parte legge la stessa lenta deriva allo stesso battito del brano, accoppiata per ruolo — il kick si muove appena, hi-hat e percussioni respirano di più, basso e lead restano vicini al pulse — invece di derivare ognuna per conto suo. Ogni attacco prende anche una piccola variazione suonata di velocity e gate, con l'accordo che condivide un unico gesto; una ghost non diventa mai un backbeat e gli ingressi sulla battuta non anticipano mai la sezione.
+- Il feel del batterista raggiunge ogni lane percussiva: rim, ride, tamburello, conga, cowbell e tom prendono in prestito posizionamento e accenti dello stesso batterista vero di hi-hat e rullante, ognuno con la sua intensità. Due finestre di batterista si mescolano lentamente lungo la sezione e gli step lasciati vuoti interpolano i vicini invece di tornare sulla griglia, così una sezione lunga non ripete più in loop lo stesso micro-timing di due battute.
+- I passaggi suonati vengono risuonati, non messi in loop: ogni ripetizione di un passaggio di otto battute prende un respiro temporale condiviso, velocity proprie e gate propri, così la seconda e la terza volta nel drop sembrano suonate di nuovo invece che copiate.
+
 ## 0.81.0
 
 - Un solo hook per canzone: le prime due battute del lead del primo drop ritornano in testa a ogni drop e ogni sedici battute, adattate agli accordi che incontrano; nell'ultimo di due o più drop tutto il ritornello sale di un'ottava quando il registro lo permette. Tra un drop e l'altro l'attacco dell'hook ora coincide al 75–100% nella maggior parte degli stili (prima 10–40%).

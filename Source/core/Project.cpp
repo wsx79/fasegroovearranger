@@ -2177,35 +2177,66 @@ static void additiveLift(Project& p,Scope scope,int track,int section,int lastCl
         }
         limit=stop;});
 }
-// A DRUMMER'S FEEL: the engines place the drums on the grid with random humanising. Each section takes a two-bar
-// window of a real drummer's beat in the genre's style (soul, funk, hip-hop, dance, afrobeat, latin: GrooveFeels.h)
-// and its hats, shaker, snare and clap borrow how that drummer placed and weighted each 16th: the deviations from
-// the drummer's own average (their swing and push stay out: the song keeps its swing), and the accent shape. The
-// kick stays on the grid. Soul, Gospel, Disco and Neo Soul also take the drummer's soft ghost snares where the
+// A DRUMMER'S FEEL: the engines place the drums on the grid with random humanising. Each section takes two
+// two-bar windows of real drummers' beats in the genre's style (soul, funk, hip-hop, dance, afrobeat, latin:
+// GrooveFeels.h) and morphs slowly between them, so the same micro-timing never repeats for a whole section.
+// Every percussion lane borrows how those drummers placed and weighted each 16th: the deviations from each
+// drummer's own average (their swing and push stay out: the song keeps its swing), and the accent shape.
+// Steps a drummer left empty interpolate their neighbours instead of snapping back to the grid. The kick
+// stays on the grid. Soul, Gospel, Disco and Neo Soul also take the drummer's soft ghost snares where the
 // snare is free. Not the electronic genres, Jackin' (the jack is programmed), the build-ups (the Lift is written) or a user's own pattern.
 static void drummerFeel(Project& p,Scope scope,int track,int section,int lastClip=-1){
-    const auto g=(Genre)p.settings.genre;if(isElectronicGenre(p.settings.genre)||g==Genre::jackinHouse||(int)p.tracks.size()<12)return;   // Jackin' keeps its programmed jack
+    const auto g=(Genre)p.settings.genre;if(isElectronicGenre(p.settings.genre)||g==Genre::jackinHouse||(int)p.tracks.size()<16)return;   // Jackin' keeps its programmed jack
     const char* style=g==Genre::soulful||g==Genre::gospel||g==Genre::deepHouse?"soul":g==Genre::discoHouse||g==Genre::jackinHouse||g==Genre::pianoJack?"funk":
         g==Genre::neoSoul||g==Genre::chill||g==Genre::ukGarage?"hiphop":g==Genre::afroHouse?"afrobeat":g==Genre::latinHouse?"latin":"dance";
     int count=0;const auto* all=grooveFeels(count);std::vector<const GrooveFeel*> feels;for(int i=0;i<count;++i)if(std::string(all[i].style)==style)feels.push_back(&all[i]);if(feels.empty())return;
     const bool ghosts=g==Genre::soulful||g==Genre::gospel||g==Genre::discoHouse||g==Genre::neoSoul,accents=g!=Genre::jackinHouse&&g!=Genre::pianoJack;   // the jack keeps its own "a" accent
-    auto deviation=[](const signed char* off,const unsigned char* vel,int k){double sum=0;int n=0;for(int i=k%2;i<32;i+=2)if(vel[i]){sum+=off[i];++n;}return vel[k]?(off[k]-(n?sum/n:0.))/480.:0.;};
-    auto shape=[](const unsigned char* vel,int k){double sum=0;int n=0;for(int i=0;i<32;++i)if(vel[i]){sum+=vel[i];++n;}return vel[k]&&n?vel[k]/(sum/n):.8;};
+    auto rawDeviation=[](const signed char* off,const unsigned char* vel,int k){double sum=0;int n=0;for(int i=k%2;i<32;i+=2)if(vel[i]){sum+=off[i];++n;}return (off[k]-(n?sum/n:0.))/480.;};
+    auto deviation=[&](const signed char* off,const unsigned char* vel,int k){
+        if(vel[k])return rawDeviation(off,vel,k);
+        double sum=0;int n=0;for(int d:{-1,1}){const int j=(k+d+32)%32;if(vel[j]){sum+=rawDeviation(off,vel,j);++n;}}
+        return n?sum/n:0.;};
+    auto rawShape=[](const unsigned char* vel,int k){double sum=0;int n=0;for(int i=0;i<32;++i)if(vel[i]){sum+=vel[i];++n;}return vel[k]&&n?vel[k]/(sum/n):.8;};
+    auto shape=[&](const unsigned char* vel,int k){
+        if(vel[k])return rawShape(vel,k);
+        double sum=0;int n=0;for(int d:{-1,1}){const int j=(k+d+32)%32;if(vel[j]){sum+=rawShape(vel,j);++n;}}
+        return n?sum/n:.8;};
+    auto hash01=[](std::uint32_t x){return (mix(x)%1000)/999.;};
     for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;if(type==Section::buildup)continue;
-        const auto& f=*feels[(size_t)(mix(p.settings.seed^(0x6a09e667U+(std::uint32_t)si*0x3c6ef372U))%feels.size())];const double from=p.sectionStart(si),to=p.sectionStart(si)+p.sections[(size_t)si].bars*4.;
-        for(int ti:{5,6,8,9,11}){auto& t=p.tracks[(size_t)ti];if(t.locked||t.engine.pattern==fgd::userPatternIndex())continue;const bool hat=ti>=8;
+        const size_t first=(size_t)(mix(p.settings.seed^(0x6a09e667U+(std::uint32_t)si*0x3c6ef372U))%feels.size());
+        const size_t second=feels.size()>1?(first+1+(size_t)(mix(p.settings.seed^(0xbb67ae85U+(std::uint32_t)si*0x3c6ef372U))%(feels.size()-1)))%feels.size():first;
+        const auto& f=*feels[first];const auto& f2=*feels[second];
+        const double from=p.sectionStart(si),to=p.sectionStart(si)+p.sections[(size_t)si].bars*4.;
+        // The morph weight wanders per two-bar cycle (same for every lane, from the song seed and the
+        // absolute position in the section), so a long section never loops one drummer's timing exactly.
+        auto blendAt=[&](double b){const double rel=std::max(0.,b-from),cycle=std::floor(rel/8.),frac=(rel-cycle*8.)/8.;
+            const double a=hash01(p.settings.seed^(0x9e3779b9U+(std::uint32_t)si*0x85ebca6bU+(std::uint32_t)cycle*0xc2b2ae35U));
+            const double c=hash01(p.settings.seed^(0x9e3779b9U+(std::uint32_t)si*0x85ebca6bU+(std::uint32_t)(cycle+1)*0xc2b2ae35U));
+            const double smooth=frac*frac*(3.-2.*frac);return .45*(a+(c-a)*smooth);};
+        for(int ti:{5,6,7,8,9,10,11,12,13,14,15}){auto& t=p.tracks[(size_t)ti];if(t.locked||t.engine.pattern==fgd::userPatternIndex())continue;
+            const bool hat=ti==8||ti==9||ti==10||ti==11||ti==12||ti==13;   // ride, shaker, tambourine and conga follow the hands; rim, cowbell and toms the backbeat hand
+            const double laneScale=ti==5||ti==6||ti==8||ti==9||ti==11?1.:ti==13?.65:ti==10?.7:ti==12||ti==14?.55:.8;
             const signed char* off=hat?f.hatOff:f.snareOff;const unsigned char* vel=hat?f.hatVel:f.snareVel;
+            const signed char* off2=hat?f2.hatOff:f2.snareOff;const unsigned char* vel2=hat?f2.hatVel:f2.snareVel;
             for(size_t ci=0;ci<t.clips.size();++ci){if(!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0)continue;
                 const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);if(at>=to||at+len<=from)continue;bool changed=false;
                 for(auto& n:c.notes){const double b=at+n.start;if(b<from-1e-6||b>=to-1e-6)continue;const int k=(int)(((long long)std::llround((b-from)*4))%32);
-                    const double d=std::clamp(deviation(off,vel,k),-.03,.03);if(n.start+d>=0&&n.start+d<len){n.start+=d;changed=true;}
+                    const double blend=blendAt(b);
+                    double d=std::clamp(laneScale*((1.-blend)*deviation(off,vel,k)+blend*deviation(off2,vel2,k)),-.03,.03);
+                    if(d<0&&std::abs(n.start-std::round(n.start/4.)*4.)<1./64.)d=0;   // a barline entry never anticipates its section
+                    if(n.start+d>=0&&n.start+d<len){n.start+=d;changed=true;}
                     if(accents&&n.velocity>=45){
-                        double weight=.45+.55*std::clamp(shape(vel,k),.5,1.4);
+                        const double accentShape=(1.-blend)*shape(vel,k)+blend*shape(vel2,k);
+                        double weight=.45+.55*std::clamp(accentShape,.5,1.4);
                         // Let the snare lead the Soulful backbeat. A lighter clap
                         // follows the drummer's accents without pinning them to 127.
                         if(g==Genre::soulful&&ti==6&&(type==Section::main||type==Section::drop)
                            &&p.sections[(size_t)si].bars>=8&&!p.tracks[5].mute&&k%8==4)
-                            weight=.35+.33*std::clamp(shape(vel,k),.5,1.4);
+                            weight=.35+.33*std::clamp(accentShape,.5,1.4);
+                        weight=1.+(weight-1.)*laneScale;
+                        if(ti!=5&&ti!=6){   // a shared breath per cycle; the backbeat keeps its tested weight
+                            const int cycle=(int)std::floor(std::max(0.,b-from)/8.);
+                            weight*=1.+(hash01(p.settings.seed^(0x27d4eb2fU+(std::uint32_t)si*0x165667b1U+(std::uint32_t)cycle*0x9fb21c65U+(std::uint32_t)k*0x9e3779b1U))-.5)*.04;}
                         n.velocity=std::clamp((int)std::lround(n.velocity*weight),1,127);changed=true;}}
                 if(ghosts&&ti==5&&(type==Section::main||type==Section::drop)){const double swing=.25/3.*takeFeel(t.engine.swing,c.feel[1],p.settings.swing);const int pitch=t.engine.midiNote>=0?t.engine.midiNote:fgd::defaultNote(1);
                     std::vector<int> soft;for(int k=0;k<32;++k)if(f.snareVel[k]&&f.snareVel[k]<55)soft.push_back(k);std::stable_sort(soft.begin(),soft.end(),[&](int a,int b){return f.snareVel[a]>f.snareVel[b];});if(soft.size()>3)soft.resize(3);   // the drummer's three loudest ghosts in two bars
@@ -2336,9 +2367,11 @@ static void hatExchange(Project& p,Scope scope,int track,int section,int lastCli
 
 // PLAYED DRUMS: in the band genres (Soulful, Gospel, Deep, Disco, Neo Soul, Chill) the snare and the hats of a verse
 // or a drop are no longer the engine's grid: each section plays an eight-bar passage of a real drummer (PlayedDrums.h,
-// soul, funk or hip-hop), looped, with its backbeat, its ghost notes, its hat accents and how it sits around the beat.
-// The drummer's own swing is taken out and the song's swing put in, so the band stays together. The kick (four on the
-// floor), the clap, the other percussion and the section's last bar (its fill) stay as generated.
+// soul, funk or hip-hop), with its backbeat, its ghost notes, its hat accents and how it sits around the beat. Every
+// repeat of the passage is played again a little differently (shared timing breath, velocity and gate per cycle, from
+// the song seed and the absolute cycle), so a long drop never loops the performance exactly. The drummer's own swing
+// is taken out and the song's swing put in, so the band stays together. The kick (four on the floor), the clap, the
+// other percussion and the section's last bar (its fill) stay as generated.
 static void playedDrums(Project& p,Scope scope,int track,int section,int lastClip=-1){
     const auto g=(Genre)p.settings.genre;
     const char* style=g==Genre::soulful||g==Genre::gospel||g==Genre::deepHouse?"soul":g==Genre::discoHouse?"funk":g==Genre::neoSoul||g==Genre::chill?"hiphop":nullptr;
@@ -2367,8 +2400,14 @@ static void playedDrums(Project& p,Scope scope,int track,int section,int lastCli
                 c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){const double b=at+n.start;return b>=from-1./32.&&b<to-1./32.;}),c.notes.end());
                 for(double cycle=from;cycle<to-1e-6;cycle+=32.)for(const auto& h:passage.hits){if(h.lane!=lane)continue;const int k=(int)std::lround(h.tick/120.);
                     const auto feel=t.engine.humanizeSeed?mix(t.engine.humanizeSeed^(std::uint32_t)(h.tick*131+(int)(cycle*7))):0U;   // NEW FEEL: the same passage, played again a little differently
-                    const double dev=std::clamp(h.tick/480.-k*.25-mean[k&1]+(feel?((int)(feel%13)-6)/960.:0.),-.045,.045),b=phraseBeat(cycle,k)+dev+(k&1?swing:0.);if(b<from||b>=to-1./32.||b-at<0||b-at>=len)continue;
-                    c.notes.push_back({b-at,ti==9?.4:.1,pitch,std::clamp((int)h.velocity+(feel?(int)((feel>>8)%7)-3:0),1,127),lane});}
+                    const int cycleIndex=(int)std::lround((cycle-from)/32.);
+                    const auto breath=mix(p.settings.seed^(0x85ebca6bU+(std::uint32_t)si*0xc2b2ae35U+(std::uint32_t)cycleIndex*0x27d4eb2fU+(std::uint32_t)k*0x9e3779b1U));   // shared by every lane at this step
+                    const double cycleDev=((breath%1000)/999.-.5)*.006;   // about +-3 ms at 120 BPM, wandering per repeat
+                    const double dev=std::clamp(h.tick/480.-k*.25-mean[k&1]+cycleDev+(feel?((int)(feel%13)-6)/960.:0.),-.045,.045),b=phraseBeat(cycle,k)+dev+(k&1?swing:0.);if(b<from||b>=to-1./32.||b-at<0||b-at>=len)continue;
+                    int velocity=std::clamp((int)h.velocity+(int)((breath>>10)%7)-3+(feel?(int)((feel>>8)%7)-3:0),1,127);
+                    if(ti==5)velocity=h.velocity>=85?std::max(velocity,88):std::min(velocity,82);   // a ghost never becomes a backbeat, or the reverse
+                    const double gate=(ti==9?.4:.1)*(.85+.3*((breath>>20)%1000)/999.)*(h.velocity<55?.8:1.);
+                    c.notes.push_back({b-at,gate,pitch,velocity,lane});}
                 // A passage with four heavy snare beats doubles the whole kick
                 // pulse. Leave beats one and three to the rhythm section only
                 // in these bars. Keep pickups, ghost strokes and the final fill.
@@ -3572,9 +3611,13 @@ static void restoreLeadShuffle(Clip& clip,const Project& p,double beats){
     }
 }
 
-static void livePerformance(Clip& c,const Project& p,int ti,double beats){
+// One ensemble clock for the whole band: every part reads the same slow wander at the same absolute
+// beat (from the song seed, plus this track's NEW FEEL seed when the player asks for another feel),
+// coupled by role — the kick barely moves, hats and percussion breathe most, bass and lead stay close
+// to the pulse. On top of it each attack takes a small played variation of velocity and gate.
+static void livePerformance(Clip& c,const Project& p,int ti,double beats,double startBeat=0){
     if(c.notes.empty())return;
-    static constexpr double driftMs[legacyTrackCount+1]{5.5,4.5,8,5.5, 0,2,2,3,3.5,3,3,4,4,4,3.5,3,0, 7};
+    static constexpr double driftMs[legacyTrackCount+1]{5.5,4.5,8,5.5, 1.2,2,2,3,3.5,3,3,4,4,4,3.5,3,0, 7};
     const int slot=ti==leadTrack?legacyTrackCount:ti;if(slot<0||slot>legacyTrackCount)return;
     if(ti==leadTrack && c.loopLength<=0)restoreLeadShuffle(c,p,beats);
     const auto& t=p.tracks[(size_t)ti];const double human=takeFeel(t.engine.humanize,c.feel[2],p.settings.humanize);if(human<=.01)return;   // HUMANIZE 0: exactly as written
@@ -3587,24 +3630,46 @@ static void livePerformance(Clip& c,const Project& p,int ti,double beats){
     const auto pg=(Genre)normaliseGenre(p.settings.genre);const bool lean=pg==Genre::deepHouse||pg==Genre::ukGarage||pg==Genre::neoSoul||pg==Genre::soulful||pg==Genre::chill;
     const double pocketMs=genreScale*(ti==5||ti==6?(lean?11.:3.):ti==0||ti==3?4.:ti==2?6.:ti==1||ti==leadTrack?.5:isDrumTrack(ti)?1.:0.);
     std::uint32_t r=mix(c.seed^mix((std::uint32_t)ti*0x9e3779b1U+0x51ed270bU));auto dice=[&](){return nextDice(r);};
-    // the drift: one value per beat, each pulled back toward zero (it wanders, it does not run away)
-    const int count=(int)std::ceil(beats)+2;std::vector<double> walk((size_t)count);double x=(dice()-.5)*1.4;
-    for(auto& w:walk){x=x*.72+(dice()-.5)*1.3;w=std::clamp(x,-1.,1.);}
-    auto driftAt=[&](double b){const double f=std::clamp(b,0.,(double)count-1.001);const int i=(int)f;return walk[(size_t)i]+(walk[(size_t)i+1]-walk[(size_t)i])*(f-i);};
+    // the shared wander: smoothed value noise on absolute beats, identical for every part that plays
+    // there; a track's own NEW FEEL seed re-rolls its place in the ensemble, nothing else does
+    const std::uint32_t clockSeed=p.settings.seed^(t.engine.humanizeSeed*0x9e3779b1U)^0x51ed270bU;
+    auto beatValue=[&](long long i){return ((mix(clockSeed^(std::uint32_t)(i*0x85ebca6bLL))%1000)/999.-.5)*2.;};
+    auto driftAt=[&](double b){const double absBeat=startBeat+b;const long long i=(long long)std::floor(absBeat);const double frac=absBeat-(double)i;
+        const double smooth=frac*frac*(3.-2.*frac);
+        auto smoothed=[&](long long j){return .25*beatValue(j-1)+.5*beatValue(j)+.25*beatValue(j+1);};
+        return std::clamp(smoothed(i)+(smoothed(i+1)-smoothed(i))*smooth,-1.,1.);};
+    const double coupling=ti==4?.35:ti==1||ti==leadTrack?.55:ti==5||ti==6?.8:isDrumTrack(ti)?1.:.75;
     std::stable_sort(c.notes.begin(),c.notes.end(),byStartPitch);
-    const bool drums=isDrumTrack(ti);
     for(size_t i=0;i<c.notes.size();){size_t j=i;while(j<c.notes.size()&&c.notes[j].start-c.notes[i].start<1./24.)++j;   // a chord moves together
-        const double at=c.notes[i].start;const double shift=std::max(0.,pocketMs+(ms>0?(driftAt(at)+1.)*ms*.3+(dice()-.5)*ms*.1:0.))/beat;   // a pocket per part and genre with a small wander behind it (it scattered behind the grid by up to the whole drift): never ahead of its beat or chord
+        const double at=c.notes[i].start;
+        double shiftMs=pocketMs+(ms>0?driftAt(at)*ms*coupling+(dice()-.5)*ms*.08:0.);
+        const double earliest=ti==4?-.8:ti==1||ti==leadTrack?-1.5:0.;   // the pulse may lean a hair early; entries and percussion never anticipate
+        if(shiftMs<0&&std::abs(at-std::round(at/4.)*4.)<1./64.)shiftMs=0;
+        const double shift=std::clamp(shiftMs,earliest,pocketMs+ms)/beat;
         const int bar=(int)std::floor(at/4+1e-9),inPhrase=bar%8;
         // phrase dynamics: the first downbeat of each 4 bars leans in, and the line swells through 8
         // (an arc of about +-10% through the 8 bars, it moved 2.5%), and the last two bars of a take build into what follows
         const double swell=1.+.2*((inPhrase+std::fmod(at,4.)/4.)/8.-.5)+((bar%4==0&&std::fmod(at,4.)<.05)?.04:0.)+(beats>=16&&at>=beats-8?.08*(at-(beats-8))/8.:0.);
+        // one played variation per attack (a chord shares it), from the absolute step: the same take
+        // regenerated in any scope plays the same way, NEW FEEL plays it another way
+        const long long step=(long long)std::llround((startBeat+at)*4);
+        const auto played=mix(clockSeed^(std::uint32_t)(step*0x9e3779b1LL)^(std::uint32_t)ti*0x85ebca6bU);
+        const int velocitySpread=ti==4?2:ti==5||ti==6?3:isDrumTrack(ti)?5:3;
+        const int velocityDelta=(int)((played%(std::uint32_t)(2*velocitySpread+1)))-velocitySpread;
+        const double gateScale=.92+.16*((played>>16)%1000)/999.;
         for(size_t k=i;k<j;++k){auto& n=c.notes[k];
             double voice=0;int lift=0;
             if(ti==2&&j-i>=2){voice=dice()*ms*2.2/beat;lift=(k==j-1?4:0)+(int)std::lround((dice()-.5)*8);}   // strings: each desk enters on its own, the top line sings
-            const double end=n.start+n.length,start=std::clamp(n.start+shift+voice,0.,std::max(0.,beats-1./64.));
-            n.start=start;n.length=std::max(1./64.,n.length<.5?std::min({n.length,beats-start,std::ceil(end-1e-9)-start}):std::min(end+std::min(shift,0.),beats)-start);   // a short note keeps its length (shrinking it turned staccato into clicks) up to the next beat, where stops and phrases end; a long one keeps its release   // the release stays where it was: a held chord never crosses into the next phrase
-            if(!drums||ti>=8||ti==5||ti==6)n.velocity=std::clamp((int)std::lround(n.velocity*swell)+lift,1,127);}
+            const double end=n.start+n.length;double start=std::clamp(n.start+shift+voice,0.,std::max(0.,beats-1./64.));
+            const double barline=std::round(n.start/4.)*4.;   // a barline attack humanised a hair early still belongs to its bar
+            if(std::abs(n.start-barline)<1./64.)start=std::max(start,std::min(barline,beats-1./64.));
+            double gate=n.length*gateScale;   // a passing note never grows into a held one
+            if(n.length<.5)gate=std::min(gate,.499);if(n.length<.25)gate=std::min(gate,.249);
+            n.start=start;n.length=std::max(1./64.,n.length<.5?std::min({gate,beats-start,std::ceil(end-1e-9)-start}):std::min(end+std::min(shift,0.),beats)-start);   // a short note keeps its gate (played a little longer or shorter) up to the next beat, where stops and phrases end; a long one keeps its release   // the release stays where it was: a held chord never crosses into the next phrase
+            const int before=n.velocity;
+            n.velocity=std::clamp((int)std::lround(n.velocity*swell)+lift+velocityDelta,1,127);
+            if(ti==5||ti==6)n.velocity=before>=85?std::max(n.velocity,86):std::min(n.velocity,84);   // a ghost never becomes a backbeat, or the reverse
+            if(ti==6)n.velocity=std::min(n.velocity,124);}
         i=j;}
     tidyNotes(c,beats);
     if(ti==leadTrack)for(size_t i=0;i+1<c.notes.size();++i)c.notes[i].length=std::max(1./64.,std::min(c.notes[i].length,c.notes[i+1].start-c.notes[i].start-1./64.));
@@ -4797,7 +4862,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
             if(ti==leadTrack)developSustainedLead(clips[ci],p,int(ci));
             const bool hands=isAfroLatinGenre(p.settings.genre);
             if(ti==0 && !hands)connectPianoReply(clips[ci],p,int(ci));
-            livePerformance(clips[ci],p,ti,p.clipLength(ti,(int)ci));
+            livePerformance(clips[ci],p,ti,p.clipLength(ti,(int)ci),p.clipStart(ti,(int)ci));
             if(ti==0 && hands)connectPianoReply(clips[ci],p,int(ci));
         }}
     hookReturn(p,fresh);
@@ -5138,7 +5203,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
             }
             if(t.engine.humanizeSeed&&(!isDrumTrack(ti)||isElectronicGenre(p.settings.genre)))applyFeelSeed(clip,t.engine.humanizeSeed,takeFeel(t.engine.humanize,clip.feel[2],p.settings.humanize));
             if(ti==2){varyStringsTake(clip);clip.stringsStyleAtGeneration=s.stringsMode;}
-            if((ti!=0&&ti!=2&&ti!=3&&ti!=leadTrack)||period>0)livePerformance(clip,p,ti,beats);   // band loops: the passes leave them as written
+            if((ti!=0&&ti!=2&&ti!=3&&ti!=leadTrack)||period>0)livePerformance(clip,p,ti,beats,p.clipStart(ti,(int)si));   // band loops: the passes leave them as written
             tidyNotes(clip,beats);if(ti==leadTrack)monophonicLead(clip);
             if(period>0){clip.loopSource=clip.notes;if(!rebuildClipLoop(clip,duration))throw std::length_error("Generated loop exceeds the note limit");}
         }

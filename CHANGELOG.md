@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## 0.82.0
+
+- One ensemble clock: every part now reads the same slow wander at the same beat of the song, coupled by role — the kick barely moves, hats and percussion breathe most, bass and lead stay close to the pulse — instead of each track drifting on its own. Each attack also takes a small played variation of velocity and gate, a chord sharing one gesture; a ghost never becomes a backbeat, and barline entries never anticipate their section.
+- The drummer's feel reaches every percussion lane: rim, ride, tambourine, conga, cowbell and toms borrow the same real drummer's placement and accents as the hats and snare, each at its own strength. Two drummer windows morph slowly into each other across a section, and steps a drummer left empty interpolate their neighbours instead of snapping back to the grid, so a long section no longer loops one two-bar micro-timing exactly.
+- Played passages are re-played, not looped: every repeat of an eight-bar drummer passage takes a shared timing breath, its own velocities and its own gates, so the second and third time through a drop feel played again rather than copied.
+
 ## 0.81.0
 
 - One hook per song: the first drop's opening two bars of lead come back at the head of every drop and every sixteen bars, moved onto the chords they meet; in the last of two or more drops the whole chorus sits an octave higher when the register allows. Between drops the hook's opening now matches 75–100% in most styles (was 10–40%).
