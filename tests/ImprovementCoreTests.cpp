@@ -108,7 +108,9 @@ int main(){try{
      for(int gi=0;gi<4;++gi){auto song=newProject(genres[gi]);generate(song,Scope::song,0,0,4242);
         for(int ti=0;ti<18&&ti<(int)song.tracks.size();++ti){unsigned long long h=1469598103934665603ULL;
             for(const auto& c:song.tracks[(size_t)ti].clips)for(const auto& n:c.notes)for(long long v:{std::llround(n.start*960),std::llround(n.length*960),(long long)n.pitch,(long long)n.velocity}){h^=(unsigned long long)v;h*=1099511628211ULL;}
-            if((std::uint32_t)(h^(h>>32))!=expected[gi][ti])differ+=" genre "+std::to_string(genres[gi])+" track "+std::to_string(ti);}}
+            if((std::uint32_t)(h^(h>>32))!=expected[gi][ti]){differ+=" genre "+std::to_string(genres[gi])+" track "+std::to_string(ti);
+                if(gi==0&&(ti==5||ti==2))for(size_t ci=0;ci<song.tracks[(size_t)ti].clips.size();++ci)for(const auto& n:song.tracks[(size_t)ti].clips[ci].notes)
+                    std::cerr<<"DUMP "<<ti<<' '<<ci<<' '<<std::llround(n.start*960)<<' '<<std::llround(n.length*960)<<' '<<n.pitch<<' '<<n.velocity<<'\n';}}}
      if(!differ.empty())throw std::runtime_error("this platform writes other notes than Linux:"+differ);}
     std::cout<<"PASS section harmony/scopes, transitions/locks, extracted groove, MIDI expression/export/split, audio fades, ensemble performance\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
