@@ -3995,11 +3995,46 @@ static void anticipateChanges(Project& p,Scope scope,int track,int section,int l
                     std::vector<Note> kept;for(size_t i=0;i<c.notes.size();++i)if(!drop[i])kept.push_back(c.notes[i]);c.notes=std::move(kept);tidyNotes(c,len);if(ti!=1)c.bandResult=engineOutput(c.notes);
                     }}}}
 }
+// Develop the recurring third-beat unison, leaving the kick and first bass
+// attack intact. Techno pushes into the kick, Electro answers just after it.
+static void electronicBassAnswer(Project& p,int ci){
+    const auto& bass=p.tracks[1];
+    const auto& kick=p.tracks[4];
+    auto& clip=p.tracks[1].clips[ci];
+    if(bass.freeTimeline || kick.freeTimeline || kick.mute || bass.engine.pattern>=0 ||
+       clip.audioOffset>=0 || ci>=int(p.sections.size()) || ci>=int(kick.clips.size()) ||
+       kick.clips[ci].loopLength>0 || kick.clips[ci].audioOffset>=0)return;
+    const auto& sec=p.sections[ci];
+    const double at=p.sectionStart(ci);
+    if(sec.type!=Section::drop || sec.bars<16 || std::abs(p.clipStart(1,ci)-at)>.001 ||
+       std::abs(p.clipStart(4,ci)-at)>.001)return;
+    std::set<int> kicks,attacks;
+    for(const auto& n:kick.clips[ci].notes)kicks.insert(int(std::lround(n.start*4)));
+    for(const auto& n:clip.notes)attacks.insert(int(std::lround(n.start*4)));
+    const int shift=p.settings.genre==technoGenre?-1:1;
+    const auto harmony=activeHarmony(p,ci);
+    for(size_t i=1;i+1<clip.notes.size();++i){
+        auto& n=clip.notes[i];
+        const int step=int(std::lround(n.start*4)),bar=step/16;
+        if(bar<8 || bar>=sec.bars-1 || step%16!=8 || !kicks.count(step) ||
+           !attacks.count(step-128) || kicks.count(step+shift) ||
+           clip.notes[i-1].start<bar*4.-.1)continue;
+        const int turn=int(mix(clip.motifSeed+unsigned(bar/8))&1);
+        if(bar%4!=1+turn)continue;
+        const double start=n.start+shift*.25;
+        if(clip.notes[i-1].start+clip.notes[i-1].length>start ||
+           start+n.length>clip.notes[i+1].start)continue;
+        const auto before=chordAtBeat(harmony,at+n.start+.001);
+        const auto after=chordAtBeat(harmony,at+start+.001);
+        if(before.rootPc==after.rootPc && before.fifth==after.fifth)n.start=start;
+    }
+}
 static void rhythmSection(Project& p,Scope scope,int track,int section,int lastClip=-1){
     if((int)p.tracks.size()<17)return;const auto inScope=[&](int ti,int ci){return editableTake(p,scope,track,section,ti,ci,lastClip);};
     [[maybe_unused]] auto onsets=[&](int ti){std::vector<double> out;const auto& t=p.tracks[(size_t)ti];if(t.mute)return out;for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes)out.push_back(at+n.start);}std::sort(out.begin(),out.end());return out;};
     {auto& bass=p.tracks[1];
      if(!bass.locked&&bass.instrument!="sample")for(size_t ci=0;ci<bass.clips.size();++ci){auto& c=bass.clips[ci];if(c.locked||c.loopLength>0||!inScope(1,(int)ci))continue;bool moved=false;
+        if(isElectronicGenre(p.settings.genre))electronicBassAnswer(p,int(ci));
         for(auto& n:c.notes)if(n.pitch<28){n.pitch+=12;moved=true;}
         if(moved)tidyNotes(c,p.clipLength(1,(int)ci));}}
     const bool hands=isAfroLatinGenre(p.settings.genre);const int fillTrack=4+(int)(hands?fgd::Lane::tom:fgd::Lane::snare);auto& fill=p.tracks[(size_t)fillTrack];

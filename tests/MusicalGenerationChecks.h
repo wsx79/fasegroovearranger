@@ -11,6 +11,26 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    for(int genre:{technoGenre,electroHouseGenre}){
+        auto song=newProject(genre);
+        generate(song,Scope::song,0,0,289733);
+        auto attacks=[&](int ti){
+            std::set<int> steps;
+            const auto& clips=song.tracks[ti].clips;
+            for(int i=0;i<int(clips.size());++i)
+                for(const auto& n:clips[i].notes)
+                    steps.insert(int(std::lround((song.clipStart(ti,i)+n.start)*4)));
+            return steps;
+        };
+        const auto bass=attacks(1),kick=attacks(4);
+        const int beat=70*16+8, reply=beat+(genre==technoGenre?-1:1);
+        check(bass.count(beat-128) && kick.count(beat) && !bass.count(beat)
+              && bass.count(reply) && !kick.count(reply),"bass trades a repeated accent with kick");
+        const auto clips=song.tracks[1].clips;
+        generate(song,Scope::track,1,0,0);
+        check(song.tracks[1].clips==clips,"electronic bass stable on track Apply");
+    }
+
     // Same seed and landing, different interior attacks in the first refrain.
     for(const auto& item:std::vector<std::pair<Genre,std::vector<int>>>{
             {Genre::soulful,{0,2,4,6,10}}, {Genre::pianoHouse,{1,3,6,10,12}},
