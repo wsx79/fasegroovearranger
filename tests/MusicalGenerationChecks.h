@@ -462,4 +462,64 @@ inline void verify(){
         }
     }
 }
+// On demand only. Compare the first eight bars of the first refrain,
+// independent of key, velocities and sub-sixteenth timing.
+inline void reviewSongs(){
+    using namespace fga;
+    std::map<unsigned,std::map<std::vector<int>,int>> openings;
+    int pairs=0,played=0;
+    for(int genre=0;genre<numGenres;++genre){
+        std::set<std::vector<int>> grooves,melodies,forms;
+        for(unsigned seed:{4242,73191,928473,670319,839641,289733,831991,474883,939127,3048731}){
+            auto p=newProject(genre);
+            generate(p,Scope::song,0,0,seed);
+            std::vector<int> form;
+            int drop=-1;
+            for(int i=0;i<int(p.sections.size());++i){
+                form.push_back(int(p.sections[i].type));
+                form.push_back(p.sections[i].bars);
+                if(drop<0 && p.sections[i].type==Section::drop)drop=i;
+            }
+            forms.insert(form);
+            check(drop>=0,"review song needs a drop");
+            const double start=p.sectionStart(drop);
+            const int steps=std::min(8,p.sections[drop].bars)*16;
+            std::vector<int> groove(steps),melody;
+            int anchor=-1;
+            for(int track:{4,1,0,3,leadTrack}){
+                const auto& clips=p.tracks[track].clips;
+                for(int i=0;i<int(clips.size());++i){
+                    const double offset=p.clipStart(track,i)-start;
+                    for(const auto& n:clips[i].notes){
+                        const int pos=int(std::lround((offset+n.start)*4));
+                        if(pos<0 || pos>=steps)continue;
+                        if(track!=leadTrack)groove[pos]|=1<<track;
+                        else{
+                            if(anchor<0)anchor=n.pitch;
+                            melody.push_back(pos);
+                            melody.push_back(n.pitch-anchor);
+                        }
+                    }
+                }
+            }
+            std::vector<int> head;
+            for(size_t i=0;i<melody.size();i+=2)
+                if(melody[i]<16)head.push_back(melody[i]);
+            if(!head.empty()){
+                pairs+=openings[seed][head]++;
+                ++played;
+            }
+            grooves.insert(groove);
+            if(!melody.empty())melodies.insert(melody);
+            const auto before=midiFile(p);
+            generate(p);
+            check(before==midiFile(p),"Apply must preserve generated MIDI");
+        }
+        std::cout<<"genre="<<genre<<" grooves="<<grooves.size()<<" leads="<<melodies.size()
+                 <<" forms="<<forms.size()<<std::endl;
+        check(grooves.size()>1 && melodies.size()>1,"refrains vary beyond transposition");
+    }
+    // Diagnostic only. Shared openings between related styles can be intentional.
+    std::cout<<"played_openings="<<played<<" same_seed_rhythm_pairs="<<pairs<<std::endl;
+}
 }

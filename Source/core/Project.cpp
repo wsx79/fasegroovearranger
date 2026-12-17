@@ -2859,13 +2859,13 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                 if(cell[step]=='x' && step*.25>hook.front().at && step*.25<hook[count-1].at)
                     slots.push_back(step*.25);
             if(int(slots.size())>=count-2){
-                // A close pair keeps its articulation. Longer spaces can
-                // sustain in legato styles, or breathe between short stabs.
+                // Retain the original gate as a ceiling. Extra sustain can
+                // carry a passing tone into the next chord.
                 const size_t offset=(draw>>8)%(slots.size()-count+3);
                 for(int i=1;i<count-1;++i)hook[i].at=slots[offset+i-1];
                 for(int i=0;i<count-1;++i){
                     const double gap=hook[i+1].at-hook[i].at;
-                    hook[i].len=style.legato?gap:std::min(gap,hook[i].len);
+                    hook[i].len=std::min(gap,hook[i].len);
                 }
             }
         }

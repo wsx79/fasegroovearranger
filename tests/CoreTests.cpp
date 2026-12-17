@@ -252,6 +252,7 @@ void verifySectionDevelopment(){
     }
 }
 int main(int argc,char** argv){try{
+    if(argc==2&&std::string(argv[1])=="--review-songs"){musicalchecks::reviewSongs();return 0;}
     if(argc==2&&std::string(argv[1])=="--arrangement-audit"){arrangementaudit::verify();std::cout<<"Arrangement audit passed\n";return 0;}
     if(argc==2&&std::string(argv[1])=="--variety-audit"){varietyaudit::verify();std::cout<<"Variety audit passed\n";return 0;}
     if(argc==2&&std::string(argv[1])=="--harmony-recheck"){harmonyrecheck::verify();std::cout<<"Harmony recheck passed\n";return 0;}
