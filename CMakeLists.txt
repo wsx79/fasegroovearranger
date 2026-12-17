@@ -179,4 +179,7 @@ if(FGA_BUILD_TESTS)
         # Complete WAV/MP3 and recorded-region regressions also run with unoptimised DSP.
         set_tests_properties(audio_engine PROPERTIES TIMEOUT 300)
     endif()
+    # The whole-song generation checks (every genre, several seeds) take two minutes on a
+    # slow runner.
+    set_tests_properties(arranger_core PROPERTIES TIMEOUT 300)
 endif()
