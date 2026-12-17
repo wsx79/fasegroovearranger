@@ -3252,10 +3252,34 @@ static void tightenPocket(std::vector<Note>& notes,int ti,bool keepRolls=false){
     if(ti==leadTrack&&notes.size()>=3){std::vector<int> v;for(const auto& n:notes)v.push_back(n.velocity);
         for(size_t i=1;i+1<notes.size();++i){const double mean=.5*(v[i-1]+v[i+1]);notes[i].velocity=std::clamp((int)std::lround(std::clamp((double)v[i],mean-15,mean+15)),1,127);}}   /* within 15 of its neighbours (6 flattened the phrase): idempotent too */
 }
+// The hook copies nearby microtiming before the harmony passes. A
+// straight neighbour or a delay beyond the jitter cutoff can erase
+// shuffle. Restore it after voicing, without moving the note release.
+static void restoreLeadShuffle(Clip& clip,const Project& p,double beats){
+    const auto genre=Genre(p.settings.genre);
+    if(genre!=Genre::ukGarage && genre!=Genre::neoSoul)return;
+    const auto& track=p.tracks[leadTrack];
+    if(track.engine.pattern>=0 || track.instrument=="sample" || track.freeTimeline || clip.audioOffset>=0)return;
+    const double delay=takeFeel(track.engine.swing,clip.feel[1],p.settings.swing)/12.;
+    if(delay<=0.)return;
+    for(auto& note:clip.notes){
+        const auto step=std::llround(note.start*4);
+        if(!(step&1))continue;
+        const double grid=step*.25;
+        // Already swung attacks and deliberate triplets keep their placement.
+        const double offset=note.start-grid;
+        if(std::abs(offset)>.025 || offset>=delay*.5)continue;
+        if(note.length-delay<1./16. || note.start+delay>=beats)continue;
+        note.start+=delay;
+        note.length-=delay;
+    }
+}
+
 static void livePerformance(Clip& c,const Project& p,int ti,double beats){
     if(c.notes.empty())return;
     static constexpr double driftMs[legacyTrackCount+1]{5.5,4.5,8,5.5, 0,2,2,3,3.5,3,3,4,4,4,3.5,3,0, 7};
     const int slot=ti==leadTrack?legacyTrackCount:ti;if(slot<0||slot>legacyTrackCount)return;
+    if(ti==leadTrack && c.loopLength<=0)restoreLeadShuffle(c,p,beats);
     const auto& t=p.tracks[(size_t)ti];const double human=takeFeel(t.engine.humanize,c.feel[2],p.settings.humanize);if(human<=.01)return;   // HUMANIZE 0: exactly as written
     // Afro House plays on one tight grid with its percussion: the band's late drift (keys sat about 7 ms behind) shrinks to a hair
     const double genreScale=isElectronicGenre(p.settings.genre)?.5:p.settings.genre==(int)Genre::afroHouse&&(ti<4||ti==leadTrack)?.3:1.;

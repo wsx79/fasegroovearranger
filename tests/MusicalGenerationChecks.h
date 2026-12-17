@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Fabio 'Pitch' Serra
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include <map>
 namespace musicalchecks {
 using Signature=std::vector<std::pair<int,int>>;
 inline Signature signature(const fga::Clip& clip){
@@ -57,6 +58,33 @@ inline void verify(){
         const auto bass=clips;
         generate(song,Scope::track,0,0,0);
         check(bass==song.tracks[1].clips,"keys regenerate without rewriting the answer on bass");
+    }
+    for(auto style:{Genre::ukGarage,Genre::neoSoul}){
+        auto song=newProject(int(style));
+        generate(song,Scope::song,0,0,831991);
+        // Compare only swung sixteenths actually shared with the closed hat.
+        std::map<int,double> hats;
+        int paired=0,close=0;
+        for(int ti:{8,leadTrack}){
+            const auto& clips=song.tracks[ti].clips;
+            for(int i=0;i<int(clips.size());++i){
+                const double at=song.clipStart(ti,i);
+                for(const auto& note:clips[i].notes){
+                    const double beat=at+note.start;
+                    const int step=int(std::lround(beat*4));
+                    if(!(step&1))continue;
+                    if(ti==8)hats[step]=beat;
+                    else if(hats.count(step)){
+                        ++paired;
+                        if(std::abs(beat-hats.at(step))<.05)++close;
+                    }
+                }
+            }
+        }
+        check(paired>=5 && close*4>=paired*3,"lead follows the shuffled hat on shared sixteenths");
+        const auto lead=song.tracks[leadTrack].clips;
+        generate(song);
+        check(lead==song.tracks[leadTrack].clips,"Apply does not double the shuffle");
     }
     // Compare sounded harmony, including free chords and the section origin.
     auto phrase=[](const Project& p,int section){
