@@ -11,6 +11,22 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    // Same seed and landing, different interior attacks in the first refrain.
+    for(const auto& item:std::vector<std::pair<Genre,std::vector<int>>>{
+            {Genre::soulful,{0,2,4,6,10}}, {Genre::pianoHouse,{1,3,6,10,12}},
+            {Genre::latinHouse,{1,3,5,7,9,14}}}){
+        auto song=newProject(int(item.first));
+        generate(song,Scope::song,0,0,831991);
+        std::vector<int> head;
+        for(int i=0;i<int(song.sections.size());++i){
+            if(song.sections[i].type!=Section::drop)continue;
+            for(const auto& n:song.tracks[leadTrack].clips[i].notes)
+                if(n.start<3.96)head.push_back(int(std::lround(4*n.start)));
+            break;
+        }
+        check(head==item.second,"hook carries the style's interior accents");
+    }
+
     {
         auto song=newProject(int(Genre::discoHouse));
         generate(song,Scope::song,0,0,831991);

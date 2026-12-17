@@ -2846,6 +2846,30 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
     // The head identifies the tune. Phrase its answer with the player's
     // own rhythmic vocabulary, retaining the original melodic contour.
     const auto& style=leadStyle(p.settings.genre);
+    // Give the opening the player's own rhythm too. Preserve its pickup,
+    // landing and contour, and keep the same gesture throughout the song.
+    if(!p.settings.vocalsPresent && !t.freeTimeline){
+        const auto end=std::find_if(hook.begin(),hook.end(),[](const H& h){return h.at>=4.;});
+        const auto count=end-hook.begin();
+        if(count>=3){
+            const auto draw=mix(seed^0x67a84c1bU);
+            const auto cell=style.cells[draw%style.cells.size()];
+            std::vector<double> slots;
+            for(int step=0;step<16;++step)
+                if(cell[step]=='x' && step*.25>hook.front().at && step*.25<hook[count-1].at)
+                    slots.push_back(step*.25);
+            if(int(slots.size())>=count-2){
+                // A close pair keeps its articulation. Longer spaces can
+                // sustain in legato styles, or breathe between short stabs.
+                const size_t offset=(draw>>8)%(slots.size()-count+3);
+                for(int i=1;i<count-1;++i)hook[i].at=slots[offset+i-1];
+                for(int i=0;i<count-1;++i){
+                    const double gap=hook[i+1].at-hook[i].at;
+                    hook[i].len=style.legato?gap:std::min(gap,hook[i].len);
+                }
+            }
+        }
+    }
     auto response=[&](unsigned draw,bool resolve){
         const std::string cell=style.cells[draw%style.cells.size()];
         std::vector<double> accents;
