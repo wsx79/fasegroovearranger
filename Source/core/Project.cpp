@@ -3837,15 +3837,27 @@ static void generateParts(Project& p,Scope scope,int track,int section,int lastC
                 const int home=centre-7;std::uint32_t r=mix(c.seed^0x5c0ffee1U);auto dice=[&](){return nextDice(r);};
                 const double density=std::clamp(takeFeel(t.engine.density,c.feel[0],p.settings.density),0.,1.);
                 auto leadAt=[&](double a,double b){for(const auto& l:lead)if(l.from<b&&l.to>a)return true;return false;};
+                auto occupied=[&](double a,double b){
+                    if(leadAt(a,b))return true;
+                    if(!vocals)return false;
+                    for(int bar=int(std::floor(a/4));bar*4.<b-1e-9;++bar)
+                        if(sungBar(p,bar-int(sectionFrom/4),bar))return true;
+                    return false;
+                };
                 double longest=0;for(const auto& s:piano)longest=std::max(longest,s.to-s.from);
                 auto rubs=[&](int pitch,double a,double b){for(auto it=std::lower_bound(piano.begin(),piano.end(),a-longest,[](const Span& s,double x){return s.from<x;});it!=piano.end()&&it->from<b;++it)if(it->to>a&&std::abs(it->pitch-pitch)%12==1)return true;return false;};
                 for(double bar=0;bar+4<=length+1e-9;bar+=2){const double a=at+bar,b=a+8;   // one answer at most every two bars, inside a gap of the lead
                     if(type==Section::intro||type==Section::outro)break;
-                    if(vocals&&type==Section::main&&((int)std::floor((a-sectionFrom)/4+1e-9))%4<2)continue;
                     if(dice()>.35+.5*density)continue;
-                    double gap=-1;for(double s=a;s<std::min(b,at+length)-1.5;s+=.5)if(!leadAt(s,s+1.5)){gap=s;break;}if(gap<0)continue;
+                    // Overlapping search windows may point at the same vocal rest.
+                    const double earliest=vocals && !c.notes.empty()
+                        ?std::max(a,at+c.notes.back().start+c.notes.back().length):a;
+                    double gap=-1;
+                    for(double s=vocals?std::ceil(earliest*2)*.5:a;s<std::min(b,at+length)-1.5;s+=.5)
+                        if(!occupied(s,s+1.5)){gap=s;break;}
+                    if(gap<0)continue;
                     const int notes=2+(int)(dice()*3);int pitch=home;
-                    for(int k=0;k<notes;++k){const double s=gap+.5+k*.5;double len=k==notes-1?.9:.4;if(k==notes-1&&leadAt(s,s+len))len=.4;if(s+len>at+length||leadAt(s,s+len))break;
+                    for(int k=0;k<notes;++k){const double s=gap+.5+k*.5;double len=k==notes-1?.9:.4;if(k==notes-1&&occupied(s,s+len))len=.4;if(s+len>at+length||occupied(s,s+len))break;
                         const auto chord=chordAtBeat(harmony,s);int best=pitch;int distance=99;
                         for(int q=pitch-4;q<=pitch+4;++q){const int iv=((q-chord.rootPc)%12+12)%12;if((iv==0||iv==chord.third||iv==chord.fifth||(k>0&&iv==chord.seventh))&&!rubs(q,s,s+len)&&std::abs(q-pitch)<distance&&(k==0||q<=pitch)){distance=std::abs(q-pitch);best=q;}}
                         if(distance==99)break;pitch=best;c.notes.push_back({s-at,len,pitch,k==0?92:80,0});pitch-=2;}

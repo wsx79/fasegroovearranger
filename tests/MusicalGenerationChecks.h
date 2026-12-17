@@ -11,6 +11,30 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    for(int mode=0;mode<4;++mode){
+        auto song=newProject(int(Genre::soulful));
+        song.settings.vocalsPresent=true;
+        song.settings.vocalPhrase=mode;
+        song.settings.vocalBars.assign(512,1);
+        generate(song,Scope::song,0,0,831991);
+        const int part=song.addPartTrack(2);
+        check(part>=0,"create counter melody");
+        int count=0;
+        for(const auto& clip:song.tracks[part].clips){
+            double end=0;
+            for(const auto& n:clip.notes){
+                check(n.start>=end-1e-6,"counter answers stay monophonic");
+                end=n.start+n.length;
+                for(int bar=int(n.start/4);bar*4.<end-1e-9;++bar){
+                    const bool sung=mode==3 || (mode==2?bar%8<4:mode==1?bar%4>=2:bar%4<2);
+                    check(!sung,"counter melody respects the full vocal window");
+                }
+                ++count;
+            }
+        }
+        check((count==0)==(mode==3),"counter melody uses available rests only");
+    }
+
     {
         auto song=newProject(int(Genre::soulful));
         generate(song,Scope::song,0,0,73191);
