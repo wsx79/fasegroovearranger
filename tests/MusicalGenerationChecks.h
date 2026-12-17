@@ -11,6 +11,40 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    // The lead keeps its opening pair, then hands the phrase to the
+    // repeated upper piano voice. The lower chord stays on its attack.
+    for(int genre:{int(Genre::soulful),technoGenre,electroHouseGenre}){
+        auto song=newProject(genre);
+        generate(song,Scope::song,0,0,genre==int(Genre::soulful)?34255360:34150631);
+        auto pitches=[&](int track,int bar,int step){
+            std::set<int> result;
+            const auto& clips=song.tracks[track].clips;
+            for(int i=0;i<int(clips.size());++i){
+                const double at=song.clipStart(track,i);
+                for(const auto& n:clips[i].notes)
+                    if(std::lround((at+n.start)*4)==16*(bar-1)+step)result.insert(n.pitch);
+            }
+            return result;
+        };
+        if(genre==int(Genre::soulful)){
+            check(pitches(leadTrack,131,0).count(77) && pitches(leadTrack,131,2).count(78)
+                  && pitches(leadTrack,131,4).empty(),"short call leaves room for Rhodes");
+            check(pitches(0,132,7)==std::set<int>{63,68,70} && pitches(0,132,9).count(73),
+                  "upper voice echoes over the original piano chord");
+        }else if(genre==technoGenre){
+            check(pitches(1,78,6).count(39) && pitches(1,79,6).empty() && !pitches(0,79,6).empty(),
+                  "Techno trades one beat between bass and keys");
+        }else{
+            check(!pitches(0,71,10).empty() && pitches(1,71,15).empty() && pitches(1,72,15).count(32),
+                  "Electro trades the second half of a bar");
+        }
+        for(int ti:{0,1,leadTrack}){
+            const auto saved=song.tracks[ti].clips;
+            generate(song,Scope::track,ti,0,0);
+            check(saved==song.tracks[ti].clips,"phrase direction survives individual Apply");
+        }
+    }
+
     {
         auto song=newProject(int(Genre::soulful));
         generate(song,Scope::song,0,0,831991);
@@ -63,8 +97,11 @@ inline void verify(){
         const int sub=song.addPartTrack(1),counter=song.addPartTrack(2);
         check(sub>=0 && counter>=0,"integrated optional parts");
         const auto dry=midiFile(song);
+        const auto bass=song.tracks[1].clips,subBass=song.tracks[sub].clips;
         song.settings.vocalsPresent=true;
         generate(song);
+        check(song.tracks[1].clips==bass && song.tracks[sub].clips==subBass,
+              "vocal space keeps bass and sub exchange unchanged");
         const auto vocal=midiFile(song);
         generate(song);
         check(vocal==midiFile(song),"vocal octave fold stable on Apply");

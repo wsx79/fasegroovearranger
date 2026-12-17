@@ -2824,6 +2824,75 @@ static void leadMotifs(Project& p,const std::function<bool(int,int)>& fresh){
 static bool playsIn(const Project& p,int ti,double from,double to){const auto& t=p.tracks[(size_t)ti];if(t.mute)return false;for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(ti,(int)ci);
         for(const auto& n:t.clips[ci].notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.)return true;}}return false;}
 
+// Pick a recurring foreground role from the song, independent of track
+// regeneration order. The opening and the closing call stay with the lead.
+static bool keysAnswer(const Project& p,int si,int cycle){
+    if(p.settings.vocalsPresent || p.tracks[0].mute || p.tracks[leadTrack].mute ||
+       p.tracks[0].freeTimeline || p.tracks[leadTrack].freeTimeline ||
+       p.tracks[0].locked || p.tracks[leadTrack].locked ||
+       p.tracks[0].engine.pattern==sgk::userPatternIndex() ||
+       p.tracks[leadTrack].engine.pattern>=0 || p.tracks[leadTrack].instrument=="sample" ||
+       p.tracks[0].instrument=="sample" || si<0 || si>=int(p.sections.size()) ||
+       p.sections[si].type!=Section::drop)return false;
+    for(int ti:{0,leadTrack}){
+        const auto& clips=p.tracks[ti].clips;
+        if(si>=int(clips.size()) || clips[si].locked || clips[si].loopLength>0 ||
+           clips[si].audioOffset>=0 || std::abs(p.clipStart(ti,si)-p.sectionStart(si))>.001)return false;
+    }
+    const auto identity=mix(p.settings.seed^unsigned(p.settings.genre+1)*0x9e3779b9U);
+    int prior=0;
+    for(int i=0;i<si;++i)prior+=p.sections[i].type==Section::drop;
+    if(!prior && cycle==0)return false;
+    const auto& style=leadStyle(p.settings.genre);
+    // Sustained parts get a longer arc. Percussive parts can trade
+    // earlier, or carry the answer across returning refrains.
+    const int position=cycle+prior;
+    if(style.hypnotic)return position%3==int(identity%3);
+    return (identity&2U) ? position%2==int(identity&1U) : prior>0;
+}
+
+// Carry the upper voice of the player's own repeated chord into a gap
+// in the answer bar. Preserve the lower attack, harmony and release.
+static void keysEcho(Project& p,const std::function<bool(int,int)>& fresh){
+    if(int(p.tracks.size())<=leadTrack || isElectronicGenre(p.settings.genre))return;
+    auto& keys=p.tracks[0];
+    const auto& style=leadStyle(p.settings.genre);
+    for(int si=0;si<int(p.sections.size()) && si<int(keys.clips.size());++si){
+        if(p.sections[si].type!=Section::drop || !fresh(0,si))continue;
+        auto& notes=keys.clips[si].notes;
+        const double at=p.sectionStart(si);
+        const auto harmony=activeHarmony(p,si);
+        for(int bar=3;bar<p.sections[si].bars;bar+=8){
+            if(!keysAnswer(p,si,bar/8))continue;
+            const double begin=bar*4.;
+            if(playsIn(p,leadTrack,at+begin,at+begin+4.))continue;
+            for(size_t i=1;i<notes.size();){
+                const auto first=i++;
+                const double start=notes[first].start;
+                if(start>=begin+3.)break;
+                while(i<notes.size() && notes[i].start-start<.08)++i;
+                if(start<begin-.04 || i-first<3 || notes[first-1].start>start-.2)continue;
+                auto top=std::max_element(notes.begin()+first,notes.begin()+i,
+                    [](const Note& a,const Note& b){return a.pitch<b.pitch;});
+                bool repeated=false;
+                for(size_t j=first;j>0 && notes[first-1].start-notes[j-1].start<.08;--j)
+                    repeated|=notes[j-1].pitch==top->pitch;
+                if(!repeated)continue;
+                const double delay=style.legato?.5:.25;
+                const double reply=top->start+delay;
+                if(top->length<delay+.12 || (i<notes.size() && notes[i].start<reply+.15))continue;
+                const auto a=chordAtBeat(harmony,at+top->start+.001);
+                const auto b=chordAtBeat(harmony,at+reply+.001);
+                if(a.rootPc!=b.rootPc || a.third!=b.third || a.fifth!=b.fifth)continue;
+                top->start=reply;
+                top->length-=delay;
+                std::stable_sort(notes.begin()+first,notes.begin()+i,byStartPitch);
+                break;
+            }
+        }
+    }
+}
+
 static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
     if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre))return;auto& t=p.tracks[(size_t)leadTrack];
     if(t.locked||t.instrument=="sample"||t.engine.pattern>=0)return;
@@ -3075,6 +3144,8 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                     && playsIn(p,0,start,start+16.) && playsIn(p,2,start,start+16.);
                 guitarReply=(early.empty() || guitarRests) && late.size()>=3;
             }
+            const bool handoff=keysAnswer(p,si,cycle) &&
+                playsIn(p,0,at+phrase+12.,at+phrase+16.);
             const int reps=drop?4:2;
             for(int r=0;r<reps;++r){const double o=drop?phrase+r*8:phrase+16+r*8;if(o>=length-1e-6||o>=last)break;
                 // a pickup into the phrase: two scale notes climbing to its first note
@@ -3115,6 +3186,10 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                         break;
                     }
                 }
+                // Keep the head of the second statement. A responding
+                // piano takes the space before the full statement returns.
+                if(handoff && r==1 && statement.size()>2 && !guitarReply)
+                    statement.resize(2);
                 if(r==0||r==(guitarReply?1:2)){
                     if(!statement.empty()&&!answer.empty())
                         statement.back().len=std::min(statement.back().len,answer.front().at-statement.back().at);
@@ -4527,6 +4602,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     const auto fresh=[&](int ti,int ci){return !kept.count({ti,ci})&&freshIn(ti,ci);};
     sectionTension(p,fresh);pianoClearsBass(p,fresh);shapeLeadMelody(p,fresh);leadMotifs(p,fresh);leadHook(p,fresh);bandInterplay(p,fresh);repeatVariations(p,fresh);vocalSpace(p,fresh);ensembleVoicing(p,fresh);leadAnswer(p,fresh);leadContour(p,fresh);if(!isElectronicGenre(p.settings.genre))trimHoldovers(p,fresh);bassOnChordTones(p,articulate);slashBass(p,articulate);bandRoles(p,fresh);finalVoicing(p,fresh);ensemblePlan(p,fresh);
     liftUnderDrop(p,fresh);
+    keysEcho(p,fresh);
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
         for(size_t ci=0;ci<clips.size();++ci)if(!clips[ci].locked&&clips[ci].loopLength<=0&&fresh(ti,(int)ci)){
             if(ti==leadTrack)developSustainedLead(clips[ci],p,int(ci));

@@ -125,7 +125,16 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
         const bool trade=drop&&clip.loopLength<=0&&beats>=32.&&
                          !p.tracks[0].mute&&!p.tracks[1].mute&&
                          (bar%8==exchange||bar%8==exchange+1);
-        const bool keysFirst=(turn&8U)!=0;
+        // Establish one exchange in the first drop. Techno retains its
+        // pulse across drops, Electro swaps the order on a later return.
+        bool keysFirst=(turn&8U)!=0;
+        if(trade && section>=0 && section<int(p.sections.size())){
+            const auto identity=draw(s.seed+unsigned(s.genre)*313U);
+            int prior=0;
+            for(int i=0;i<section;++i)prior+=p.sections[i].type==Section::drop;
+            keysFirst=((identity&1U)!=0) != (!techno && prior%2!=0);
+            if((identity&2U) && (bar/8)%2)keysFirst=!keysFirst;
+        }
         const bool keysSpeak=trade&&((bar%8==exchange)==keysFirst);
         const int answerBeat=techno?1+int((turn>>4)%3):2;
         if(track==1){
