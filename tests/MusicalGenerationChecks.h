@@ -11,6 +11,31 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    for(auto genre:{Genre::pianoJack,Genre::discoHouse,Genre::soulful,Genre::techno,Genre::electroHouse}){
+        auto song=newProject(int(genre));
+        generate(song,Scope::song,0,0,289733);
+        const int sub=song.addPartTrack(1),counter=song.addPartTrack(2);
+        check(sub>=0 && counter>=0,"integrated optional parts");
+        const auto dry=midiFile(song);
+        song.settings.vocalsPresent=true;
+        generate(song);
+        const auto vocal=midiFile(song);
+        generate(song);
+        check(vocal==midiFile(song),"vocal octave fold stable on Apply");
+        song.settings.vocalPhrase=3;
+        song.settings.vocalBars.assign(512,0);
+        generate(song);
+        song.settings.vocalBars.assign(512,1);
+        generate(song);
+        for(int i=0;i<int(song.sections.size());++i)
+            if(song.sections[i].type==Section::drop)
+                for(int track:{leadTrack,counter})
+                    check(song.tracks[track].clips[i].notes.empty(),"updated vocal map clears drop melody");
+        song.settings.vocalsPresent=false;
+        generate(song);
+        check(dry==midiFile(song),"vocal mode restores instrumental arrangement");
+    }
+
     for(int mode=0;mode<4;++mode){
         auto song=newProject(int(Genre::soulful));
         song.settings.vocalsPresent=true;

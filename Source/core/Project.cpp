@@ -4387,12 +4387,26 @@ static void developSustainedLead(Clip& clip,const Project& p,int ci){
     }
 }
 
+static void removeFragments(Clip& clip){
+    auto& notes=clip.notes;
+    notes.erase(std::remove_if(notes.begin(),notes.end(),[](const Note& n){
+        return n.length<1./128.;
+    }),notes.end());
+}
+
 static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,const std::function<bool(int,int)>& articulate,const std::array<std::vector<std::vector<Note>>,4>* shaped=nullptr){
+    // A change in the singer's rests invalidates the shaped parts together.
+    std::uint64_t vocalKey=0;
+    if(p.settings.vocalsPresent){
+        vocalKey=0x9e3779b97f4a7c15ULL+unsigned(p.settings.vocalPhrase);
+        if(p.settings.vocalPhrase==3)
+            for(auto bar:p.settings.vocalBars)vocalKey=(vocalKey^std::uint64_t(bar))*1099511628211ULL;
+    }
     // A clip whose engine output is the one already shaped gets its shaped notes back, untouched.
     static constexpr int bandTracks[4]{2,3,leadTrack,0};std::set<std::pair<int,int>> kept;
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size())continue;auto& clips=p.tracks[(size_t)ti].clips;
         for(size_t ci=0;ci<clips.size();++ci){auto& c=clips[ci];if(c.loopLength>0){kept.insert({ti,(int)ci});continue;}   // a loop clip is rebuilt from its source: left as the engine wrote it
-            const auto source=engineOutput(c.notes)^(p.settings.vocalsPresent?0x9e3779b97f4a7c15ULL:0ULL);   // VOCALS PRESENT shapes the take: toggling it reshapes, never restores
+            const auto source=engineOutput(c.notes)^vocalKey;   // VOCALS PRESENT shapes the take: toggling it reshapes, never restores
             if(shaped&&c.bandSource==source&&ci<(*shaped)[(size_t)k].size()&&engineOutput((*shaped)[(size_t)k][ci])==c.bandResult){c.notes=(*shaped)[(size_t)k][ci];kept.insert({ti,(int)ci});}
             else if(freshIn(ti,(int)ci))c.bandSource=source;}}   // a clip this pass does not rewrite keeps its record
     const auto fresh=[&](int ti,int ci){return !kept.count({ti,ci})&&freshIn(ti,ci);};
@@ -4419,8 +4433,16 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
                 c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=edge&&n.start<finish-start-1./32.;}),c.notes.end());
                 for(auto& n:c.notes)if(n.start<edge&&n.start+n.length>from-start)n.length=from-start-n.start;
                 clips[ci].bandResult=engineOutput(c.notes);}}}
-    // a note the passes cut at a clip's edge to a few milliseconds is a click, not a note
-    for(int ti=0;ti<4&&ti<(int)p.tracks.size();++ti)if(!p.tracks[(size_t)ti].locked)for(auto& c:p.tracks[(size_t)ti].clips)if(!c.locked&&c.loopLength<=0)c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[](const Note& n){return n.length<1./128.;}),c.notes.end());
+    // A clipped note can become a click. Keep the final cache in sync with this cut.
+    for(int ti=0;ti<4 && ti<int(p.tracks.size());++ti){
+        if(p.tracks[ti].locked)continue;
+        for(auto& c:p.tracks[ti].clips){
+            if(c.locked || c.loopLength>0)continue;
+            const auto before=c.notes.size();
+            removeFragments(c);
+            if(c.notes.size()!=before && c.bandResult)c.bandResult=engineOutput(c.notes);
+        }
+    }
 }
 void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
     p.normalise();const int lastClip=scope==Scope::song?-1:partitionHarmonyClips(p,scope,track,section);
@@ -4444,7 +4466,12 @@ void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
     if(p.settings.vocalsPresent)for(int ti:{0,2,3}){if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& t=p.tracks[(size_t)ti];
         for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;const int si=p.sectionAtBeat(p.clipStart(ti,(int)ci)+.01);
             if(si<0||(p.sections[(size_t)si].type!=Section::main&&p.sections[(size_t)si].type!=Section::drop))continue;bool moved=false;
-            for(auto& n:c.notes)while(n.pitch>=84){n.pitch-=12;moved=true;}if(moved)tidyNotes(c,p.clipLength(ti,(int)ci));}}
+            for(auto& n:c.notes)while(n.pitch>=84){n.pitch-=12;moved=true;}if(moved){
+                tidyNotes(c,p.clipLength(ti,(int)ci));
+                removeFragments(c);
+                // The final octave fold is part of the cached performance.
+                if(c.bandResult)c.bandResult=engineOutput(c.notes);
+            }}}
     // An explicit regeneration (a seed) also rolls the automation of that scope, when asked for.
     if(seed&&p.settings.randomAutomation)randomiseAutomationRange(p,scope,track,section,seed,-1,lastClip>=0?p.clipStart(track,lastClip)+p.clipLength(track,lastClip):-1.);
     if(scope==Scope::song)addElectronicToneAutomation(p);
