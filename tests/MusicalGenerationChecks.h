@@ -131,6 +131,26 @@ inline void verify(){
         generate(song);
         check(piano==song.tracks[0].clips,"Apply preserves piano and percussion interplay");
     }
+    struct Development { Genre genre; unsigned seed; int track,bar,step,pitch; };
+    for(const auto& test:std::vector<Development>{
+            {Genre::deepHouse,289733,leadTrack,54,10,68},
+            {Genre::chill,839641,leadTrack,23,8,74},
+            {Genre::techno,4242,0,55,13,64},
+            {Genre::electroHouse,831991,0,31,13,67}}){
+        auto song=newProject(int(test.genre));
+        generate(song,Scope::song,0,0,test.seed);
+        const auto clips=song.tracks[test.track].clips;
+        bool found=false;
+        for(int i=0;i<int(clips.size());++i){
+            const auto start=song.clipStart(test.track,i);
+            for(const auto& n:clips[i].notes)
+                if(std::lround((start+n.start)*4)==(test.bar-1)*16+test.step && n.pitch==test.pitch)
+                    found=true;
+        }
+        check(found,"eight-bar answer reaches its intended pitch and subdivision");
+        generate(song);
+        check(clips==song.tracks[test.track].clips,"Apply preserves developed answer");
+    }
     // Compare sounded harmony, including free chords and the section origin.
     auto phrase=[](const Project& p,int section){
         const auto h=activeHarmony(p,section);

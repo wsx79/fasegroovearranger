@@ -118,6 +118,10 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
         // (Techno) or half a bar (Electro) without disturbing the bass anchor.
         const auto turn=draw(s.seed+unsigned(section+1)*131U+unsigned(bar/8)*977U);
         const int exchange=4+int(turn%3);
+        // Keep the first eight bars and the attack of each call. On a
+        // later main phrase, let only the answer borrow a different cell.
+        const bool developKeys=track==0 && role==Section::main && clip.loopLength<=0
+            && !s.vocalsPresent && bar>=8 && bar%8>=6 && base+4.<=beats;
         const bool trade=drop&&clip.loopLength<=0&&beats>=32.&&
                          !p.tracks[0].mute&&!p.tracks[1].mute&&
                          (bar%8==exchange||bar%8==exchange+1);
@@ -160,6 +164,14 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
                 for(int h=0;h<count;++h){
                     const bool pickupNote=pickup&&h==count-1;
                     double pos=pickupNote?3.75:stabBeats[fig][h];
+                    if(developKeys && h==1 && !pickupNote){
+                        // Phase the echo within the same pulse. The primary
+                        // stab and the pickup retain their original positions.
+                        const double delta=(turn&16U)?.25:-.25;
+                        const double echo=pos+delta;
+                        if(echo>stabBeats[fig][0]+.25 && echo<3.75 && std::floor(echo)==std::floor(pos))
+                            pos=echo;
+                    }
                     if(trade&&!pickupNote){
                         if(!keysSpeak&&h>0)continue;
                         if(keysSpeak&&h==count-1-int(pickup)){
@@ -179,8 +191,22 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
                     {.5,1.75,2.5,3.5,-1},{0,1.5,2.5,3.25,-1},{.75,1.5,2.5,3.75,-1},{.5,1.25,2.75,3.5,-1}};
                 const int fig=(rhythm+(bar%4>=2?reply%5:0))%std::size(stabs);
                 const int rest=(int)((contour>>3)%6);   // one inner stab may rest in each take
+                // Borrow the whole offbeat pair, then return to the original
+                // answer. Leave the six-hit figure and each take's rest intact.
+                int ending=fig;
+                if(developKeys && bar%8==6 && stabs[fig][4]<0){
+                    for(unsigned k=0;k<std::size(stabs);++k){
+                        const int other=int((turn+k)%std::size(stabs));
+                        if(stabs[other][4]>=0)continue;
+                        if((rest!=2 && stabs[other][2]!=stabs[fig][2]) ||
+                           (rest!=3 && stabs[other][3]!=stabs[fig][3])){
+                            ending=other;
+                            break;
+                        }
+                    }
+                }
                 for(int hit=0;hit<(breakdown?1:6);++hit){if(!breakdown&&stabs[fig][hit]<0)break;if(!breakdown&&hit>0&&hit==rest)continue;
-                    const double pos=breakdown?1.:stabs[fig][hit];
+                    const double pos=breakdown?1.:stabs[hit>=2?ending:fig][hit];
                     if(trade&&!keysSpeak&&pos>=2.)continue;
                     const double at=base+pos;
                     const auto chord=chordForBeat(s,begin+at);previousVoicing=voiceTriad(chord,previousVoicing);

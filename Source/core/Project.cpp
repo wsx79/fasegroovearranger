@@ -4085,6 +4085,62 @@ static void connectPianoReply(Clip& clip,const Project& p,int ci){
     }
     if(lastPhrase>=0)tidyNotes(clip,p.clipLength(0,ci));
 }
+// Develop only literal eight-bar repeats. Keep the opening and landing.
+// Deep turns a short pickup against the pedal; Chill moves the inner
+// sustained note of a phrase towards its resolution.
+static void developSustainedLead(Clip& clip,const Project& p,int ci){
+    const bool deep=p.settings.genre==deepHouseGenre;
+    if(!deep && p.settings.genre!=int(Genre::chill))return;
+    const auto& track=p.tracks[leadTrack];
+    if(track.engine.pattern>=0 || track.freeTimeline || track.instrument=="sample" ||
+       p.settings.vocalsPresent || clip.audioOffset>=0 || clip.notes.size()<8)return;
+    const double at=p.clipStart(leadTrack,ci);
+    const int si=p.sectionAtBeat(at+.01);
+    if(si<0)return;
+    const auto type=p.sections[si].type;
+    if(type!=Section::main && type!=Section::drop && type!=Section::breakdown)return;
+    const auto harmony=activeHarmony(p,si);
+    auto& notes=clip.notes;
+    const auto step=[](const Note& n){return std::lround(n.start*4);};
+    auto start=[&](int pos){
+        return std::lower_bound(notes.begin(),notes.end(),pos,[&](const Note& n,int s){return step(n)<s;});
+    };
+    const auto end=std::min(p.clipLength(leadTrack,ci),p.sectionStart(si)+p.sections[si].bars*4.-at);
+    for(int pos=128;pos+128<=std::lround(end*4);pos+=128){
+        auto first=start(pos),last=start(pos+128),prev=start(pos-128);
+        if(last-first<4 || first-prev!=last-first)continue;
+        if(!std::equal(prev,first,first,[&](const Note& a,const Note& b){
+            return a.pitch==b.pitch && step(a)+128==step(b);
+        }))continue;
+        for(auto it=last-2;it>first && step(*it)>=pos+64;--it){
+            if(deep && step(*it)%4==0)continue;
+            if(!deep && it->length<.5)continue;
+            const int left=(it-1)->pitch,right=(it+1)->pitch;
+            if(left!=it->pitch && right!=it->pitch)continue;
+            const auto ch=chordAtBeat(harmony,at+it->start+.001);
+            auto member=[](const auto& chord,int q){
+                const int iv=(q-chord.rootPc+12)%12;
+                return iv==0 || iv==chord.third || iv==chord.fifth || iv==chord.seventh;
+            };
+            const auto tail=chordAtBeat(harmony,at+it->start+it->length-.001);
+            const int original=it->pitch;
+            const int direction=(mix(clip.seed+unsigned(pos))&1)?1:-1;
+            for(int distance=2;distance<=5;++distance){
+                for(int sign:{direction,-direction}){
+                    const int q=it->pitch+sign*distance;
+                    if(q<std::max(60,track.engine.rangeLow) || q>std::min(84,track.engine.rangeHigh)
+                       || q==left || q==right || std::abs(q-left)>5 || std::abs(q-right)>5
+                       || !member(ch,q) || !member(tail,q))continue;
+                    it->pitch=q;
+                    break;
+                }
+                if(it->pitch!=original)break;
+            }
+            if(it->pitch!=original)break;
+        }
+    }
+}
+
 static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,const std::function<bool(int,int)>& articulate,const std::array<std::vector<std::vector<Note>>,4>* shaped=nullptr){
     // A clip whose engine output is the one already shaped gets its shaped notes back, untouched.
     static constexpr int bandTracks[4]{2,3,leadTrack,0};std::set<std::pair<int,int>> kept;
@@ -4098,6 +4154,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     liftUnderDrop(p,fresh);
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
         for(size_t ci=0;ci<clips.size();++ci)if(!clips[ci].locked&&clips[ci].loopLength<=0&&fresh(ti,(int)ci)){
+            if(ti==leadTrack)developSustainedLead(clips[ci],p,int(ci));
             const bool hands=isAfroLatinGenre(p.settings.genre);
             if(ti==0 && !hands)connectPianoReply(clips[ci],p,int(ci));
             livePerformance(clips[ci],p,ti,p.clipLength(ti,(int)ci));
