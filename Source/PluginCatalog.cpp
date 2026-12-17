@@ -35,7 +35,7 @@ juce::File PluginCatalog::defaultStorage(){
 #endif
     return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("Fase Groove Arranger/Plugins");}
 juce::FileSearchPath PluginCatalog::standardFolders(){
-    juce::AudioPluginFormatManager formats;formats.addDefaultFormats();juce::FileSearchPath paths;
+    juce::AudioPluginFormatManager formats;juce::addDefaultFormatsToManager(formats);juce::FileSearchPath paths;
     for(int i=0;i<formats.getNumFormats();++i)paths.addPath(formats.getFormat(i)->getDefaultLocationsToSearch());
    #if JUCE_MAC
     paths.add(juce::File("/Library/Audio/Plug-Ins/Components"));
@@ -138,7 +138,7 @@ void PluginCatalog::run(){
         }
     }
    #if JUCE_MAC
-    juce::AudioPluginFormatManager formats;formats.addDefaultFormats();
+    juce::AudioPluginFormatManager formats;juce::addDefaultFormatsToManager(formats);
     for(int i=0;includeStandardPaths&&i<formats.getNumFormats();++i){auto* format=formats.getFormat(i);if(format->getName()=="AudioUnit")for(auto id:format->searchPathsForPlugins({},true,true)){Record r;r.format=format->getName();r.id=id;discovered.emplace(r.format+":"+id,r);}}
    #endif
     if(threadShouldExit()){const juce::ScopedLock lock(mutex);progress.scanning=false;return;}
@@ -236,7 +236,7 @@ std::vector<PluginCatalog::BrowserRow> PluginCatalog::browserRows(const juce::Ar
 int PluginCatalog::scanOne(const juce::String& name,const juce::String& id,const juce::File& output){
     struct RestoreDirectory {juce::File previous=juce::File::getCurrentWorkingDirectory();~RestoreDirectory(){previous.setAsCurrentWorkingDirectory();}} restore;
     if(juce::File::isAbsolutePath(id))juce::File(id).getParentDirectory().setAsCurrentWorkingDirectory();
-    juce::AudioPluginFormatManager formats;formats.addDefaultFormats();juce::XmlElement result("PLUGIN_SCAN");
+    juce::AudioPluginFormatManager formats;juce::addDefaultFormatsToManager(formats);juce::XmlElement result("PLUGIN_SCAN");
     for(int i=0;i<formats.getNumFormats();++i){auto* format=formats.getFormat(i);if(format->getName()!=name)continue;juce::OwnedArray<juce::PluginDescription> types;format->findAllTypesForFile(types,id);for(auto* d:types)result.addChildElement(d->createXml().release());return !types.isEmpty()&&result.writeTo(output)?0:1;}return 1;
 }
 }

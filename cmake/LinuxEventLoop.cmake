@@ -1,4 +1,4 @@
-# JUCE 8.0.9 snapshots FD callbacks before dispatch. A preceding callback may
+# JUCE 8.0.9 to 8.0.18 snapshot FD callbacks before dispatch. A preceding callback may
 # unregister another target, and nested dispatch overwrites the shared snapshot.
 # Keep each dispatch frame independent and skip registrations removed/replaced
 # during an earlier callback (notably VST3 RunLoop destruction on project open).

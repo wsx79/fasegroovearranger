@@ -72,7 +72,7 @@ I parametri di generazione valgono per la prossima generazione. Il MIDI già scr
 
 ## Compilare e scaricare
 
-CMake 3.22+, compilatore C++17 e JUCE **8.0.9** (scaricato in fase di build, oppure `-DJUCE_DIR=/percorso/JUCE`).
+CMake 3.22+, compilatore C++17 e JUCE **8.0.18-security** (scaricato in fase di build, oppure `-DJUCE_DIR=/percorso/JUCE`).
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

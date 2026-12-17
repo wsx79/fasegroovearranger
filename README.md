@@ -71,7 +71,7 @@ Zoom follows the mouse pointer (ruler wheel or Ctrl/Cmd+wheel); Shift+wheel scro
 
 ## Build and run
 
-Requires CMake 3.22+, a C++17 compiler, and JUCE **8.0.9** (automatically fetched at build time, or supplied locally with `-DJUCE_DIR=/path/to/JUCE`). The original engines work offline; optional AI uses the selected service. Linux AI networking needs system libcurl (build headers: `libcurl4-openssl-dev`).
+Requires CMake 3.22+, a C++17 compiler, and JUCE **8.0.18-security** (automatically fetched at build time, or supplied locally with `-DJUCE_DIR=/path/to/JUCE`). The original engines work offline; optional AI uses the selected service. Linux AI networking needs system libcurl (build headers: `libcurl4-openssl-dev`).
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

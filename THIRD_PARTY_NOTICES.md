@@ -20,7 +20,7 @@ See `ThirdParty/*/LICENSE`, original notices and `docs/ARCHITECTURE.md`. The ori
 
 ## JUCE
 
-JUCE 8.0.9 — https://github.com/juce-framework/JUCE. Copyright JUCE contributors / Raw Material Software. JUCE is available under AGPLv3 and commercial terms. This source distribution uses the open-source AGPL option. JUCE includes its own platform/component notices, available in the fetched/local JUCE source. Keep the corresponding source and notices when distributing binaries.
+JUCE 8.0.18-security — https://github.com/juce-framework/JUCE. Copyright JUCE contributors / Raw Material Software. JUCE is available under AGPLv3 and commercial terms. This source distribution uses the open-source AGPL option. JUCE includes its own platform/component notices, available in the fetched/local JUCE source. Keep the corresponding source and notices when distributing binaries.
 
 ## Steinberg ASIO® SDK 2.3.4 (Windows only)
 

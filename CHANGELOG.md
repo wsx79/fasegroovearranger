@@ -5,6 +5,7 @@
 - One ensemble clock: every part now reads the same slow wander at the same beat of the song, coupled by role — the kick barely moves, hats and percussion breathe most, bass and lead stay close to the pulse — instead of each track drifting on its own. Each attack also takes a small played variation of velocity and gate, a chord sharing one gesture; a ghost never becomes a backbeat, and barline entries never anticipate their section.
 - The drummer's feel reaches every percussion lane: rim, ride, tambourine, conga, cowbell and toms borrow the same real drummer's placement and accents as the hats and snare, each at its own strength. Two drummer windows morph slowly into each other across a section, and steps a drummer left empty interpolate their neighbours instead of snapping back to the grid, so a long section no longer loops one two-bar micro-timing exactly.
 - Played passages are re-played, not looped: every repeat of an eight-bar drummer passage takes a shared timing breath, its own velocities and its own gates, so the second and third time through a drop feel played again rather than copied.
+- JUCE 8.0.18-security, the security fixes of the JUCE 8 line: protection against malformed audio and image files, invalid data from hosted VST3 plug-ins, ZIP entries through symbolic links, deeply nested JSON, XML and project data, and overflows with very large strings and buffers. The plug-in scanner keeps its WaveShell and host-context fixes.
 
 ## 0.81.0
 
