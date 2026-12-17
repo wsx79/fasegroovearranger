@@ -11,6 +11,33 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    // Keep the head of the hook across the drop, but allow a different cadence.
+    for(int genre:{int(Genre::gospel),int(Genre::soulful)}){
+        auto song=newProject(genre);
+        generate(song,Scope::song,0,0,genre==int(Genre::gospel)?34150631:34255360);
+        const auto clips=song.tracks[leadTrack].clips;
+        auto barNotes=[&](int bar){
+            Signature notes;
+            for(int i=0;i<int(clips.size());++i){
+                const double at=song.clipStart(leadTrack,i);
+                for(const auto& n:clips[i].notes){
+                    const int step=int(std::lround((at+n.start)*4))-16*(bar-1);
+                    if(step>=0 && step<16)notes.emplace_back(step,n.pitch);
+                }
+            }
+            return notes;
+        };
+        if(genre==int(Genre::gospel)){
+            check(!barNotes(89).empty() && barNotes(89)==barNotes(105),"internal return keeps the hook head");
+            check(barNotes(106)==Signature{{2,84},{6,82},{10,80}} && barNotes(90)!=barNotes(106),
+                  "preserve the descending offbeat answer");
+        }else{
+            check(barNotes(178)==Signature{{0,77},{4,80},{12,84}},"avoid flattening the hook into one pitch");
+        }
+        generate(song,Scope::track,leadTrack,0,0);
+        check(song.tracks[leadTrack].clips==clips,"lead recall survives track regeneration");
+    }
+
     // The lead keeps its opening pair, then hands the phrase to the
     // repeated upper piano voice. The lower chord stays on its attack.
     for(int genre:{int(Genre::soulful),technoGenre,electroHouseGenre}){

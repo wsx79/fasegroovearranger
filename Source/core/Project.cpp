@@ -4607,8 +4607,8 @@ static void removeFragments(Clip& clip){
     }),notes.end());
 }
 
-// ONE HOOK PER SONG: the first drop's opening two bars of lead are the song's hook. Every drop opens each
-// sixteen bars with it again (rests stay rests, a singer's song keeps its own line): moved onto the chords it meets (its
+// ONE HOOK PER SONG: the first drop's opening two bars of lead are the song's hook. Every drop opens with both bars.
+// Internal returns can keep a newly played answer (rests stay rests, a singer's song keeps its own line): moved onto the chords it meets (its
 // strong notes to the nearest chord tone, the others to the scale), and in the last of two or more drops an octave
 // up when the register allows, the final chorus. The rest of each phrase keeps its development.
 static void hookReturn(Project& p,const std::function<bool(int,int)>& fresh){
@@ -4635,10 +4635,40 @@ static void hookReturn(Project& p,const std::function<bool(int,int)>& fresh){
             const double at=p.clipStart(leadTrack,ci),len=p.clipLength(leadTrack,ci);if(w+8>at+len+1e-6)continue;
             const bool playing=std::any_of(c.notes.begin(),c.notes.end(),[&](const Note& n){return at+n.start>=w-1./32.&&at+n.start<w+8-1./32.;});if(!playing)continue;   // a rest stays a rest
             std::vector<Note> was;for(const auto& n:c.notes)if(at+n.start>=w-1./32.&&at+n.start<w+8-1./32.)was.push_back(n);   /* the dynamics are this phrase's own */
-            c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return at+n.start>=w-1./32.&&at+n.start<w+8-1./32.;}),c.notes.end());
+            std::vector<Note> reprise;
             for(const auto& h:hook){const double b=w+h.at;int q=h.pitch+lift;const bool strong=std::abs(h.at-std::round(h.at))<.05;
                 if(strong?!chordTone(q,b):!inScale(q)){for(int k=1;k<=3;++k){if(strong?chordTone(q-k,b):inScale(q-k)){q-=k;break;}if(strong?chordTone(q+k,b):inScale(q+k)){q+=k;break;}}}
-                Note n;n.start=std::max(0.,b-at);n.length=std::max(.05,std::min(h.len,w+8-b-1./64.));n.pitch=std::clamp(q,0,127);const Note* near=&was.front();for(const auto& o:was)if(std::abs(o.start-n.start)<std::abs(near->start-n.start))near=&o;n.velocity=std::clamp(near->velocity+(lift?6:0),1,127);n.lane=0;c.notes.push_back(n);}
+                Note n;n.start=std::max(0.,b-at);n.length=std::max(.05,std::min(h.len,w+8-b-1./64.));n.pitch=std::clamp(q,0,127);const Note* near=&was.front();for(const auto& o:was)if(std::abs(o.start-n.start)<std::abs(near->start-n.start))near=&o;n.velocity=std::clamp(near->velocity+(lift?6:0),1,127);n.lane=0;reprise.push_back(n);}
+            // On an internal recall keep the recognisable head, but let
+            // the already harmonised answer survive if it joins smoothly.
+            if(phrase>0 && !isElectronicGenre(p.settings.genre)){
+                const auto second=[&](const Note& n){return at+n.start>=w+4.-1./32.;};
+                const auto split=std::find_if(reprise.begin(),reprise.end(),second);
+                const auto reply=std::find_if(was.begin(),was.end(),second);
+                if(split!=reprise.begin() && split!=reprise.end() && was.end()-reply>=2 &&
+                   std::abs((split-1)->pitch-(reply->pitch+lift))<=7){
+                    const auto repeats=[&](const Note& n){return n.pitch==reply->pitch;};
+                    const auto wide=[](const Note& a,const Note& b){return std::abs(a.pitch-b.pitch)>7;};
+                    const auto next=std::find_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return at+n.start>=w+8-1./32.;});
+                    const bool smoothExit=next==c.notes.end() || next->start-was.back().start>1. ||
+                        std::abs(next->pitch-was.back().pitch-lift)<=7;
+                    const auto sameAttack=[&](const Note& a,const Note& b){
+                        return a.pitch-split->pitch==b.pitch-reply->pitch && std::lround(a.start*4)==std::lround(b.start*4);
+                    };
+                    if(smoothExit && !std::all_of(reply,was.end(),repeats) &&
+                       std::adjacent_find(reply,was.end(),wide)==was.end() &&
+                       !std::equal(split,reprise.end(),reply,was.end(),sameAttack)){
+                        reprise.erase(split,reprise.end());
+                        for(auto it=reply;it!=was.end();++it){
+                            auto n=*it;
+                            n.pitch+=lift;
+                            reprise.push_back(n);
+                        }
+                    }
+                }
+            }
+            c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return at+n.start>=w-1./32.&&at+n.start<w+8-1./32.;}),c.notes.end());
+            c.notes.insert(c.notes.end(),reprise.begin(),reprise.end());
             std::stable_sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});
             for(size_t k=0;k+1<c.notes.size();++k)if(c.notes[k].start+c.notes[k].length>c.notes[k+1].start)c.notes[k].length=std::max(.05,c.notes[k+1].start-c.notes[k].start-1./64.);
             stamped.push_back(w);tidyNotes(c,len);}
