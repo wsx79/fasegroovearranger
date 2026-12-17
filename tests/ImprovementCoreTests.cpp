@@ -4,6 +4,8 @@
 #include <cmath>
 #include <iostream>
 #include <set>
+#include <string>
+#include <cstdint>
 #include <algorithm>
 #include <vector>
 #include <stdexcept>
@@ -90,8 +92,23 @@ int main(){try{
         const double drop=song.sectionStart(3),origin=song.sectionStart(1);std::vector<std::pair<double,int>> head,tease;
         for(size_t ci=0;ci<song.tracks[17].clips.size();++ci){const double at=song.clipStart(17,(int)ci);for(const auto& n:song.tracks[17].clips[ci].notes){const double b=at+n.start;
             if(b>=origin-1./32.&&b<origin+2-1./32.)head.push_back({b-origin,n.pitch});if(b>=drop-8-1./32.&&b<drop-1./32.)tease.push_back({b-(drop-8),n.pitch});}}
-        if(tease.empty())continue;require(tease.size()<=head.size()&&tease.front().first>-1./32.&&tease.back().first<2,"the teased hook plays more than its first gesture");
+        int hook=0;for(size_t ci=0;ci<song.tracks[17].clips.size();++ci){const double at=song.clipStart(17,(int)ci);for(const auto& n:song.tracks[17].clips[ci].notes){const double b=at+n.start-origin;if(b>=-1./32.&&b<8-1./32.)++hook;}}
+        if(hook<3||head.size()<2)continue;   // no hook to tease: the first drop's lead does not open with one
+        require(tease.size()==head.size(),"the teased hook is not the hook's first gesture alone");
         for(size_t k=0;k<tease.size();++k)require(std::abs(tease[k].first-head[k].first)<.05,"the tease is not the hook's rhythm");++teased;}
      require(teased>0,"no break teases the hook");}
+    // The same song on every platform: the same genre and seed write the same notes with GCC, Clang and MSVC
+    // (an evaluation order left open by C++, or a library difference, once gave macOS other piano riffs).
+    {static const std::uint32_t expected[4][18]{
+        {0xcbaac7edu,0x2c7f0516u,0x85f74ae1u,0xfdf10d9bu,0x7af9c6e6u,0xf41faa79u,0xa136ce3bu,0x67f80c33u,0x07047b5bu,0x26b0cedau,0x67f80c33u,0x0dfa18a4u,0x67f80c33u,0xd4a0d89au,0x67f80c33u,0x3b48318cu,0xd8f9de5eu,0xed00da59u},
+        {0x1cb531e6u,0x1c1ba145u,0xc32c5243u,0xf22188f9u,0x62fd6cdeu,0xa17adf26u,0x11a3e147u,0x4b08863bu,0xa2e31981u,0xf931ed6du,0x67f80c33u,0x67f80c33u,0xb1c8d2a6u,0xc24974ffu,0x67f80c33u,0x0aeb2bacu,0x41ab60a3u,0x128ee6e6u},
+        {0x92ec5edau,0xc902360eu,0xca94dbc2u,0xce89aba4u,0xe86db25eu,0x2c7f3d2bu,0x93c92ae3u,0x80021483u,0x560631b6u,0x922cc21bu,0x67f80c33u,0x67f80c33u,0x4a56d89au,0x195053f0u,0x7cd6baacu,0x6747f7aeu,0xf8050f24u,0x9174728du},
+        {0x5c3d28b7u,0xb0f3d80du,0x05528378u,0x5f1e50eau,0x6dd9b2ffu,0x43f21295u,0x43ba52e2u,0x37a5b3b6u,0x63d61e84u,0x13dbfb9cu,0x67f80c33u,0x67f80c33u,0x67f80c33u,0xa2410ba5u,0x67f80c33u,0xc3ae545cu,0xc724fc14u,0xb53ef8a4u}};
+     static const int genres[4]{0,1,8,10};std::string differ;
+     for(int gi=0;gi<4;++gi){auto song=newProject(genres[gi]);generate(song,Scope::song,0,0,4242);
+        for(int ti=0;ti<18&&ti<(int)song.tracks.size();++ti){unsigned long long h=1469598103934665603ULL;
+            for(const auto& c:song.tracks[(size_t)ti].clips)for(const auto& n:c.notes)for(long long v:{std::llround(n.start*960),std::llround(n.length*960),(long long)n.pitch,(long long)n.velocity}){h^=(unsigned long long)v;h*=1099511628211ULL;}
+            if((std::uint32_t)(h^(h>>32))!=expected[gi][ti])differ+=" genre "+std::to_string(genres[gi])+" track "+std::to_string(ti);}}
+     if(!differ.empty())throw std::runtime_error("this platform writes other notes than Linux:"+differ);}
     std::cout<<"PASS section harmony/scopes, transitions/locks, extracted groove, MIDI expression/export/split, audio fades, ensemble performance\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
