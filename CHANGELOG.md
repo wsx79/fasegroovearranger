@@ -1,5 +1,14 @@
 # Changelog — Fase Groove Arranger
 
+## 0.81.0
+
+- Parts that develop instead of looping: the lead's phrases, answers and cadences grow across long drops and returning sections (recalled hook openings, turns at the top of the register, answers fitted around the piano and guitar), the keys' comping develops across phrases and connects repeated chords to the next voicing, and returning guitar phrases shape themselves around the comping. In Techno and Electro, bass and stabs trade phrases with the kick across drops.
+- Style details: Afro piano inner voices lock with the congas, Latin octave replies with the tumbao; Disco bass replies and piano syncopation follow the kick; Soulful, Gospel and Neo Soul bass recalls follow the keys; Deep House shaker replies and turning lead pedals; closed hats phrased around open-hat accents in Garage, Neo Soul and Gospel; the shuffled lead keeps its swing in UK Garage and Neo Soul.
+- Forms: automatic breaks built from the harmony that follows, chorus openings recalled; short transitions and outros respected in Gospel, Neo Soul and Chill; counter-melodies only inside the singer's real rests.
+- A clean band: two parts never hold a semitone against each other for half a beat or more. The lead keeps its note, then keys, guitar and strings; the other part stops where it enters or lets that one chord note go. Sustained rubs fell from up to 14% of bars (Neo Soul) to about 1% or less in every genre.
+- A more singable lead again: a third out and back becomes a step, also after the later passes (steps up to about half of the lead's moves in Gospel, Deep, Neo Soul and Chill).
+- NEW TAKE always gives a different take; MIDI stays stable across vocal phrase changes, octave folds and repeated Apply.
+
 ## 0.80.0
 
 - Played phrases instead of step grids in Soulful, Gospel, Deep, Disco, Neo Soul and Chill. Verses and drops of eight bars or more play eight-bar passages of real drummers (snare, rim, hi-hats and toms from the Groove MIDI Dataset, under the song's swing); the kick, cymbals and the section's last bar with its fill stay the engine's.

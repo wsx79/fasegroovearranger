@@ -1,5 +1,14 @@
 # Novità — Fase Groove Arranger
 
+## 0.81.0
+
+- Parti che si sviluppano invece di ripetersi: frasi, risposte e cadenze del lead crescono lungo i drop lunghi e nelle sezioni che ritornano (apertura dell'hook richiamata, svolte in cima al registro, risposte incastrate tra piano e chitarra), il comping delle tastiere si sviluppa tra le frasi e collega gli accordi ripetuti al voicing successivo, e le frasi di chitarra che ritornano si adattano al comping. In Techno ed Electro basso e stab si scambiano le frasi con la cassa lungo i drop.
+- Dettagli di stile: le voci interne del piano Afro si incastrano con le conga, le risposte d'ottava Latin con il tumbao; risposte di basso e sincopi del piano Disco seguono la cassa; i richiami di basso in Soulful, Gospel e Neo Soul seguono le tastiere; risposte di shaker e pedali del lead che girano in Deep House; hi-hat chiusi fraseggiati attorno agli accenti dell'open hat in Garage, Neo Soul e Gospel; il lead shuffle mantiene lo swing in UK Garage e Neo Soul.
+- Forma: break automatici costruiti sull'armonia che segue, aperture del ritornello richiamate; transizioni e outro brevi rispettati in Gospel, Neo Soul e Chill; controcanti solo nelle vere pause del cantante.
+- Una band pulita: due parti non tengono mai un semitono una contro l'altra per mezzo battito o più. Il lead tiene la sua nota, poi tastiere, chitarra e archi; l'altra parte si ferma dove entra la principale o lascia quella sola nota dell'accordo. Gli sfregamenti tenuti scendono da fino al 14% delle battute (Neo Soul) a circa l'1% o meno in ogni genere.
+- Un lead di nuovo più cantabile: una terza in andata e ritorno diventa un grado congiunto, anche dopo gli ultimi passaggi (i gradi salgono a circa metà dei movimenti del lead in Gospel, Deep, Neo Soul e Chill).
+- NUOVA TAKE dà sempre una take diversa; il MIDI resta stabile tra cambi di frase vocale, ripiegamenti d'ottava e Apply ripetuti.
+
 ## 0.80.0
 
 - Frasi suonate al posto delle griglie a step in Soulful, Gospel, Deep, Disco, Neo Soul e Chill. Strofe e drop da otto battute o più suonano passaggi di otto battute di batteristi veri (rullante, rim, hi-hat e tom dal Groove MIDI Dataset, sotto lo swing del brano); kick, piatti e l'ultima battuta della sezione con il fill restano dell'engine.
