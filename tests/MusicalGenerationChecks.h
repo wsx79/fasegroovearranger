@@ -11,6 +11,18 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    {
+        auto song=newProject(int(Genre::soulful));
+        generate(song,Scope::song,0,0,73191);
+        bool recalled=false;
+        for(int i=0;i<int(song.sections.size());++i){
+            const auto at=song.clipStart(leadTrack,i);
+            for(const auto& n:song.tracks[leadTrack].clips[i].notes)
+                if(std::lround((at+n.start)*4)==167*16+2 && n.pitch==76)recalled=true;
+        }
+        check(recalled,"Soulful return recalls the opening under the final cadence");
+    }
+
     for(int genre:{technoGenre,electroHouseGenre}){
         auto song=newProject(genre);
         generate(song,Scope::song,0,0,289733);

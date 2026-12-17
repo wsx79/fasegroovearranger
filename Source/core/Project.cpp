@@ -3019,6 +3019,34 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh){
                     }
                 }
             }
+            // Recall the opening intervals at the end of a returning
+            // refrain. Keep the written landing and the style's cadence rhythm.
+            if(finalPhrase && laterDrop && !p.settings.vocalsPresent && !t.freeTimeline &&
+               cadence.size()>=2 && phrase+24.+cadence.back().at<std::min(length,last)){
+                auto recall=cadence;
+                const int direction=style.legato?-1:1;
+                for(size_t j=0;j+1<recall.size();++j){
+                    const int delta=hook[j].tone-hook.front().tone;
+                    recall[j].tone=std::clamp(hook.front().tone+direction*delta,0,6);
+                }
+                // Compare notes after chord and register resolution. Reject
+                // collapsed answers and avoid introducing a wider leap.
+                auto contour=[&](const auto& line){
+                    int largest=0,motion=0,previous=0;
+                    for(const auto& h:line){
+                        const int q=pitchOf(h.tone,phrase+24.+h.at,strongAt(h.at,h.len));
+                        if(previous && previous!=q){
+                            largest=std::max(largest,std::abs(q-previous));
+                            ++motion;
+                        }
+                        previous=q;
+                    }
+                    return std::make_pair(largest,motion);
+                };
+                const auto before=contour(cadence),after=contour(recall);
+                if(after.second>=std::max(1,before.second) && after.first<=std::max(5,before.first))
+                    cadence=std::move(recall);
+            }
             // Afro: if the guitar takes over in bar six, complete the
             // lead's answer in bar four, leaving the next call open.
             bool guitarReply=false;
