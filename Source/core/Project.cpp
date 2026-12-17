@@ -3959,6 +3959,68 @@ static void liftUnderDrop(Project& p,const std::function<bool(int,int)>& fresh){
                 c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& q){const double b=at+q.start;if(b<begin||b>=finish)return false;const double r=std::fmod(b-begin+1./32.,grid);return r>1./16.;}),c.notes.end());}
             tidyNotes(c,len);}}
 }
+// Keep the attack on the clave or percussion accent. On a repeated
+// voicing let the other hand answer inside the same harmonic slot.
+static void interlockKeys(Clip& clip,const Project& p,int ci,int si,
+                          const std::vector<size_t>& attacks){
+    const bool latin=p.settings.genre==latinHouseGenre;
+    const int partner=latin?1:4+int(fgd::Lane::conga); // tumbao or conga
+    if(partner>=int(p.tracks.size()))return;
+    const auto& rhythm=p.tracks[partner];
+    const double at=p.clipStart(0,ci);
+    if(rhythm.mute || rhythm.freeTimeline || ci>=int(rhythm.clips.size()) ||
+       std::abs(p.clipStart(partner,ci)-at)>.001)return;
+    const auto& part=rhythm.clips[ci];
+    if(part.loopLength>0 || part.audioOffset>=0)return;
+    std::set<int> hits;
+    for(const auto& n:part.notes)hits.insert(int(std::lround(n.start*4)));
+    const auto harmony=activeHarmony(p,si);
+    const auto& keys=p.tracks[0];
+    const double swing=takeFeel(keys.engine.swing,clip.feel[1],p.settings.swing)/12.;
+    auto& notes=clip.notes;
+    int last=-1;
+    for(size_t i=1;i+2<attacks.size();++i){
+        const auto first=attacks[i],end=attacks[i+1];
+        const int step=int(std::lround(notes[first].start*4));
+        const int bar=step/16;
+        if(bar<2 || bar/2==last || step%16==0)continue;
+        // A conga just ahead of the stab can also open a call, provided
+        // the next stroke frames the reply rather than doubling it.
+        if(!hits.count(step) && (latin || !hits.count(step-1) ||
+           (!hits.count(step+3) && !hits.count(step+4))))continue;
+        if(end-first<(latin?4u:3u))continue;
+        // An approaching percussion stroke can invite a shorter answer.
+        // Leave the last eighth free for the arranger's chord anticipation.
+        const int gap=latin ? (hits.count(step+1)?2:1) : (hits.count(step+2)?1:2);
+        if(hits.count(step+gap) || (step+gap)%16>=14 || (step+gap)/16!=bar)continue;
+        const double reply=(step+gap)*.25+((step+gap)%2?swing:0.);
+        if(notes[end].start-reply<.22)continue;
+        const auto a=chordAtBeat(harmony,at+step*.25+.01);
+        const auto b=chordAtBeat(harmony,at+reply+.01);
+        if(a.rootPc!=b.rootPc || a.third!=b.third || a.fifth!=b.fifth || a.seventh!=b.seventh)continue;
+        std::set<int> previous,current;
+        for(auto j=attacks[i-1];j<first;++j)previous.insert(notes[j].pitch);
+        for(auto j=first;j<end;++j)current.insert(notes[j].pitch);
+        if((latin && previous!=current) || current.size()!=end-first)continue;
+        // Montuno: answer with doubled octaves. Afro: exchange the
+        // inside voices with the drums while the outer voices stay.
+        std::vector<size_t> response;
+        for(auto j=first;j<end;++j){
+            const auto pitch=notes[j].pitch;
+            if(latin?current.count(pitch-12)!=0:previous.count(pitch) && pitch>*current.begin() && pitch<*current.rbegin())
+                response.push_back(j);
+        }
+        if(response.empty() || response.size()>end-first-2)continue;
+        if(latin && notes[attacks[i-1]].start+2.<notes[first].start)continue;
+        for(auto j:response){
+            notes[j].start=reply;
+            notes[j].length=std::min(notes[j].length,notes[end].start-reply-.04);
+        }
+        last=bar/2;
+    }
+    if(last>=0)tidyNotes(clip,p.clipLength(0,ci));
+}
+
 // On a repeated comping chord, let one hand approach the next
 // voicing by inversion. Keep the riff's first attack and pitch classes.
 static void connectPianoReply(Clip& clip,const Project& p,int ci){
@@ -3966,7 +4028,7 @@ static void connectPianoReply(Clip& clip,const Project& p,int ci){
     const auto& keys=p.tracks[0];
     if(keys.freeTimeline || keys.engine.pattern==sgk::userPatternIndex() || keys.instrument=="sample" ||
        p.settings.vocalsPresent || clip.audioOffset>=0 || clip.notes.empty())return;
-    if(genre!=Genre::pianoHouse && genre!=Genre::jackinHouse && genre!=Genre::pianoJack)return;
+    if(!isAfroLatinGenre(p.settings.genre) && genre!=Genre::pianoHouse && genre!=Genre::jackinHouse && genre!=Genre::pianoJack)return;
     const double at=p.clipStart(0,ci);
     const int si=p.sectionAtBeat(at+.01);
     if(si<0)return;
@@ -3977,6 +4039,10 @@ static void connectPianoReply(Clip& clip,const Project& p,int ci){
     for(size_t i=0;i<notes.size();++i)
         if(!i || notes[i].start-notes[attacks.back()].start>=1./24.)attacks.push_back(i);
     attacks.push_back(notes.size());
+    if(isAfroLatinGenre(p.settings.genre)){
+        interlockKeys(clip,p,ci,si,attacks);
+        return;
+    }
     auto pitches=[&](size_t k){
         std::set<int> result;
         for(size_t i=attacks[k];i<attacks[k+1];++i)result.insert(notes[i].pitch);
@@ -4032,8 +4098,10 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     liftUnderDrop(p,fresh);
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
         for(size_t ci=0;ci<clips.size();++ci)if(!clips[ci].locked&&clips[ci].loopLength<=0&&fresh(ti,(int)ci)){
-            if(ti==0)connectPianoReply(clips[ci],p,int(ci));
+            const bool hands=isAfroLatinGenre(p.settings.genre);
+            if(ti==0 && !hands)connectPianoReply(clips[ci],p,int(ci));
             livePerformance(clips[ci],p,ti,p.clipLength(ti,(int)ci));
+            if(ti==0 && hands)connectPianoReply(clips[ci],p,int(ci));
         }}
     // only the takes this generation wrote: another clip of the track, or a locked one, keeps its articulation as it is
     for(size_t ti=0;ti<p.tracks.size();++ti)if(p.tracks[ti].articulation>0&&!p.tracks[ti].locked)for(size_t ci=0;ci<p.tracks[ti].clips.size();++ci)if(p.tracks[ti].clips[ci].loopLength<=0&&articulate((int)ti,(int)ci))applyArticulation(p,(int)ti,(int)ci);

@@ -105,6 +105,32 @@ inline void verify(){
         generate(song);
         check(piano==song.tracks[0].clips,"Apply preserves piano inversions");
     }
+    for(auto genre:{Genre::afroHouse,Genre::latinHouse}){
+        const bool latin=genre==Genre::latinHouse;
+        auto song=newProject(int(genre));
+        generate(song,Scope::song,0,0,latin?831991:73191);
+        const int start=latin?18*16+6:34*16+3;
+        const int reply=start+(latin?1:2);
+        auto notesAt=[&](int track,int step){
+            std::set<int> notes;
+            const auto& clips=song.tracks[track].clips;
+            for(int i=0;i<int(clips.size());++i){
+                const double at=song.clipStart(track,i);
+                for(const auto& n:clips[i].notes)
+                    if(std::lround((at+n.start)*4)==step)notes.insert(n.pitch);
+            }
+            return notes;
+        };
+        const int partner=latin?1:13;
+        check(!notesAt(partner,start).empty() && notesAt(partner,reply).empty(),
+              "piano reply falls in a gap in the partner rhythm");
+        check(notesAt(0,start)==(latin?std::set<int>{52,55,60}:std::set<int>{60,81}) &&
+              notesAt(0,reply)==(latin?std::set<int>{64,67,72}:std::set<int>{66,71,76}),
+              "montuno answers in octaves and Afro replies with the inner voices");
+        const auto piano=song.tracks[0].clips;
+        generate(song);
+        check(piano==song.tracks[0].clips,"Apply preserves piano and percussion interplay");
+    }
     // Compare sounded harmony, including free chords and the section origin.
     auto phrase=[](const Project& p,int section){
         const auto h=activeHarmony(p,section);
