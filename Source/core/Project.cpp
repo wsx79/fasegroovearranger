@@ -4112,8 +4112,13 @@ static void developSustainedLead(Clip& clip,const Project& p,int ci){
         if(!std::equal(prev,first,first,[&](const Note& a,const Note& b){
             return a.pitch==b.pitch && step(a)+128==step(b);
         }))continue;
-        for(auto it=last-2;it>first && step(*it)>=pos+64;--it){
-            if(deep && step(*it)%4==0)continue;
+        // Prefer the existing offbeat answer. If the line stays on a
+        // pedal, turn only its interior note and keep the downbeat.
+        auto answer=[&](bool pedal){
+          for(auto it=last-2;it>first && step(*it)>=pos+64;--it){
+            if(deep && (step(*it)%4==0)!=pedal)continue;
+            if(pedal && (step(*it)%16==0 || (it-1)->pitch!=it->pitch ||
+                         (it+1)->pitch!=it->pitch || step(*(it+1))-step(*(it-1))>16))continue;
             if(!deep && it->length<.5)continue;
             const int left=(it-1)->pitch,right=(it+1)->pitch;
             if(left!=it->pitch && right!=it->pitch)continue;
@@ -4123,7 +4128,6 @@ static void developSustainedLead(Clip& clip,const Project& p,int ci){
                 return iv==0 || iv==chord.third || iv==chord.fifth || iv==chord.seventh;
             };
             const auto tail=chordAtBeat(harmony,at+it->start+it->length-.001);
-            const int original=it->pitch;
             const int direction=(mix(clip.seed+unsigned(pos))&1)?1:-1;
             for(int distance=2;distance<=5;++distance){
                 for(int sign:{direction,-direction}){
@@ -4132,12 +4136,13 @@ static void developSustainedLead(Clip& clip,const Project& p,int ci){
                        || q==left || q==right || std::abs(q-left)>5 || std::abs(q-right)>5
                        || !member(ch,q) || !member(tail,q))continue;
                     it->pitch=q;
-                    break;
+                    return true;
                 }
-                if(it->pitch!=original)break;
             }
-            if(it->pitch!=original)break;
-        }
+          }
+          return false;
+        };
+        if(!answer(false) && deep)answer(true);
     }
 }
 

@@ -134,6 +134,7 @@ inline void verify(){
     struct Development { Genre genre; unsigned seed; int track,bar,step,pitch; };
     for(const auto& test:std::vector<Development>{
             {Genre::deepHouse,289733,leadTrack,54,10,68},
+            {Genre::deepHouse,7198431,leadTrack,47,8,67},
             {Genre::chill,839641,leadTrack,23,8,74},
             {Genre::techno,4242,0,55,13,64},
             {Genre::electroHouse,831991,0,31,13,67}}){
