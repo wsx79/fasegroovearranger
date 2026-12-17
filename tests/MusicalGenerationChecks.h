@@ -152,6 +152,27 @@ inline void verify(){
         generate(song);
         check(clips==song.tracks[test.track].clips,"Apply preserves developed answer");
     }
+    {
+        auto song=newProject(deepHouseGenre);
+        generate(song,Scope::song,0,0,831991);
+        auto hit=[&](int track,int step){
+            const auto& clips=song.tracks[track].clips;
+            for(int i=0;i<int(clips.size());++i){
+                const auto at=song.clipStart(track,i);
+                for(const auto& n:clips[i].notes)
+                    if(std::lround((at+n.start)*4)==step)return true;
+            }
+            return false;
+        };
+        for(int bar:{23,25,27}){
+            const int pos=(bar-1)*16+5;
+            check(hit(11,pos) && !hit(8,pos) && !hit(9,pos) &&
+                  (hit(8,pos+1)||hit(9,pos+1)), "Deep shaker anticipates the hat across a phrase");
+        }
+        const auto shaker=song.tracks[11].clips;
+        generate(song,Scope::track,11,0,0);
+        check(shaker==song.tracks[11].clips,"shaker-only Apply respects the existing hats");
+    }
     // Compare sounded harmony, including free chords and the section origin.
     auto phrase=[](const Project& p,int section){
         const auto h=activeHarmony(p,section);

@@ -2240,11 +2240,56 @@ static void overlapSectionChanges(Project& p,Scope scope,int track,int section,i
                 // Otherwise it revoices the raw guitar against already-shaped neighbours.
                 if((ti==0||ti==3)&&c.bandResult)c.bandResult=engineOutput(c.notes);}}}
 }
+// A repeated shaker figure can answer the hats between their strokes.
+// Keep the first two bars, the opening offbeat and the drummer's fill.
+static void deepShaker(Project& p,Scope scope,int track,int section,int lastClip){
+    auto& shaker=p.tracks[11];
+    if(shaker.locked || shaker.mute || shaker.freeTimeline || shaker.engine.pattern==fgd::userPatternIndex())return;
+    for(int i=0;i<int(shaker.clips.size()) && i<int(p.sections.size());++i){
+        auto& clip=shaker.clips[i];
+        const auto& sec=p.sections[i];
+        if((sec.type!=Section::main && sec.type!=Section::drop) || sec.bars<8 ||
+           !editableTake(p,scope,track,section,11,i,lastClip) || clip.locked ||
+           clip.loopLength>0 || clip.audioOffset>=0 || clip.notes.empty())continue;
+        const double at=p.sectionStart(i);
+        if(std::abs(p.clipStart(11,i)-at)>.001)continue;
+        std::set<int> hats,steps;
+        for(int ti:{8,9}){
+            const auto& t=p.tracks[ti];
+            if(t.mute || t.freeTimeline || i>=int(t.clips.size()) || std::abs(p.clipStart(ti,i)-at)>.001)continue;
+            const auto& part=t.clips[i];
+            if(part.loopLength>0 || part.audioOffset>=0)continue;
+            for(const auto& n:part.notes)hats.insert(int(std::lround(n.start*4)));
+        }
+        if(hats.empty())continue;
+        const double swing=takeFeel(shaker.engine.swing,clip.feel[1],p.settings.swing)/12.;
+        for(const auto& n:clip.notes)steps.insert(int(std::lround(n.start*4)));
+        int last=-1;
+        const double length=p.clipLength(11,i);
+        for(size_t j=0;j<clip.notes.size();++j){
+            auto& n=clip.notes[j];
+            const int pos=int(std::lround(n.start*4)),pair=pos/32;
+            if(pair==0 || pair==last || pos/16>=sec.bars-1 || pos%16<6 ||
+               pos%4!=2 || !steps.count(pos-32) || !hats.count(pos))continue;
+            const int direction=(mix(clip.seed+unsigned(pair/4))&1)?1:-1;
+            const int answer=pos+direction;
+            if(steps.count(answer) || hats.count(answer))continue;
+            const double start=n.start+direction*.25+swing;
+            if(start<0 || start+n.length>length || std::lround(start*4)!=answer)continue;
+            if(j && clip.notes[j-1].start+clip.notes[j-1].length>start)continue;
+            if(j+1<clip.notes.size() && start+n.length>clip.notes[j+1].start)continue;
+            n.start=start;
+            last=pair;
+        }
+        if(last>=0)tidyNotes(clip,length);
+    }
+}
+
 // PLAYED DRUMS: in the band genres (Soulful, Gospel, Deep, Disco, Neo Soul, Chill) the snare and the hats of a verse
 // or a drop are no longer the engine's grid: each section plays an eight-bar passage of a real drummer (PlayedDrums.h,
 // soul, funk or hip-hop), looped, with its backbeat, its ghost notes, its hat accents and how it sits around the beat.
 // The drummer's own swing is taken out and the song's swing put in, so the band stays together. The kick (four on the
-// floor), the clap, the percussion and the section's last bar (its fill) stay as generated.
+// floor), the clap, the other percussion and the section's last bar (its fill) stay as generated.
 static void playedDrums(Project& p,Scope scope,int track,int section,int lastClip=-1){
     const auto g=(Genre)p.settings.genre;
     const char* style=g==Genre::soulful||g==Genre::gospel||g==Genre::deepHouse?"soul":g==Genre::discoHouse?"funk":g==Genre::neoSoul||g==Genre::chill?"hiphop":nullptr;
@@ -2295,6 +2340,7 @@ static void playedDrums(Project& p,Scope scope,int track,int section,int lastCli
                     }),c.notes.end());
                 }
                 tidyNotes(c,len);}}}
+    if(g==Genre::deepHouse && p.tracks.size()>11)deepShaker(p,scope,track,section,lastClip);
 }
 // PLAYED BASS AND COMPING: in the band genres the verses and the drops no longer loop the engines' step grids. The bass
 // plays four-bar phrases written as a player plays them, and the keys comp with written phrases: each note's place
