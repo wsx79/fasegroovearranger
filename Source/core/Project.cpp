@@ -3724,11 +3724,46 @@ static void pianoClearsBass(Project& p,const std::function<bool(int,int)>& fresh
 // voice's presence range (a note from C6 up folds an octave down) and a little softer. Choruses
 // (drops): the lead keeps its strong beats only, softer. Breaks: the lead rests where the singer
 // would. Intros and outros stay as they are (DJ mixing); kick, bass and drums are never touched.
-// A verse or a drop that comes back is not a copy of the first one. The k-th return of a section
-// type (same harmony, same hook) varies by a fixed plan: odd returns and the final drop lift the lead
-// an octave (when it fits) and push the piano's bar-two chords an eighth early; every return enters
-// with one layer fewer for its first eight bars (the guitar on odd returns, the strings on even ones)
-// so the section grows as it goes. Notes only move by octaves or eighths: harmony and identity stay.
+// Keep a played pair of bars when the guitar answers the keys in a
+// returning drop. Leave a crowded opening to the original arrangement.
+static int guitarEntry(const Project& p,const Clip& guitar,int si,double at){
+    const auto& keys=p.tracks[0];
+    const auto& bass=p.tracks[1];
+    if(p.settings.vocalsPresent || p.tracks[3].freeTimeline || guitar.audioOffset>=0 ||
+       keys.freeTimeline || keys.mute || si>=int(keys.clips.size()) ||
+       keys.clips[si].loopLength>0 || keys.clips[si].audioOffset>=0 ||
+       std::abs(at-p.sectionStart(si))>.001 || std::abs(at-p.clipStart(0,si))>.001)return -1;
+    auto attacks=[](const Clip& clip){
+        std::set<int> hits;
+        for(const auto& n:clip.notes)if(n.start<32.)hits.insert(int(std::lround(n.start*4)));
+        return hits;
+    };
+    const auto chords=attacks(keys.clips[si]),strums=attacks(guitar);
+    std::set<int> low;
+    if(!bass.mute && !bass.freeTimeline && si<int(bass.clips.size()) &&
+       bass.clips[si].loopLength<=0 && bass.clips[si].audioOffset<0 &&
+       std::abs(at-p.clipStart(1,si))<.001)low=attacks(bass.clips[si]);
+    const auto genre=Genre(p.settings.genre);
+    const bool jack=genre==Genre::jackinHouse || genre==Genre::pianoJack;
+    int best=0,entry=-1;
+    for(int start:{32,64,96}){
+        int score=0,answers=0;
+        for(int step:strums){
+            if(step<start || step>=start+32)continue;
+            if(chords.count(step)){--score;continue;}
+            const bool afterKeys=chords.count(step-2) || chords.count(step-1);
+            const bool afterBass=low.count(step-2) || low.count(step-1);
+            if(low.count(step) && !jack)continue;
+            if(!(afterKeys || (isAfroLatinGenre(p.settings.genre) && afterBass)))continue;
+            ++answers;
+            score+=jack && step%4 ? 2 : 1;
+        }
+        if(answers>=2 && score>best){best=score;entry=start;}
+    }
+    return entry;
+}
+
+// Let layers trade places when a section returns, keeping the opening hook.
 static void repeatVariations(Project& p,const std::function<bool(int,int)>& fresh){
     if(isElectronicGenre(p.settings.genre))return;
     std::vector<int> occurrence(p.sections.size(),0);int lastDrop=-1,drops=0;
@@ -3743,7 +3778,13 @@ static void repeatVariations(Project& p,const std::function<bool(int,int)>& fres
                 std::vector<size_t> push;for(size_t i=0;i<c.notes.size();++i){const auto& n=c.notes[i];const double rel=at+n.start-from;const int bar=(int)std::floor(rel/4+1e-9);if(bar%2==1&&std::abs(rel-bar*4)<1./32.&&n.start>=.5&&clear(n.start-.5,n.start))push.push_back(i);}
                 for(size_t i:push){c.notes[i].start-=.5;c.notes[i].length+=.5;}}
             const bool layerOut=p.sections[(size_t)si].bars>=16&&((ti==3&&k%2==1&&!p.settings.guitarLead)||(ti==2&&k>=2&&k%2==0));
-            if(layerOut)c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return at+n.start-from<32.-1./32.;}),c.notes.end());
+            if(layerOut){
+                const int entry=ti==3 && p.sections[si].type==Section::drop ? guitarEntry(p,c,si,at) : -1;
+                c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){
+                    const double rel=at+n.start-from;
+                    return rel<32.-1./32. && (entry<0 || rel<entry*.25-1./32. || rel>=(entry+32)*.25-1./32.);
+                }),c.notes.end());
+            }
             tidyNotes(c,length);}}
 }
 static bool sungBar(const Project& p,int sectionBar,int songBar){
@@ -4069,11 +4110,45 @@ static void electronicBassAnswer(Project& p,int ci){
         if(before.rootPc==after.rootPc && before.fifth==after.fifth)n.start=start;
     }
 }
+// Preserve the tumbao rhythm. On an exact eight-bar return connect
+// repeated pitches to the next attack through the current harmony.
+static void latinBassLink(Project& p,int ci){
+    auto& bass=p.tracks[1];
+    auto& c=bass.clips[ci];
+    if(bass.freeTimeline || c.audioOffset>=0 || ci>=int(p.sections.size()) ||
+       p.sections[ci].type!=Section::drop || p.sections[ci].bars<16 ||
+       std::abs(p.clipStart(1,ci)-p.sectionStart(ci))>.001)return;
+    const auto harmony=activeHarmony(p,ci);
+    const double at=p.sectionStart(ci);
+    std::map<int,int> original;
+    for(const auto& n:c.notes)original.emplace(int(std::lround(n.start*4)),n.pitch);
+    int last=-1;
+    for(size_t i=1;i+1<c.notes.size();++i){
+        auto& n=c.notes[i];
+        const int pos=int(std::lround(n.start*4));
+        if(pos<128 || pos/64==last || pos%16<8 || pos%16>=14 ||
+           !original.count(pos-128) || original.at(pos-128)!=n.pitch)continue;
+        const int prev=c.notes[i-1].pitch,next=c.notes[i+1].pitch;
+        if(prev!=n.pitch || std::abs(next-n.pitch)<7 || c.notes[i+1].start-n.start>2.)continue;
+        const auto ch=chordAtBeat(harmony,at+n.start+.001);
+        const auto end=chordAtBeat(harmony,at+n.start+n.length-.001);
+        if(ch.rootPc!=end.rootPc || ch.fifth!=end.fifth || ch.fifth!=7)continue;
+        for(int q=std::min(prev,next)+1;q<std::max(prev,next);++q){
+            const int degree=(q-ch.rootPc+12)%12;
+            if((degree==0 || degree==7) && q>=28 && q<=55 &&
+               std::abs(q-prev)<=7 && std::abs(q-next)<=7){
+                n.pitch=q;last=pos/64;break;
+            }
+        }
+    }
+}
+
 static void rhythmSection(Project& p,Scope scope,int track,int section,int lastClip=-1){
     if((int)p.tracks.size()<17)return;const auto inScope=[&](int ti,int ci){return editableTake(p,scope,track,section,ti,ci,lastClip);};
     [[maybe_unused]] auto onsets=[&](int ti){std::vector<double> out;const auto& t=p.tracks[(size_t)ti];if(t.mute)return out;for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes)out.push_back(at+n.start);}std::sort(out.begin(),out.end());return out;};
     {auto& bass=p.tracks[1];
      if(!bass.locked&&bass.instrument!="sample")for(size_t ci=0;ci<bass.clips.size();++ci){auto& c=bass.clips[ci];if(c.locked||c.loopLength>0||!inScope(1,(int)ci))continue;bool moved=false;
+        if(p.settings.genre==latinHouseGenre)latinBassLink(p,int(ci));
         if(isElectronicGenre(p.settings.genre))electronicBassAnswer(p,int(ci));
         for(auto& n:c.notes)if(n.pitch<28){n.pitch+=12;moved=true;}
         if(moved)tidyNotes(c,p.clipLength(1,(int)ci));}}
@@ -4257,6 +4332,42 @@ static void breakKeys(Clip& clip,Genre genre){
     if(changed)std::stable_sort(notes.begin(),notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});
 }
 
+// When the lead leaves a bar free, let the Rhodes finish a repeated
+// upper dyad against the held lower chord, before the next pickup.
+static void finishKeysPhrase(Clip& clip,const Project& p,int ci){
+    const auto& lead=p.tracks[leadTrack];
+    const double at=p.clipStart(0,ci);
+    if(lead.mute || lead.freeTimeline || ci>=int(lead.clips.size()) ||
+       lead.clips[ci].audioOffset>=0 || lead.clips[ci].loopLength>0 ||
+       std::abs(p.clipStart(leadTrack,ci)-at)>.001)return;
+    const auto harmony=activeHarmony(p,ci);
+    auto& notes=clip.notes;
+    for(size_t i=1;i<notes.size();){
+        const double start=notes[i].start;
+        const size_t first=i++;
+        while(i<notes.size() && notes[i].start-start<.09)++i;
+        const double beat=std::fmod(start+.06,16.)-.06;
+        if(beat<13.9 || beat>15.05 || i-first<3 || start+1.>p.clipLength(0,ci)+.06 ||
+           notes[first-1].start>start-.22 || (i<notes.size() && notes[i].start<start+1.))continue;
+        if(std::any_of(lead.clips[ci].notes.begin(),lead.clips[ci].notes.end(),
+            [&](const Note& n){return n.start<start+1. && n.start+n.length>start-1.;}))continue;
+        const auto ch=chordAtBeat(harmony,at+start+.001);
+        const auto reply=chordAtBeat(harmony,at+notes[i-1].start+.51);
+        if(ch.rootPc!=reply.rootPc || ch.third!=reply.third || ch.fifth!=reply.fifth)continue;
+        std::set<int> previous;
+        for(size_t j=first;j>0 && notes[first-1].start-notes[j-1].start<.09;--j)
+            previous.insert(notes[j-1].pitch);
+        size_t split=i;
+        while(split>first+2 && previous.count(notes[split-1].pitch) &&
+              notes[split-1].length>=.85 && notes[split-1].pitch>notes[first+1].pitch)--split;
+        if(split==i || notes[first].length<.85 || notes[first+1].length<.85)continue;
+        for(size_t j=split;j<i;++j){
+            notes[j].start+=.5;
+            notes[j].length-=.5;
+        }
+    }
+}
+
 // On a repeated comping chord, let one hand approach the next
 // voicing by inversion. Keep the riff's first attack and pitch classes.
 static void connectPianoReply(Clip& clip,const Project& p,int ci){
@@ -4271,6 +4382,10 @@ static void connectPianoReply(Clip& clip,const Project& p,int ci){
     if(type==Section::breakdown && p.sections[si].bars>=16 && std::abs(at-p.sectionStart(si))<.01 &&
        (genre==Genre::ukGarage || genre==Genre::ninetiesHouse || genre==Genre::danceStabs)){
         breakKeys(clip,genre);
+        return;
+    }
+    if(genre==Genre::soulful && type==Section::drop && int(p.tracks.size())>leadTrack){
+        finishKeysPhrase(clip,p,ci);
         return;
     }
     if(!isAfroLatinGenre(p.settings.genre) && genre!=Genre::pianoHouse && genre!=Genre::jackinHouse && genre!=Genre::pianoJack)return;

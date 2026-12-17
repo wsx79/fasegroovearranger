@@ -11,6 +11,52 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    {
+        auto song=newProject(int(Genre::soulful));
+        generate(song,Scope::song,0,0,831991);
+        std::set<int> support,answer;
+        const auto keys=song.tracks[0].clips;
+        for(int i=0;i<int(keys.size());++i){
+            for(const auto& n:keys[i].notes){
+                const int pos=int(std::lround((song.clipStart(0,i)+n.start)*4))-139*16;
+                if(pos==8)support.insert(n.pitch);
+                if(pos==10)answer.insert(n.pitch);
+            }
+        }
+        check(support==std::set<int>{65,70} && answer==std::set<int>{72,82},
+              "Rhodes completes the upper dyad in a lead rest");
+        generate(song,Scope::track,0,0,0);
+        check(keys==song.tracks[0].clips,"Rhodes stable on piano Apply");
+    }
+
+    for(const auto& item:std::vector<std::pair<Genre,int>>{
+            {Genre::jackinHouse,126},{Genre::afroHouse,158},{Genre::latinHouse,99}}){
+        auto song=newProject(int(item.first));
+        generate(song,Scope::song,0,0,831991);
+        const auto guitar=song.tracks[3].clips;
+        int first=-1,drops=0;
+        for(int i=0;i<int(song.sections.size());++i){
+            if(song.sections[i].type!=Section::drop || ++drops!=2)continue;
+            if(!guitar[i].notes.empty())
+                first=1+int((song.clipStart(3,i)+guitar[i].notes.front().start+.1)/4);
+        }
+        check(first==item.second,"guitar answers within returning phrase");
+        generate(song,Scope::track,3,0,0);
+        check(guitar==song.tracks[3].clips,"return stable on guitar Apply");
+    }
+    {
+        auto song=newProject(latinHouseGenre);
+        generate(song,Scope::song,0,0,831991);
+        bool linked=false;
+        const auto bass=song.tracks[1].clips;
+        for(int i=0;i<int(bass.size());++i)
+            for(const auto& n:bass[i].notes)
+                if(std::lround((song.clipStart(1,i)+n.start)*4)==57*16+12 && n.pitch==41)linked=true;
+        check(linked,"tumbao links a leap without moving its attack");
+        generate(song,Scope::track,1,0,0);
+        check(bass==song.tracks[1].clips,"tumbao stable on bass Apply");
+    }
+
     for(auto genre:{Genre::pianoJack,Genre::discoHouse,Genre::soulful,Genre::techno,Genre::electroHouse}){
         auto song=newProject(int(genre));
         generate(song,Scope::song,0,0,289733);
