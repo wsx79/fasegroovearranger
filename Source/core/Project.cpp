@@ -2564,6 +2564,63 @@ static double placeCompAnswer(Genre genre,const std::vector<played::Token>& answ
     }
     return best;
 }
+// Plan the question and its inversion together. Both players rebuild the
+// same plan from the take seeds, even when only one track is regenerated.
+static std::vector<played::Token> soulDialogue(const Project& p,int ci,int si,int part){
+    const int bars=p.sections[si].bars;
+    const double from=p.sectionStart(si);
+    if(p.tracks.size()<=5)return {};
+    for(int ti:{0,1,5}){
+        const auto& t=p.tracks[ti];
+        if(t.locked || t.mute || t.freeTimeline || ci>=int(t.clips.size()) ||
+           std::abs(p.clipStart(ti,ci)-from)>.001 || p.clipLength(ti,ci)<bars*4.-.001)return {};
+        const auto& c=t.clips[ci];
+        if(c.locked || c.loopLength>0 || c.audioOffset>=0 ||
+           (ti!=5 && (t.instrument=="sample" || t.engine.pattern==sgk::userPatternIndex())))return {};
+    }
+    const auto seed=mix(p.tracks[0].clips[ci].seed ^ mix(p.tracks[1].clips[ci].seed));
+    std::vector<int> ghosts(bars);
+    for(const auto& n:p.tracks[5].clips[ci].notes){
+        const int step=int(std::lround(n.start*4));
+        if(step>=0 && step<bars*16 && step%4)ghosts[step/16]|=1<<(step%16);
+    }
+    std::vector<played::Token> line;
+    const auto put=[&](int bar,int step,double len,const char* fn,int vel){
+        line.push_back({bar*4.+step*.25,len,fn,vel,part?0:4});
+    };
+    for(int bar=0;bar<bars;bar+=8){
+        if(bar+8>bars)break;
+        const auto turn=mix(seed+unsigned(bar/8));
+        // Reuse the distance between the two accents when the players
+        // trade roles. A snare pickup can occupy the answer's usual slot.
+        const int start=(seed&1)?2:3;
+        const int gap=(seed&2)?3:4;
+        // Leave the cadence to the original players, including their
+        // seed-specific walks and chord movements.
+        for(int i=0;i<3;++i){
+            const int b=bar+i;
+            const bool keysLead=(i%2==0)!=bool(turn&1);
+            const int end=start+gap;
+            const int reply=(ghosts[b]&(1<<10))?11:10;
+            if(part){
+                put(b,0,keysLead?1.85:.38,"R",102);
+                if(!keysLead){
+                    put(b,start,.38,(seed&4)?"5":"3",80);
+                    put(b,end,.62,"O",88);
+                }else{
+                    put(b,reply,.52,(turn&2)?"5":"3",88);
+                }
+                put(b,14,.4,(seed&8)?"L":"5",82);
+            }else if(keysLead){
+                put(b,start,.35,"F",86);
+                put(b,end,i==2?.82:.4,i==2?"T":"U",72);
+            }else{
+                put(b,reply,1.15,"F",85);
+            }
+        }
+    }
+    return line;
+}
 static void playedBand(Project& p,Scope scope,int track,int section,int lastClip=-1){
     if((int)p.tracks.size()<2)return;
     for(int part:{1,0}){const char* style=playedStyle(p.settings.genre,part==0);if(!style)continue;auto& t=p.tracks[(size_t)part];
@@ -2678,33 +2735,18 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                 std::map<int,played::Token> bassTurns;
                 if(part==1 && genre==Genre::discoHouse && !t.freeTimeline
                    && std::abs(at-from)<.001)bassTurns=discoResponse(pool,pick,bars);
+                const auto dialogue=genre==Genre::soulful && type==Section::main && slot>=4.
+                    ? soulDialogue(p,int(ci),si,part) : std::vector<played::Token>{};
                 const auto runStart=std::find_if(score.begin(),score.end(),[](const auto& hit){return hit.beat>=12.;})-score.begin();
                 std::vector<played::Token> recall;
                 double engineVel=0,phraseVel=0;int engineCount=0;for(const auto& n:c.notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.){engineVel+=n.velocity;++engineCount;}}
                 for(const auto& e:phrase)phraseVel+=e.vel;phraseVel/=std::max<size_t>(1,phrase.size());const double gain=engineCount>0?std::clamp(engineVel/engineCount/std::max(1.,phraseVel),.7,1.35):1.;   /* the engine's dynamics: repeats still grow */
                 const auto engine=c.notes;std::vector<Note> out;std::uint32_t idx=0;for(const auto& n:c.notes){const double b=at+n.start;if(b<from-1./32.||b>=to-1./32.)out.push_back(n);}
                 auto slotOf=[&](double beat){return from+std::floor((beat-from+1e-6)/slot)*slot;};
-                for(double cycle=from-(cycleLength==16.?rot:0.);cycle<to-1e-6;cycle+=cycleLength)for(const auto& e0:score){auto e=e0;const auto v=mix(pick^(0x9e3779b9U*++idx)^(std::uint32_t)si*0x27d4eb2dU);
-                    if(!bassTurns.empty()){
-                        const int position=int(std::floor((cycle+e.beat-from)*2));
-                        const auto it=bassTurns.find(position);
-                        if(it!=bassTurns.end())e=it->second;
-                    }
-                    if(part==1 && e.beat>=12. && e.beat<15.5 && !t.freeTimeline && std::abs(at-from)<.001){
-                        const auto index=(&e0-score.data())-runStart;
-                        if(index==0)recall=responseAt(pick,phrase,int((cycle+12.-from)/4.));
-                        if(!recall.empty()){
-                            if(size_t(index)>=recall.size())continue;
-                            e=recall[size_t(index)];
-                        }
-                    }
-                    const bool downbeat=std::fmod(e.beat,4.)<.05;if(!downbeat&&!again&&v%100<14)continue;   /* the player leaves a note out */
-                    if(part==1&&!downbeat&&(v>>7)%100<18)e.fn=e.fn=="O"?"5":e.fn=="5"?"O":e.fn=="R"?"O":e.fn;   /* or answers with another chord tone */
-                    if(part==0&&e.fn!="F"&&(v>>7)%100<20)e.fn=e.fn=="U"?"T":"U";
-                    e.vel=(int)std::lround(e.vel*gain);
+                auto play=[&](played::Token& e,double cycle){
                     const auto feel=t.engine.humanizeSeed?mix(t.engine.humanizeSeed^(idx*0x85ebca6bU)):0U;   /* NEW FEEL: the same phrase, played again a little differently */
                     if(feel)e.vel+=(int)((feel>>8)%7)-3;
-                    const double base=cycle+e.beat;if(base<from-1e-6||base>=to-1./32.||base-at<0||base-at>=len)continue;double b=std::max(at,base+(feel?((int)(feel%13)-6)/960.:0.));if(std::fmod(base-from+1e-6,slot)<1./32.)b=std::max(b,base);   /* never pushed back into the previous chord */
+                    const double base=cycle+e.beat;if(base<from-1e-6||base>=to-1./32.||base-at<0||base-at>=len)return;double b=std::max(at,base+(feel?((int)(feel%13)-6)/960.:0.));if(std::fmod(base-from+1e-6,slot)<1./32.)b=std::max(b,base);   /* never pushed back into the previous chord */
                     const double grid=cycle+std::round(e.beat*4)/4.,chordEnd=slotOf(grid)+slot;const auto ch=chordAtBeat(h,grid+.01);
                     if(part==1){int R=36+((ch.rootPc-36)%12+12)%12;if(R>47)R-=12;const int fifth=ch.fifth>=0?ch.fifth:7;int q=R,vel=e.vel;double l=e.len;
                         if(e.fn=="O")q=R+12;else if(e.fn=="5")q=R+fifth;else if(e.fn=="L")q=R+fifth-12>=28?R+fifth-12:R+fifth;else if(e.fn=="3")q=R+(ch.third>=0?ch.third:4);
@@ -2717,7 +2759,7 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                             if(b0>=slotOf(grid)-1./32.&&b0<chordEnd-1./32.&&(double)(j-i)-(b0-slotOf(grid))/slot*2.5>best){best=(double)(j-i)-(b0-slotOf(grid))/slot*2.5;voicing.clear();for(size_t k=i;k<j;++k)voicing.push_back(engine[k].pitch);}i=j;}
                         {const auto& scale=sgk::scaleIntervals(h.scale);voicing.erase(std::remove_if(voicing.begin(),voicing.end(),[&](int q){const int pc=((q-h.key)%12+12)%12,rel=((q-ch.rootPc)%12+12)%12;bool ok=rel==0||std::find(scale.begin(),scale.end(),pc)!=scale.end();
                             for(int iv:{ch.third,ch.fifth,ch.seventh,ch.ninth,ch.eleventh,ch.thirteenth,ch.sixth})ok=ok||(iv>=0&&iv%12==rel);return !ok;}),voicing.end());}   /* no grace notes in the comp chord */
-                        if(voicing.empty())continue;std::stable_sort(voicing.begin(),voicing.end());voicing.erase(std::unique(voicing.begin(),voicing.end()),voicing.end());if(voicing.size()>5)voicing.erase(voicing.begin(),voicing.end()-5);
+                        if(voicing.empty())return;std::stable_sort(voicing.begin(),voicing.end());voicing.erase(std::unique(voicing.begin(),voicing.end()),voicing.end());if(voicing.size()>5)voicing.erase(voicing.begin(),voicing.end()-5);
                         // Soulful: let an inner voice lead a light reply into
                         // the next harmony. Keep full statements and held tops.
                         if(p.settings.genre==int(Genre::soulful) && e.fn=="T" && voicing.size()>=3
@@ -2738,7 +2780,37 @@ static void playedBand(Project& p,Scope scope,int track,int section,int lastClip
                             }
                         }
                         const size_t keep=e.fn=="F"?voicing.size():e.fn=="U"?std::min<size_t>(3,voicing.size()):std::min<size_t>(2,voicing.size());
-                        for(size_t k=voicing.size()-keep,r=0;k<voicing.size();++k,++r){const double s=b+r*e.roll/480.;if(s-at>=len)break;out.push_back({s-at,std::max(.05,std::min(e.len,chordEnd-s-.02)),voicing[k],std::clamp(e.vel-(int)r*2,1,127),0});}}}
+                        for(size_t k=voicing.size()-keep,r=0;k<voicing.size();++k,++r){const double s=b+r*e.roll/480.;if(s-at>=len)break;out.push_back({s-at,std::max(.05,std::min(e.len,chordEnd-s-.02)),voicing[k],std::clamp(e.vel-(int)r*2,1,127),0});}}
+                };
+                for(double cycle=from-(cycleLength==16.?rot:0.);cycle<to-1e-6;cycle+=cycleLength)for(const auto& e0:score){auto e=e0;const auto v=mix(pick^(0x9e3779b9U*++idx)^(std::uint32_t)si*0x27d4eb2dU);
+                    if(!dialogue.empty()){
+                        const double pos=cycle+e.beat-from;
+                        if(pos>=0 && pos<bars/8*32. && std::fmod(pos,32.)<12.)continue;
+                    }
+                    if(!bassTurns.empty()){
+                        const int position=int(std::floor((cycle+e.beat-from)*2));
+                        const auto it=bassTurns.find(position);
+                        if(it!=bassTurns.end())e=it->second;
+                    }
+                    if(part==1 && e.beat>=12. && e.beat<15.5 && !t.freeTimeline && std::abs(at-from)<.001){
+                        const auto index=(&e0-score.data())-runStart;
+                        if(index==0)recall=responseAt(pick,phrase,int((cycle+12.-from)/4.));
+                        if(!recall.empty()){
+                            if(size_t(index)>=recall.size())continue;
+                            e=recall[size_t(index)];
+                        }
+                    }
+                    const bool downbeat=std::fmod(e.beat,4.)<.05;if(!downbeat&&!again&&v%100<14)continue;   /* the player leaves a note out */
+                    if(part==1&&!downbeat&&(v>>7)%100<18)e.fn=e.fn=="O"?"5":e.fn=="5"?"O":e.fn=="R"?"O":e.fn;   /* or answers with another chord tone */
+                    if(part==0&&e.fn!="F"&&(v>>7)%100<20)e.fn=e.fn=="U"?"T":"U";
+                    e.vel=(int)std::lround(e.vel*gain);
+                    play(e,cycle);
+                }
+                for(auto hit:dialogue){
+                    ++idx;
+                    hit.vel=int(std::lround(hit.vel*gain));
+                    play(hit,from);
+                }
                 c.notes=std::move(out);tidyNotes(c,len);}}}
 }
 // The stop before a drop: every part rests for the last one or two beats, so the drop lands

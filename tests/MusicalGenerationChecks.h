@@ -11,6 +11,40 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    // The Soulful verse trades one gesture between keys and bass.
+    {
+        std::set<std::vector<int>> ideas;
+        for(unsigned seed:{34255360u,34464818u}){
+            auto song=newProject(int(Genre::soulful));
+            generate(song,Scope::song,0,0,seed);
+            const auto bass=song.tracks[1].clips;
+            const auto keys=song.tracks[0].clips;
+            int si=0;
+            while(si<int(song.sections.size()) && song.sections[si].type!=Section::main)++si;
+            check(si<int(song.sections.size()),"Soulful fixture has a verse");
+            if(si>=int(song.sections.size()))continue;
+            std::vector<int> gestures;
+            for(int bar=0;bar<3;++bar){
+                std::set<int> steps;
+                for(const auto& n:bass[si].notes){
+                    const int step=int(std::lround(n.start*4))-16*bar;
+                    if(step>=0 && step<16)steps.insert(step);
+                    if(step==-2 && n.start+n.length>bar*4.)steps.insert(0);
+                }
+                check(steps.count(0) && steps.count(14),"bass anchors the dialogue and keeps its pickup");
+                gestures.push_back(int(steps.size()));
+            }
+            check(gestures[0]!=gestures[1] && gestures[0]==gestures[2],
+                  "bass trades the opening with keys");
+            for(const auto& n:keys[si].notes)
+                if(n.start<16)gestures.push_back(int(std::lround(n.start*4)));
+            ideas.insert(gestures);
+            for(int ti:{1,0})generate(song,Scope::track,ti,0,0);
+            check(song.tracks[1].clips==bass && song.tracks[0].clips==keys,"Soulful dialogue survives track Apply");
+        }
+        check(ideas.size()==2,"Soulful seeds have different rhythmic gestures");
+    }
+
     // Keep the head of the hook across the drop, but allow a different cadence.
     for(int genre:{int(Genre::gospel),int(Genre::soulful)}){
         auto song=newProject(genre);
