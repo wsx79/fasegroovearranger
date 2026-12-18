@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- The hook's signature survives the whole arrangement: each family's pool figure is the melody (no per-song shape or rhythm overwrite), the head is anchored to the chord under its first note and keeps its intervals (only an avoid note on a strong beat steps aside), a later, higher chorus moves the whole head by an octave instead of folding it under the ceiling, and the call that opens every eight-bar drop phrase keeps its notes and onsets after the later passes. Head recall across drop phrases: 0.85 → 0.88 on average, 1.00 in six genres.
+- Hook returns take the first drop phrase that states the hook whole (a lead that enters late no longer returns a truncated head), and keep the hook's own passing tones over the chord they were written on.
+- New test: every drop phrase opens with the song's hook signature.
+
 ## 0.84.0
 
 - The hook is the song's material: each family (sung, chopped, pulse, stab) draws from its own pool of figures, the first verse phrase opens with the chorus head in the verse register, and motif development now works on the written hook instead of being overwritten by it.

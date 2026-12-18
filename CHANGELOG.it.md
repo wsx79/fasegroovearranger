@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## Non rilasciato
+
+- La firma dell'hook sopravvive a tutto l'arrangiamento: la figura del repertorio di ogni famiglia è la melodia (nessuna sovrascrittura di forma o ritmo per brano), la testa è ancorata all'accordo sotto la sua prima nota e mantiene i suoi intervalli (solo una nota da evitare su un tempo forte si sposta), un ritornello successivo più alto sposta l'intera testa di un'ottava invece di ripiegarla sotto il tetto, e la frase d'apertura di ogni frase di otto battute del drop mantiene note e attacchi dopo i passaggi successivi. Riconoscibilità della testa tra le frasi del drop: da 0,85 a 0,88 in media, 1,00 in sei generi.
+- I ritorni dell'hook prendono la prima frase del drop che enuncia l'hook per intero (un lead che entra tardi non riporta più una testa troncata) e mantengono le note di passaggio dell'hook sull'accordo su cui sono state scritte.
+- Nuovo test: ogni frase del drop si apre con la firma dell'hook del brano.
+
 ## 0.84.0
 
 - L'hook è il materiale del brano: ogni famiglia (cantato, tagliato, pulsante, stab) pesca dal proprio repertorio di figure, la prima frase della strofa si apre con la testa del ritornello nel registro della strofa, e lo sviluppo del motivo lavora sull'hook scritto invece di esserne sovrascritto.

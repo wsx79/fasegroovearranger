@@ -567,6 +567,27 @@ inline void verify(){
             }
         check(songs>=16&&same*4>=songs*3,"a regenerated drop clip keeps the song's hook");
     }
+    {   // THE HOOK'S SIGNATURE survives every pass: the last three notes of each drop phrase's opening bar (intervals and
+        // sixteenth onsets) match the song's most common head in most phrases, after the whole pipeline has run.
+        double share=0;int counted=0;
+        for(int genre:{int(Genre::pianoHouse),int(Genre::soulful),int(Genre::gospel),int(Genre::discoHouse),int(Genre::ninetiesHouse),int(Genre::chill)})
+            for(unsigned seed=1;seed<=6;++seed){
+                const auto& song=samples::song(genre,seed);
+                struct E{double beat;int pitch;};std::vector<E> line;
+                for(size_t ci=0;ci<song.tracks[leadTrack].clips.size();++ci){const double at=song.clipStart(leadTrack,(int)ci);for(const auto& n:song.tracks[leadTrack].clips[ci].notes)line.push_back({at+n.start,n.pitch});}
+                std::sort(line.begin(),line.end(),[](const E& a,const E& b){return a.beat<b.beat;});
+                std::map<std::vector<int>,int> heads;int phrases=0;
+                for(int i=0;i<int(song.sections.size());++i){if(song.sections[(size_t)i].type!=Section::drop)continue;
+                    for(int ph=0;ph*8<song.sections[(size_t)i].bars;++ph){const double w=song.sectionStart(i)+ph*32.;std::vector<E> bar;
+                        for(const auto& e:line)if(e.beat>=w-.1&&e.beat<w+3.9)bar.push_back(e);
+                        if(bar.size()<3)continue;bar.erase(bar.begin(),bar.end()-3);
+                        std::vector<int> key;for(size_t k=0;k<3;++k){key.push_back((int)std::lround((bar[k].beat-w)*4));if(k)key.push_back(bar[k].pitch-bar[k-1].pitch);}
+                        ++heads[key];++phrases;}}
+                if(phrases<2)continue;int best=0;for(const auto& [key,count]:heads)best=std::max(best,count);
+                share+=double(best)/phrases;++counted;
+            }
+        check(counted>=24&&share/counted>=.82,"every drop phrase opens with the song's hook signature");
+    }
     for(int genre:{int(Genre::soulful),int(Genre::pianoHouse)}){   // HUMANIZE alone reshapes the take, and coming back restores it
         auto song=newProject(genre);generate(song,Scope::song,0,0,4242);
         song.settings.humanize=.1;applyGlobalFeel(song,humanizeFeel);const auto lead=song.tracks[leadTrack].clips;
