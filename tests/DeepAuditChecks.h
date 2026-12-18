@@ -26,6 +26,7 @@ inline void verify(){
     {
         auto p=globalfeelchecks::fixture(0);const int vocal=p.addVocalChopsTrack();p.settings.density=.72;p.settings.swing=.13;p.settings.humanize=.29;applyGlobalFeel(p,densityFeel|swingFeel|humanizeFeel);
         for(int ti:{0,vocal}){auto& t=p.tracks[(size_t)ti];auto c=t.clips[0];c.span=32;c.loopLength=16;c.loopSource=c.notes;rebuildClipLoop(c,32);t.freeTimeline=true;t.clips={c};}
+        for(int ti:{0,vocal})applyInstrumentChange(p,ti,false);   // a free-timeline loop is the engine's take (the song plan shapes only the arranged clips)
         generate(p,Scope::section,0,1,2345);
         for(int ti:{0,vocal}){const auto& clips=p.tracks[(size_t)ti].clips;check(clips.size()==2&&clips[0].feel==std::array<double,3>{.72,.13,.29}&&clips[1].feel==std::array<double,3>{p.settings.density,p.settings.swing,p.settings.humanize},"section regeneration splits independent piano and vocal takes before assigning feel");const auto before=clips;applyInstrumentChange(p,ti,false);check(p.tracks[(size_t)ti].clips==before,"APPLY preserves feel on both sides of a section split");}
     }

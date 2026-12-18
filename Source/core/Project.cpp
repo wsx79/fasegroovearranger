@@ -4849,7 +4849,7 @@ static void energyCurve(Project& p,Scope scope,int track,int section,int lastCli
     for(int ti:{0,2,3,leadTrack,4+(int)fgd::Lane::shaker,4+(int)fgd::Lane::tambourine,4+(int)fgd::Lane::conga,4+(int)fgd::Lane::cowbell,4+(int)fgd::Lane::tom}){
         if(ti>=(int)p.tracks.size())continue;auto& t=p.tracks[(size_t)ti];if(t.locked||t.freeTimeline||t.instrument=="sample")continue;const bool perc=ti>=4&&ti<16;if(perc&&(electronic||(hands&&ti==4+(int)fgd::Lane::conga)))continue;   /* Afro and Latin thin their small percussion, never the congas */
         for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.audioOffset>=0||c.loopLength>0||c.notes.size()<8||!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;
-            const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].bars<8)continue;const auto& sp=plan.at(si);bool changed=false;
+            const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].bars<4)continue;const auto& sp=plan.at(si);bool changed=false;
             if(sp.density<.995&&ti!=2&&ti!=leadTrack&&(!hands||perc)){   // (Afro and Latin: the montuno and the guitar figure are the groove, they stay whole)
                   // by position and pitch only: NEW FEEL (velocity, timing) never changes which notes stay
                 const size_t before=c.notes.size();std::vector<Note> kept;kept.reserve(before);
@@ -5434,20 +5434,23 @@ static void leadCounterpoint(Project& p,const std::function<bool(int,int)>& fres
 // THE LEAD'S PLACE IN THE SONG: a verse whose soloist is the keys or the guitar is theirs. There the lead says less:
 // each phrase keeps its head (its first three notes), its cadence and its notes on the beat; of the short ornaments
 // between, a share leaves (two in five in the first verse, fewer as the song climbs, none in the last verse before
-// the final drop). And the verse stays under the chorus: its notes above the first drop's top fold into the chord a
-// step or two below it, so the drop is the song's height. Decided on the written grid, by position and pitch.
+// the final drop). And the verse stays under the chorus: a verse higher than the chorus on average sings an octave
+// lower, and its notes above the first drop's top fold into the chord a step or two below it, so the drop is the song's height. Decided on the written grid, by position and pitch.
 static void leadRole(Project& p,const std::function<bool(int,int)>& fresh){
     if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre)||p.settings.vocalsPresent)return;auto& t=p.tracks[(size_t)leadTrack];
     if(t.locked||t.mute||t.freeTimeline||t.instrument=="sample"||t.engine.pattern>=0)return;
     const auto plan=identity(p);
     int firstDrop=-1;for(int si=0;si<(int)p.sections.size();++si)if(p.sections[(size_t)si].type==Section::drop){firstDrop=si;break;}
-    int ceiling=128;if(firstDrop>=0&&firstDrop<(int)t.clips.size()){int top=-1;for(const auto& n:t.clips[(size_t)firstDrop].notes)top=std::max(top,n.pitch);if(top>0)ceiling=top-1;}
+    int ceiling=128;double chorus=0;if(firstDrop>=0&&firstDrop<(int)t.clips.size()){int top=-1;double sum=0;for(const auto& n:t.clips[(size_t)firstDrop].notes){top=std::max(top,n.pitch);sum+=n.pitch;}if(top>0){ceiling=top-1;chorus=sum/(double)t.clips[(size_t)firstDrop].notes.size();}}
     int mains=0;for(const auto& sec:p.sections)if(sec.type==Section::main)++mains;
     for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<6||!fresh(leadTrack,(int)ci))continue;
         const double at=p.clipStart(leadTrack,(int)ci),len=p.clipLength(leadTrack,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].type!=Section::main)continue;
         const auto& sp=plan.at(si);const double from=p.sectionStart(si)-at;bool changed=false;
         std::stable_sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});
-        // the verse under the chorus
+        // the verse under the chorus: a verse that sits higher than the chorus on average sings an octave lower (the
+        // line stays whole), when that octave is still in the lead's range
+        if(chorus>0){double sum=0;int low=128;for(const auto& n:c.notes){sum+=n.pitch;low=std::min(low,n.pitch);}
+            if(sum/(double)c.notes.size()>chorus&&low-12>=std::max(55,t.engine.rangeLow)){for(auto& n:c.notes)n.pitch-=12;changed=true;}}
         if(ceiling<128){const auto h=activeHarmony(p,si);
             for(auto& n:c.notes){if(n.pitch<=ceiling)continue;const auto ch=chordAtBeat(h,at+n.start+.01);int q=-1;
                 for(int x=ceiling;x>=ceiling-5;--x){const int r=((x-ch.rootPc)%12+12)%12;if(r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12)){q=x;break;}}
@@ -5677,7 +5680,7 @@ static void latinAnticipation(Project& p,const std::function<bool(int,int)>& fre
 
 // THE INTERLOCK: who plays each offbeat 16th, decided for the band in two-bar windows (verse, chorus and break).
 // Priority follows the song plan: the section's soloist, then the lead, keys, guitar, strings. On an offbeat 16th at
-// most two melodic parts strike (one less where the congas already play it); a third, lower in
+// most two melodic parts strike (in Afro and Latin three, two where the bass, the kick or the congas already play it); a third, lower in
 // priority, leaves that attack (a whole chord, never a long held one, never more than a fifth of its take, a third of
 // each two-bar window). A hit the whole band plays with the drums on an 8th is an ensemble hit and stays.
 // Decided on the written grid, so NEW FEEL never changes who plays.
@@ -5699,22 +5702,23 @@ static void tradeAttacks(Project& p,const std::function<bool(int,int)>& fresh){
             for(size_t j=0;j<c.notes.size();++j){const double b=part.at+c.notes[j].start;if(b<s0-1e-6||b>=s1)continue;part.attacks[std::lround(b*4)].push_back(j);}
             parts.push_back(std::move(part));}
         const size_t room=(size_t)grammar(p.settings.genre).interlock;   // the style's own layering: two parts, three in Afro and Latin
-        // the hands count: in Afro and Latin an offbeat the congas already play leaves one melodic part less room there (one
-        // part always keeps it). The bass and the kick are settled after this pass (rhythmSection), so reading them here
-        // would let a part regenerated alone meet another rhythm section than the whole song did
+        // the rhythm section counts: an offbeat the bass, the kick or (in Afro and Latin) the congas already play leaves one
+        // melodic part less room there, never fewer than two (with one, which part keeps the offbeat would depend on what
+        // the others already gave up: a part regenerated alone would decide otherwise than the whole song). Read by attack: rhythmSection after this pass only
+        // trims the bass's lengths and octave, except in Latin, where it relinks the tumbao (there the bass is not read)
         std::map<long,int> rhythm;
-        {std::vector<int> section;if(isAfroLatinGenre(p.settings.genre))section.push_back(4+(int)fgd::Lane::conga);
+        {std::vector<int> section{4+(int)fgd::Lane::kick};if(p.settings.genre!=latinHouseGenre)section.push_back(1);if(isAfroLatinGenre(p.settings.genre))section.push_back(4+(int)fgd::Lane::conga);
          for(int ti:section){if(ti>=(int)p.tracks.size())continue;const auto& t=p.tracks[(size_t)ti];if(t.mute||si>=(int)t.clips.size())continue;std::set<long> hit;
             for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes){const double b=at+n.start;if(b>=s0-1e-6&&b<s1)hit.insert(std::lround(b*4));}}
             for(long st:hit)++rhythm[st];}}
-        auto roomAt=[&](long step){const auto it=rhythm.find(step);return it==rhythm.end()?room:std::max<size_t>(1,room-std::min<size_t>(room,(size_t)it->second));};
+        auto roomAt=[&](long step){const auto it=rhythm.find(step);return it==rhythm.end()?room:std::max<size_t>(2,room-std::min<size_t>(room,(size_t)it->second));};
         if(parts.size()<=1)continue;
         std::set<long> steps;for(const auto& part:parts)for(const auto& e:part.attacks)steps.insert(e.first);
         std::vector<std::vector<char>> gone(parts.size());for(size_t k=0;k<parts.size();++k)gone[k].assign(parts[k].clip->notes.size(),0);
         // the budget is spread over the section: in each two-bar window a part gives up at most a third of its attacks there
         // (one at least), so the first bars never spend what the whole section may give
         std::vector<std::map<long,size_t>> windowNotes(parts.size()),windowRemoved(parts.size());
-        for(size_t k=0;k<parts.size();++k)for(const auto& e:parts[k].attacks)windowNotes[k][(e.first-std::lround(s0*4))/32]+=e.second.size();
+        for(size_t k=0;k<parts.size();++k)for(const auto& e:parts[k].attacks)windowNotes[k][(e.first-std::lround(s0*4))/32]+=1;
         // the most crowded offbeats are cleared first: the budget goes where three parts meet before where the bass narrows the room
         std::vector<std::pair<long,long>> crowd;for(long step:steps){if(step%4==0)continue;long n=0;for(const auto& part:parts)n+=part.attacks.count(step)?1:0;crowd.push_back({-n,step});}
         std::stable_sort(crowd.begin(),crowd.end());
@@ -5724,9 +5728,10 @@ static void tradeAttacks(Project& p,const std::function<bool(int,int)>& fresh){
             const long window=(step-std::lround(s0*4))/32;
             for(size_t r=on.size();r-->0&&on.size()>here;){const size_t k=on[r];auto& part=parts[k];if(!part.edit)continue;const auto& voices=part.attacks[step];
                 bool held=false;for(size_t j:voices)held=held||part.clip->notes[j].length>=1.;if(held)continue;
-                if((part.removed+voices.size())*5>part.clip->notes.size())continue;
-                if((windowRemoved[k][window]+voices.size())*3>std::max<size_t>(3,windowNotes[k][window]))continue;
-                for(size_t j:voices)gone[k][j]=1;part.removed+=voices.size();windowRemoved[k][window]+=voices.size();on.erase(on.begin()+(long)r);}}
+                // counted in attacks, not voices: NEW FEEL may voice a strum with one note more or less, never moves the budget
+                if((part.removed+1)*5>part.attacks.size())continue;
+                if((windowRemoved[k][window]+1)*3>std::max<size_t>(3,windowNotes[k][window]))continue;
+                for(size_t j:voices)gone[k][j]=1;part.removed+=1;windowRemoved[k][window]+=1;on.erase(on.begin()+(long)r);}}
         for(size_t k=0;k<parts.size();++k){if(!parts[k].removed)continue;auto& c=*parts[k].clip;std::vector<Note> kept;for(size_t j=0;j<c.notes.size();++j)if(!gone[k][j])kept.push_back(c.notes[j]);c.notes=std::move(kept);tidyNotes(c,p.clipLength(parts[k].ti,si));}
     }
 }
@@ -5757,7 +5762,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
             if(shaped&&c.bandSource==source&&ci<(*shaped)[(size_t)k].size()&&engineOutput((*shaped)[(size_t)k][ci])==c.bandResult){c.notes=(*shaped)[(size_t)k][ci];kept.insert({ti,(int)ci});}
             else if(freshIn(ti,(int)ci))c.bandSource=source;}}   // a clip this pass does not rewrite keeps its record
     const auto fresh=[&](int ti,int ci){return !kept.count({ti,ci})&&freshIn(ti,ci);};
-    sectionTension(p,fresh);pianoClearsBass(p,fresh);shapeLeadMelody(p,fresh);leadHook(p,fresh);verseFromHook(p,fresh);leadMotifs(p,fresh);bandInterplay(p,fresh);repeatVariations(p,fresh);singerAnswers(p,fresh);vocalSpace(p,fresh);ensembleVoicing(p,fresh);leadAnswer(p,fresh);leadContour(p,fresh);if(!isElectronicGenre(p.settings.genre))trimHoldovers(p,fresh);bassOnChordTones(p,articulate);slashBass(p,articulate);bandRoles(p,fresh);finalVoicing(p,fresh);ensemblePlan(p,fresh);
+    sectionTension(p,fresh);pianoClearsBass(p,fresh);shapeLeadMelody(p,fresh);leadHook(p,fresh);verseFromHook(p,fresh);leadMotifs(p,fresh);bandInterplay(p,fresh);repeatVariations(p,fresh);singerAnswers(p,fresh);vocalSpace(p,fresh);ensembleVoicing(p,fresh);leadAnswer(p,fresh);leadContour(p,fresh);if(!isElectronicGenre(p.settings.genre))trimHoldovers(p,fresh);bassOnChordTones(p,articulate);slashBass(p,articulate);finalVoicing(p,fresh);ensemblePlan(p,fresh);
     liftUnderDrop(p,fresh);
     keysEcho(p,fresh);
     leadContour(p,fresh,true);   /* the later passes moved the line: it sings by step again */
@@ -5766,6 +5771,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     leadRole(p,fresh);   // the lead's verse role first: the comp then makes room for the line that will sound
     compSpace(p,fresh);
     tradeAttacks(p,fresh);
+    bandRoles(p,fresh);   // the guitar leaves the piano's attacks as the piano will play them (after compSpace)
     registerArc(p,fresh);   // on the written line, before it is performed: NEW FEEL never moves the climax
     leadClearsPiano(p,fresh);
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
