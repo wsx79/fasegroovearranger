@@ -5721,11 +5721,12 @@ static void leadPhrasing(Project& p,const std::function<bool(int,int)>& fresh){
             while(j<n.size()&&n[j].start-(n[j-1].start+n[j-1].length)<1.&&std::floor(n[j].start/32+1e-9)==std::floor(n[i].start/32+1e-9))++j;
             size_t peak=i;for(size_t k=i;k<j;++k)if(n[k].pitch>n[peak].pitch||(n[k].pitch==n[peak].pitch&&n[k].length>n[peak].length))peak=k;
             for(size_t k=i;k<j;++k){
-                const double toward=j-i<3?0.:k<=peak?(peak==i?1.:double(k-i)/double(peak-i)):1.-double(k-peak)/double(std::max<size_t>(1,j-1-peak));
+                // where the note sits between the phrase's start, its peak and its end, as an exact fraction num/den
+                long num=0,den=1;if(j-i>=3){if(k<=peak){num=peak==i?1:long(k-i);den=peak==i?1:long(peak-i);}else{den=long(std::max<size_t>(1,j-1-peak));num=den-long(k-peak);}}
                 const double beat=std::fmod(n[k].start+1e-6,4.),sub=std::fmod(n[k].start+1e-6,1.);
                 int accent=beat<.05?4:std::abs(beat-2.)<.05?2:sub>.2&&sub<.3?-3:sub>.7&&sub<.8?-3:0;
                 if(sub>.2&&n[k].length>=.75)accent=3;   // a syncopated long note is pushed
-                const int curve=(int)std::lround(-6.+12.*toward)-(k+1==j&&j-i>=3?3:0);
+                const long twice=24*num-12*den;const int curve=int((twice>=0?twice+den:twice-den)/(2*den))-(k+1==j&&j-i>=3?3:0);   // -6..+6, rounded half away from zero in integers
                 n[k].velocity=std::clamp(n[k].velocity+curve+accent,1,127);}
             for(size_t k=i;k+1<j;++k){const double gap=n[k+1].start-n[k].start;if(gap<=1./16.)continue;
                 if(sung&&n[k+1].pitch!=n[k].pitch&&n[k+1].start-(n[k].start+n[k].length)<.3)n[k].length=std::min(gap,beats-n[k].start);   // tied: it ends where the next note starts (the line stays monophonic)

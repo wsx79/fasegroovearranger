@@ -34,6 +34,11 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FGA_CORE_SOURC
 file(STRINGS "${FGA_CORE_SOURCE_MANIFEST}" FGA_CORE_SOURCES REGEX "^[^#]")
 add_library(fga_core STATIC ${FGA_CORE_SOURCES})
 target_include_directories(fga_core PUBLIC Source/core)
+if(NOT MSVC)
+    # one arithmetic on every platform: Apple clang on arm64 would fuse a*b+c into one rounding (FMA), and a value
+    # rounded at a half then lands on another step than on x86 (the fingerprint test caught a lead note)
+    target_compile_options(fga_core PRIVATE -ffp-contract=off)
+endif()
 if(FGA_BUILD_TESTS)
     enable_testing()
     add_executable(fga_improvement_core_tests tests/ImprovementCoreTests.cpp)
