@@ -1,5 +1,16 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- The hook is the song's material: each family (sung, chopped, pulse, stab) draws from its own pool of figures, the first verse phrase opens with the chorus head in the verse register, and motif development now works on the written hook instead of being overwritten by it.
+- The lead knows its role in the verses: while another part solos it lets some ornaments go (fewer as the song climbs), and it stays under the first chorus's top, so the drop is the song's height. Out of its range the line turns back by step instead of jumping an octave.
+- No bar of the hook collapses onto one repeated note, and an eight-bar phrase that came out identical to the previous one develops its answer (also on internal hook returns).
+- Genre grammar applied beyond direction: Piano House (four-bar lines, open voicings) and '90s Piano (short riffs, clipped stabs, fewer suspensions) are now told apart; the final octave lift follows the song plan, so Deep, Chill and Techno keep their register; one keys-answer mechanism per style instead of two; a genre change drops the old style's automatic section chords.
+- Interlock: in Afro and Latin the congas count as a voice on the offbeats, the most crowded offbeats are cleared first, and no two-bar window gives up more than a third of a part's attacks (offbeat collisions 1.5% → 1.3%).
+- Energy curve without the cliff: a verse thins up to a quarter of its ornaments (the surest first) instead of all or nothing, breathes in two-bar pairs, and in Afro and Latin thins the small percussion while the congas and the montuno stay whole.
+- APPLY after reordering or resizing sections reshapes the parts for the new form instead of restoring the take shaped for the old one.
+- New tests: suspension frequency by genre, Piano House vs '90s told apart, APPLY after a section reorder.
+
 ## 0.83.0
 
 - A plan for the whole song instead of a hash per section: every section knows its role (which verse, which drop, what comes next) and gets its phrase length, its soloist, its cadence and its tension, density and gate from it. Inserting or moving a section no longer reshuffles the others' choices; the last verse before the final drop stretches its phrases and hands the comp to the other voice.

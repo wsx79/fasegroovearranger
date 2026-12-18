@@ -1,5 +1,16 @@
 # Novità — Fase Groove Arranger
 
+## Non ancora rilasciato
+
+- L'hook è il materiale del brano: ogni famiglia (cantato, tagliato, pulsante, stab) pesca dal proprio repertorio di figure, la prima frase della strofa si apre con la testa del ritornello nel registro della strofa, e lo sviluppo del motivo lavora sull'hook scritto invece di esserne sovrascritto.
+- Il lead conosce il suo ruolo nelle strofe: mentre un'altra parte fa da solista lascia andare alcuni ornamenti (meno man mano che il brano sale) e resta sotto la nota più alta del primo ritornello, così il drop è il punto più alto del brano. Fuori estensione la linea torna indietro per grado invece di saltare d'ottava.
+- Nessuna battuta dell'hook si schiaccia su una nota ribattuta, e una frase di otto battute uguale alla precedente sviluppa la sua risposta (anche nei ritorni interni dell'hook).
+- Grammatica di genere oltre la regia: Piano House (frasi di quattro battute, voicing aperti) e '90s Piano (riff brevi, stab staccati, meno sospensioni) ora si distinguono; il salto d'ottava finale segue il piano del brano, così Deep, Chill e Techno restano nel loro registro; un solo meccanismo di risposta delle tastiere per stile invece di due; cambiando genere si eliminano gli accordi automatici di sezione dello stile precedente.
+- Interlock: in Afro e Latin le conga contano come una voce sui controtempi, si liberano prima i controtempi più affollati, e nessuna finestra di due battute toglie più di un terzo degli attacchi di una parte (collisioni sui controtempi 1,5% → 1,3%).
+- Curva di energia senza gradino: una strofa toglie fino a un quarto dei suoi ornamenti (prima i più sicuri) invece di tutto o niente, respira a coppie di battute, e in Afro e Latin sfoltisce le piccole percussioni lasciando intatti conga e montuno.
+- APPLY dopo aver riordinato o ridimensionato le sezioni rimodella le parti per la nuova forma invece di ripristinare la take modellata per quella vecchia.
+- Nuovi test: frequenza delle sospensioni per genere, Piano House e '90s distinguibili, APPLY dopo il riordino delle sezioni.
+
 ## 0.83.0
 
 - Un piano per tutto il brano invece di un hash per sezione: ogni sezione conosce il proprio ruolo (quale strofa, quale drop, cosa viene dopo) e ne ricava lunghezza delle frasi, solista, cadenza, tensione, densità e gate. Inserire o spostare una sezione non rimescola più le scelte delle altre; l'ultima strofa prima del drop finale allunga le frasi e passa il comping all'altra voce.

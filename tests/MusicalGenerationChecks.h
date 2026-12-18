@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include <map>
+#include "SampleSongs.h"
 namespace musicalchecks {
 using Signature=std::vector<std::pair<int,int>>;
 inline Signature signature(const fga::Clip& clip){
@@ -11,6 +12,15 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    {   // the songs the distribution checks below share, written once on all cores
+        std::vector<samples::Key> keys;
+        auto add=[&](std::vector<samples::Key> more){keys.insert(keys.end(),more.begin(),more.end());};
+        add(samples::grid({int(Genre::soulful),int(Genre::gospel),int(Genre::discoHouse),int(Genre::pianoHouse),int(Genre::latinHouse)},24));
+        add(samples::grid({deepHouseGenre,int(Genre::chill),technoGenre,electroHouseGenre},16));
+        add(samples::grid({int(Genre::jackinHouse),int(Genre::pianoJack),afroHouseGenre,int(Genre::neoSoul),int(Genre::ninetiesHouse)},12));
+        add(samples::grid({int(Genre::pianoHouse),int(Genre::soulful),int(Genre::jackinHouse),int(Genre::discoHouse),int(Genre::neoSoul)},6,true));
+        samples::prepare(keys);
+    }
     for(auto g:{Genre::afroHouse,Genre::latinHouse,Genre::deepHouse,Genre::chill,Genre::techno,Genre::electroHouse}){
         auto song=newProject(int(g));
         generate(song,Scope::song,0,0,34150631u);
@@ -124,8 +134,8 @@ inline void verify(){
             return result;
         };
         if(genre==int(Genre::soulful)){
-            check(pitches(0,132,7)==std::set<int>{63,68,70} && pitches(0,132,9).count(73),
-                  "upper voice echoes over the original piano chord");
+            check(pitches(0,132,7)==std::set<int>{63,68,70,73} && pitches(0,132,9).empty(),
+                  "one answering voice: where the hook's head answers, the piano keeps its chord whole");
         }else if(genre==technoGenre){
             check(pitches(1,78,6).count(39) && pitches(1,79,6).empty() && !pitches(0,79,6).empty(),
                   "Techno trades one beat between bass and keys");
@@ -243,8 +253,7 @@ inline void verify(){
     for(int genre:{int(Genre::soulful),int(Genre::gospel),int(Genre::discoHouse)}){
         int songs=0,recalls=0,busy=0,flat=0,offbeats=0,collisions=0;
         for(unsigned seed=1;seed<=24;++seed){
-            auto song=newProject(genre);
-            generate(song,Scope::song,0,0,seed*7717U);
+            const auto& song=samples::song(genre,seed);
             std::vector<int> drops;
             for(int i=0;i<int(song.sections.size());++i)if(song.sections[i].type==Section::drop)drops.push_back(i);
             if(drops.size()<2)continue;
@@ -288,8 +297,7 @@ inline void verify(){
     for(Genre genre:{Genre::soulful,Genre::pianoHouse,Genre::latinHouse}){
         std::set<std::vector<int>> heads;int offbeat=0;
         for(unsigned seed=1;seed<=24;++seed){
-            auto song=newProject(int(genre));
-            generate(song,Scope::song,0,0,seed*7717U);
+            const auto& song=samples::song(int(genre),seed);
             std::vector<int> head;
             for(int i=0;i<int(song.sections.size());++i){
                 if(song.sections[i].type!=Section::drop)continue;
@@ -513,7 +521,7 @@ inline void verify(){
     for(int genre:{deepHouseGenre,int(Genre::chill),technoGenre,electroHouseGenre}){
         const int track=genre==technoGenre||genre==electroHouseGenre?0:leadTrack;int drops=0,developed=0;
         for(unsigned seed=1;seed<=16;++seed){
-            auto song=newProject(genre);generate(song,Scope::song,0,0,seed*7717U);
+            const auto& song=samples::song(genre,seed);
             for(int i=0;i<int(song.sections.size());++i){
                 if(song.sections[i].type!=Section::drop||song.sections[i].bars<16)continue;
                 Signature a,b;for(const auto& n:song.tracks[track].clips[i].notes){const int st=int(std::lround(n.start*4));if(st>=0&&st<256)(st<128?a:b).emplace_back(st%128,n.pitch);}
@@ -526,7 +534,7 @@ inline void verify(){
         int busy=0,crowded=0;
         for(int genre:{int(Genre::jackinHouse),int(Genre::pianoJack),int(Genre::discoHouse),int(Genre::soulful),int(Genre::latinHouse)})
             for(unsigned seed=1;seed<=8;++seed){
-                auto song=newProject(genre);generate(song,Scope::song,0,0,seed*7717U);
+                const auto& song=samples::song(genre,seed);
                 std::map<long,int> parts;
                 for(int ti:{0,2,3,leadTrack}){std::set<long> steps;const auto& clips=song.tracks[ti].clips;
                     for(int i=0;i<int(clips.size());++i){const int si=song.sectionAtBeat(song.clipStart(ti,i)+.01);if(si<0)continue;const auto type=song.sections[si].type;
@@ -540,7 +548,7 @@ inline void verify(){
     for(int genre:{afroHouseGenre,latinHouseGenre}){   // the tumbao and the montuno carry the buildup, they are not cleared
         double build=0,verse=0;int buildBars=0,verseBars=0;
         for(unsigned seed=1;seed<=12;++seed){
-            auto song=newProject(genre);generate(song,Scope::song,0,0,seed*7717U);
+            const auto& song=samples::song(genre,seed);
             for(int i=0;i<int(song.sections.size());++i){const auto type=song.sections[i].type;const double notes=double(song.tracks[1].clips[i].notes.size());
                 if(type==Section::buildup){build+=notes;buildBars+=song.sections[i].bars;}else if(type==Section::main){verse+=notes;verseBars+=song.sections[i].bars;}}
         }
@@ -550,7 +558,7 @@ inline void verify(){
         int songs=0,same=0;
         for(int genre:{int(Genre::pianoHouse),int(Genre::soulful),int(Genre::gospel),int(Genre::discoHouse)})
             for(unsigned seed=1;seed<=8;++seed){
-                auto song=newProject(genre);generate(song,Scope::song,0,0,seed*7717U);
+                auto song=samples::song(genre,seed);
                 std::vector<int> drops;for(int i=0;i<int(song.sections.size());++i)if(song.sections[i].type==Section::drop)drops.push_back(i);
                 if(drops.size()<2)continue;
                 auto head=[&](int clip){std::vector<int> v;for(const auto& n:song.tracks[leadTrack].clips[clip].notes)if(n.start<3.96)v.push_back(n.pitch*100+int(std::lround(n.start*4)));return v;};
@@ -575,7 +583,7 @@ inline void verify(){
         double verses=0,drops=0;int verseSongs=0,dropSongs=0;
         for(int genre:{int(Genre::pianoHouse),int(Genre::jackinHouse),int(Genre::pianoJack),int(Genre::discoHouse),int(Genre::gospel),int(Genre::neoSoul)})
             for(unsigned seed=1;seed<=12;++seed){
-                auto song=newProject(genre);generate(song,Scope::song,0,0,seed*7717U);
+                const auto& song=samples::song(genre,seed);
                 auto peak=[&](int si){int high=-1;for(const auto& n:song.tracks[leadTrack].clips[(size_t)si].notes)high=std::max(high,n.pitch);return high;};
                 std::vector<int> mains,heads;
                 for(int i=0;i<int(song.sections.size());++i){if(song.sections[i].type==Section::main)mains.push_back(i);
@@ -589,7 +597,7 @@ inline void verify(){
     for(int genre:{deepHouseGenre,int(Genre::chill)}){   // hypnotic styles keep their register: no octave for the last drop
         int lifted=0,songs=0;
         for(unsigned seed=1;seed<=8;++seed){
-            auto song=newProject(genre);generate(song,Scope::song,0,0,seed*7717U);
+            const auto& song=samples::song(genre,seed);
             std::vector<int> heads;for(int i=0;i<int(song.sections.size());++i)if(song.sections[i].type==Section::drop&&(i==0||song.sections[i-1].type!=Section::drop))heads.push_back(i);
             if(heads.size()<2)continue;++songs;
             auto low=[&](int si){int l=128;for(const auto& n:song.tracks[leadTrack].clips[(size_t)si].notes)if(n.start<8)l=std::min(l,n.pitch);return l;};
@@ -601,7 +609,7 @@ inline void verify(){
         int windows=0,orphans=0,answers=0,landed=0;
         for(int genre:{int(Genre::pianoHouse),int(Genre::soulful),int(Genre::jackinHouse),int(Genre::discoHouse),int(Genre::neoSoul)})
             for(unsigned seed=1;seed<=6;++seed){
-                auto song=newProject(genre);song.settings.vocalsPresent=true;generate(song,Scope::song,0,0,seed*7717U);
+                const auto& song=samples::song(genre,seed,true);
                 for(int si=0;si<int(song.sections.size());++si){if(song.sections[si].type!=Section::main)continue;
                     const double from=song.sectionStart(si);const auto h=activeHarmony(song,si);
                     for(int b=0;b<song.sections[si].bars;++b){const double w0=from+b*4+2,w1=from+b*4+4;std::vector<Note> in;
@@ -783,6 +791,39 @@ inline void verify(){
             generate(p,Scope::clip,leadTrack,0,0);
             check(take.notes==p.tracks[leadTrack].clips[0].notes,"APPLY reproduces extended electronic loops");
         }
+    }
+
+    // THE GRAMMAR IS HEARD, over twelve songs a genre: suspensions (a 4 or a 9 held over the chord change, falling a
+    // step to its 3 or root) are a Gospel and Neo Soul device, rarer in Piano House and absent from Techno; and the
+    // '90s piano clips its stabs and its lead shorter than Piano House's open lines.
+    {
+        auto suspensions=[&](int genre){int count=0;
+            for(unsigned seed=1;seed<=12;++seed){const auto& p=samples::song(genre,seed);std::vector<Note> line;
+                for(size_t ci=0;ci<p.tracks[leadTrack].clips.size();++ci){const double at=p.clipStart(leadTrack,(int)ci);for(auto n:p.tracks[leadTrack].clips[ci].notes){n.start+=at;line.push_back(n);}}
+                std::stable_sort(line.begin(),line.end(),[](const Note& a,const Note& b){return a.start<b.start;});
+                for(size_t i=0;i+1<line.size();++i){const int si=p.sectionAtBeat(line[i].start+.01);if(si<0)continue;const auto ch=chordAtBeat(activeHarmony(p,si),line[i+1].start+.01);
+                    const int r=((line[i].pitch-ch.rootPc)%12+12)%12,r2=((line[i+1].pitch-ch.rootPc)%12+12)%12;
+                    if((r==5||r==2)&&line[i].pitch>line[i+1].pitch&&line[i].pitch-line[i+1].pitch<=2&&(r2==0||r2==ch.third%12)&&line[i+1].start-line[i].start<=1.1&&line[i].length>=.4)++count;}}
+            return count;};
+        const int gospel=suspensions(int(Genre::gospel)),neo=suspensions(int(Genre::neoSoul)),house=suspensions(int(Genre::pianoHouse)),techno=suspensions(technoGenre);
+        check(gospel>2*house&&neo>house&&techno==0,"suspension frequency follows the genre grammar");
+        auto meanLength=[&](int genre,int track){double sum=0;int n=0;
+            for(unsigned seed=1;seed<=12;++seed){const auto& p=samples::song(genre,seed);
+                for(size_t ci=0;ci<p.tracks[(size_t)track].clips.size();++ci){const int si=p.sectionAtBeat(p.clipStart(track,(int)ci)+.01);if(si<0||p.sections[(size_t)si].type!=Section::main)continue;
+                    for(const auto& x:p.tracks[(size_t)track].clips[ci].notes){sum+=x.length;++n;}}}
+            return n?sum/n:0.;};
+        check(meanLength(int(Genre::ninetiesHouse),0)<meanLength(int(Genre::pianoHouse),0)*.95&&meanLength(int(Genre::ninetiesHouse),leadTrack)<meanLength(int(Genre::pianoHouse),leadTrack)*.95,
+              "'90s piano and Piano House verses are told apart");
+    }
+
+    // APPLY after the form changed: a song reordered and generated again with its seed (APPLY) is the song that form
+    // gives, the same as when nothing was cached, never the take shaped for the old order (the cache reads the form)
+    {
+        auto moved=newProject(int(Genre::gospel));generate(moved,Scope::song,0,0,4711u);
+        std::swap(moved.sections[2],moved.sections[3]);std::swap(moved.sections[1],moved.sections[4]);
+        auto cold=moved;for(auto& t:cold.tracks)for(auto& c:t.clips)c.bandSource^=0x5bd1e995ULL;   // nothing to hand back
+        generate(moved,Scope::song,0,0,0);generate(cold,Scope::song,0,0,0);
+        for(int ti:{0,2,3,leadTrack})check(moved.tracks[(size_t)ti].clips==cold.tracks[(size_t)ti].clips,"APPLY after reordering sections shapes the new form");
     }
 }
 // On demand only. Compare the first eight bars of the first refrain,

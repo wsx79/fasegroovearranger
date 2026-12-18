@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include "SampleSongs.h"
 inline void verifyAuditRegressions(){
     using namespace fga;
     {
@@ -31,8 +32,7 @@ inline void verifyAuditRegressions(){
         // first half's pickup often enough to be heard as a return, and always develops it.
         int drops=0,recalls=0;
         for(unsigned seed=1;seed<=24;++seed){
-            auto song=newProject((int)Genre::pianoHouse);
-            generate(song,Scope::song,0,0,seed*7717U);
+            const auto& song=samples::song((int)Genre::pianoHouse,seed);
             for(size_t i=0;i<song.sections.size();++i){
                 if(song.sections[i].type!=Section::drop||song.sections[i].bars<16)continue;
                 // Ignore velocity and microtiming. Keep the call, develop the response.
