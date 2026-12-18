@@ -1,6 +1,6 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.84.0
 
 - The hook is the song's material: each family (sung, chopped, pulse, stab) draws from its own pool of figures, the first verse phrase opens with the chorus head in the verse register, and motif development now works on the written hook instead of being overwritten by it.
 - The lead knows its role in the verses: while another part solos it lets some ornaments go (fewer as the song climbs), and it stays under the chorus: a verse that sits higher than the chorus on average sings an octave lower, and no verse note passes the first chorus's top, so the drop is the song's height ('90s Piano verse-to-drop register: −1.1 → +5.1 semitones). Out of its range the line turns back by step instead of jumping an octave.

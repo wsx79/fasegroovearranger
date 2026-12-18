@@ -1,6 +1,6 @@
 # Novità — Fase Groove Arranger
 
-## Non ancora rilasciato
+## 0.84.0
 
 - L'hook è il materiale del brano: ogni famiglia (cantato, tagliato, pulsante, stab) pesca dal proprio repertorio di figure, la prima frase della strofa si apre con la testa del ritornello nel registro della strofa, e lo sviluppo del motivo lavora sull'hook scritto invece di esserne sovrascritto.
 - Il lead conosce il suo ruolo nelle strofe: mentre un'altra parte fa da solista lascia andare alcuni ornamenti (meno man mano che il brano sale) e resta sotto il ritornello: una strofa che in media sta più in alto del ritornello canta un'ottava sotto, e nessuna nota supera la più alta del primo ritornello, così il drop è il punto più alto del brano (registro strofa→drop in '90s Piano: da −1,1 a +5,1 semitoni). Fuori estensione la linea torna indietro per grado invece di saltare d'ottava.
