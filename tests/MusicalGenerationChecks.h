@@ -588,7 +588,7 @@ inline void verify(){
     {   // THE HOOK'S SIGNATURE survives every pass: the last three notes of each drop phrase's opening bar (intervals and
         // sixteenth onsets) match the song's most common head in most phrases, after the whole pipeline has run.
         double share=0;int counted=0;
-        for(int genre:{int(Genre::pianoHouse),int(Genre::soulful),int(Genre::gospel),int(Genre::discoHouse),int(Genre::ninetiesHouse),int(Genre::chill)})
+        for(int genre:{int(Genre::pianoHouse),int(Genre::soulful),int(Genre::gospel),int(Genre::discoHouse),int(Genre::ninetiesHouse),int(Genre::chill),technoGenre,electroHouseGenre})
             for(unsigned seed=1;seed<=6;++seed){
                 const auto& song=samples::song(genre,seed);
                 struct E{double beat;int pitch;};std::vector<E> line;
@@ -604,7 +604,7 @@ inline void verify(){
                 if(phrases<2)continue;int best=0;for(const auto& [key,count]:heads)best=std::max(best,count);
                 share+=double(best)/phrases;++counted;
             }
-        check(counted>=24&&share/counted>=.82,"every drop phrase opens with the song's hook signature");
+        check(counted>=32&&share/counted>=.85,"every drop phrase opens with the song's hook signature");
     }
     for(int genre:{int(Genre::soulful),int(Genre::pianoHouse)}){   // HUMANIZE alone reshapes the take, and coming back restores it
         auto song=newProject(genre);generate(song,Scope::song,0,0,4242);

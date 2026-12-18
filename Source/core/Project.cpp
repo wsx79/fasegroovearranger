@@ -5654,6 +5654,27 @@ static void compSpace(Project& p,const std::function<bool(int,int)>& fresh){
 }
 // A colour belongs to its resolution. Write both after the contour passes,
 // only inside a sounding phrase, never across a chord or into a rest.
+// THE ELECTRONIC HOOK: Techno and Electro leads answer themselves phrase by phrase, so no figure came back often enough
+// to be the track's. The first drop's opening bar becomes the riff: every eight-bar phrase of every drop opens with it
+// (on the harmony it was written on; a drop in another key keeps its own), the rest of each phrase stays the engine's.
+static void electronicHook(Project& p,const std::function<bool(int,int)>& fresh){
+    if((int)p.tracks.size()<=leadTrack||!isElectronicGenre(p.settings.genre)||p.settings.vocalsPresent)return;auto& t=p.tracks[(size_t)leadTrack];
+    if(t.locked||t.instrument=="sample"||t.freeTimeline)return;
+    std::vector<int> drops;for(int si=0;si<(int)p.sections.size();++si)if(p.sections[(size_t)si].type==Section::drop)drops.push_back(si);if(drops.empty())return;
+    auto clipAt=[&](double beat)->int{for(size_t ci=0;ci<t.clips.size();++ci){const double a=p.clipStart(leadTrack,(int)ci);if(beat>=a-1e-6&&beat<a+p.clipLength(leadTrack,(int)ci)-1e-6)return (int)ci;}return -1;};
+    const double origin=p.sectionStart(drops[0]);const int src=clipAt(origin+.01);if(src<0||t.clips[(size_t)src].loopLength>0)return;
+    std::vector<Note> riff;{const double a=p.clipStart(leadTrack,src);for(const auto& n:t.clips[(size_t)src].notes){const double b=a+n.start-origin;if(b>=-1./32.&&b<4.-1./32.){Note r=n;r.start=std::max(0.,b);r.length=std::min(n.length,4.-r.start);riff.push_back(r);}}}
+    if(riff.size()<2)return;const auto home=activeHarmony(p,drops[0]);
+    for(int si:drops){const auto h=activeHarmony(p,si);if(h.key!=home.key||h.scale!=home.scale)continue;
+        for(int ph=0;ph*8<p.sections[(size_t)si].bars;++ph){const double w=p.sectionStart(si)+ph*32.;if(std::abs(w-origin)<1e-6)continue;
+            const int ci=clipAt(w+.01);if(ci<0)continue;auto& c=t.clips[(size_t)ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||!fresh(leadTrack,ci))continue;
+            const double a=p.clipStart(leadTrack,ci),len=p.clipLength(leadTrack,ci);if(w+4>a+len+1e-6)continue;
+            const bool plays=std::any_of(c.notes.begin(),c.notes.end(),[&](const Note& n){return a+n.start>=w-1./32.&&a+n.start<w+4-1./32.;});if(!plays)continue;   // a rest stays a rest
+            c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return a+n.start>=w-1./32.&&a+n.start<w+4-1./32.;}),c.notes.end());
+            for(auto& n:c.notes)if(a+n.start<w&&a+n.start+n.length>w)n.length=std::max(1./64.,w-a-n.start-1./64.);
+            for(auto r:riff){r.start+=w-a;c.notes.push_back(r);}
+            tidyNotes(c,len);}}
+}
 // DROP DRAMATURGY: density tells the story. Before the song's peak (the highest note of the last drop) the line
 // thins: in the bar leading to it only the notes on the beat stay, so the peak arrives out of air. And once per song
 // (one song in two, a drop after the first) the lead lets the drop land without it: it enters on beat three of the
@@ -5924,6 +5945,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     registerArc(p,fresh);   // on the written line, before it is performed: NEW FEEL never moves the climax
     leadClearsPiano(p,fresh);
     dropDramaturgy(p,fresh);
+    electronicHook(p,fresh);
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
         for(size_t ci=0;ci<clips.size();++ci)if(!clips[ci].locked&&clips[ci].loopLength<=0&&fresh(ti,(int)ci)){
             if(ti==leadTrack)developSustainedLead(clips[ci],p,int(ci));

@@ -11,6 +11,7 @@
 - Tessitura, non un tetto: la mediana di una strofa sta sotto il ritornello (cinque semitoni sotto nella prima strofa, uno nell'ultima, così le strofe salgono) e le sue frasi di due battute che supererebbero la cima del ritornello scendono per gradi della scala tutte insieme (il contorno resta, le note forti si posano sull'accordo); niente più ottava sotto automatica né note ammassate su una sola nota alta.
 - Energia: gli archi entrano nell'alleggerimento delle strofe, il lead si alleggerisce con la densità del piano nelle strofe in cui è solista, e il rapporto di densità drop/strofa è un obiettivo testato.
 - GENERATE è stato profilato (2–95 ms per brano, Release) e ora ha un test di budget di costo.
+- Techno ed Electro hanno un hook vero: la prima battuta del primo drop diventa il riff che apre ogni frase di otto battute di ogni drop (nella stessa tonalità), il resto resta la risposta del motore. Riconoscibilità della testa in questi generi: da 0,52 a 1,00.
 - Nuovo test: ogni frase del drop si apre con la firma dell'hook del brano.
 
 ## 0.84.0

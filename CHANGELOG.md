@@ -11,6 +11,7 @@
 - Tessitura, not a ceiling: a verse's median sits under the chorus (five semitones below in the first verse, one in the last, so the verses climb) and its two-bar phrases that would pass the chorus top move down the scale as a whole (the contour stays, strong notes settle on the chord); no more automatic octave drop or notes piled onto one top note.
 - Energy: the strings join the verse thinning, the lead thins with the plan's density in the verses it solos, and the drop/verse density ratio is a tested target.
 - GENERATE was profiled (2–95 ms per song, Release) and now has a cost budget test.
+- Techno and Electro get a real hook: the first drop's opening bar becomes the riff that opens every eight-bar phrase of every drop (on the same key), the rest stays the engine's answer. Head recall in these genres: 0.52 → 1.00.
 - New test: every drop phrase opens with the song's hook signature.
 
 ## 0.84.0
