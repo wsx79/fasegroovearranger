@@ -571,6 +571,49 @@ inline void verify(){
         auto chill=newProject(int(Genre::chill));chill.settings.chordSteps=32;applyGenre(chill,deepHouseGenre);
         check(chill.settings.chordSteps==32,"a harmonic rhythm both genres share stays");
     }
+    {   // The register arc: later verses and drops climb above the first one, over many songs.
+        double verses=0,drops=0;int verseSongs=0,dropSongs=0;
+        for(int genre:{int(Genre::pianoHouse),int(Genre::jackinHouse),int(Genre::pianoJack),int(Genre::discoHouse),int(Genre::gospel),int(Genre::neoSoul)})
+            for(unsigned seed=1;seed<=12;++seed){
+                auto song=newProject(genre);generate(song,Scope::song,0,0,seed*7717U);
+                auto peak=[&](int si){int high=-1;for(const auto& n:song.tracks[leadTrack].clips[(size_t)si].notes)high=std::max(high,n.pitch);return high;};
+                std::vector<int> mains,heads;
+                for(int i=0;i<int(song.sections.size());++i){if(song.sections[i].type==Section::main)mains.push_back(i);
+                    if(song.sections[i].type==Section::drop&&(i==0||song.sections[i-1].type!=Section::drop))heads.push_back(i);}
+                if(mains.size()>=2&&peak(mains.front())>0&&peak(mains.back())>0){verses+=peak(mains.back())-peak(mains.front());++verseSongs;}
+                if(heads.size()>=3&&peak(heads.front())>0&&peak(heads[heads.size()-2])>0){drops+=peak(heads[heads.size()-2])-peak(heads.front());++dropSongs;}
+            }
+        check(verseSongs>=20&&verses/verseSongs>=1.5,"the last verse climbs above the first");
+        check(dropSongs>=10&&drops/dropSongs>=1.5,"a later drop climbs above the first");
+    }
+    for(int genre:{deepHouseGenre,int(Genre::chill)}){   // hypnotic styles keep their register: no octave for the last drop
+        int lifted=0,songs=0;
+        for(unsigned seed=1;seed<=8;++seed){
+            auto song=newProject(genre);generate(song,Scope::song,0,0,seed*7717U);
+            std::vector<int> heads;for(int i=0;i<int(song.sections.size());++i)if(song.sections[i].type==Section::drop&&(i==0||song.sections[i-1].type!=Section::drop))heads.push_back(i);
+            if(heads.size()<2)continue;++songs;
+            auto low=[&](int si){int l=128;for(const auto& n:song.tracks[leadTrack].clips[(size_t)si].notes)if(n.start<8)l=std::min(l,n.pitch);return l;};
+            if(low(heads.back())<128&&low(heads.front())<128&&low(heads.back())>=low(heads.front())+12)++lifted;
+        }
+        check(songs==0||lifted==0,"Deep and Chill keep the last drop in the hook's register");
+    }
+    {   // VOCALS PRESENT, a priori: the lead answers the singer in whole phrases, not in orphan notes, and lands on the chord.
+        int windows=0,orphans=0,answers=0,landed=0;
+        for(int genre:{int(Genre::pianoHouse),int(Genre::soulful),int(Genre::jackinHouse),int(Genre::discoHouse),int(Genre::neoSoul)})
+            for(unsigned seed=1;seed<=6;++seed){
+                auto song=newProject(genre);song.settings.vocalsPresent=true;generate(song,Scope::song,0,0,seed*7717U);
+                for(int si=0;si<int(song.sections.size());++si){if(song.sections[si].type!=Section::main)continue;
+                    const double from=song.sectionStart(si);const auto h=activeHarmony(song,si);
+                    for(int b=0;b<song.sections[si].bars;++b){const double w0=from+b*4+2,w1=from+b*4+4;std::vector<Note> in;
+                        for(int ci=0;ci<int(song.tracks[leadTrack].clips.size());++ci){const double at=song.clipStart(leadTrack,ci);for(auto n:song.tracks[leadTrack].clips[(size_t)ci].notes){n.start+=at;if(n.start>=w0-1./32.&&n.start<w1)in.push_back(n);}}
+                        if(in.empty())continue;++windows;if(in.size()==1){if(in[0].length<1.5)++orphans;continue;}++answers;   // a held closing note is a whole gesture
+                        std::stable_sort(in.begin(),in.end(),[](const Note& a,const Note& b){return a.start<b.start;});
+                        const auto ch=chordAtBeat(h,in.back().start+.01);const int r=((in.back().pitch-ch.rootPc)%12+12)%12;
+                        if(r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12))++landed;}}
+            }
+        check(windows>=100&&orphans*50<=windows,"the lead answers the singer in phrases, not orphan notes");
+        check(answers>0&&landed*20>=answers*19,"the answer to the singer lands on the chord");
+    }
     {
         auto song=newProject(deepHouseGenre);
         generate(song,Scope::song,0,0,831991);
