@@ -1,6 +1,6 @@
 # Novità — Fase Groove Arranger
 
-## Non ancora rilasciato
+## 0.83.0
 
 - Un piano per tutto il brano invece di un hash per sezione: ogni sezione conosce il proprio ruolo (quale strofa, quale drop, cosa viene dopo) e ne ricava lunghezza delle frasi, solista, cadenza, tensione, densità e gate. Inserire o spostare una sezione non rimescola più le scelte delle altre; l'ultima strofa prima del drop finale allunga le frasi e passa il comping all'altra voce.
 - La curva di energia suona, non spinge solo la velocity: una strofa che non è il picco toglie alcuni ornamenti singoli fuori griglia di keys, chitarra e percussioni a mano (mai un battito, un accento, uno stab o un'anticipazione percussiva dell'hi-hat), le note corte prendono il gate della sezione (più strette nelle prime strofe, più lunghe nel break). Si decide solo da posizione e altezza: NEW FEEL non cambia mai quali note restano.

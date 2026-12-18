@@ -1,6 +1,6 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.83.0
 
 - A plan for the whole song instead of a hash per section: every section knows its role (which verse, which drop, what comes next) and gets its phrase length, its soloist, its cadence and its tension, density and gate from it. Inserting or moving a section no longer reshuffles the others' choices; the last verse before the final drop stretches its phrases and hands the comp to the other voice.
 - The energy curve plays, it doesn't only push velocity: a verse that is not the peak leaves out some single off-grid ornaments of keys, guitar and hand percussion (never a beat, an accent, a stab or a percussion anticipation of the hat), short notes take the section's gate (tighter in early verses, longer in the break). Decided by position and pitch only: NEW FEEL never changes which notes stay.
