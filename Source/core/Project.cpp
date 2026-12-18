@@ -2427,7 +2427,42 @@ static void playedDrums(Project& p,Scope scope,int track,int section,int lastCli
                         return q>=0&&q%2==0&&beats[(size_t)(q/4)]==0xf;
                     }),c.notes.end());
                 }
-                tidyNotes(c,len);}}}
+                tidyNotes(c,len);}}
+        // The played snare replaces the grid after drummerFeel. Let the
+        // clap follow that performance instead of a second, unrelated clock.
+        if(g==Genre::soulful){
+            const auto& snare=p.tracks[5];
+            auto& clap=p.tracks[6];
+            if(snare.mute || clap.mute || snare.locked || clap.locked ||
+               snare.freeTimeline || clap.freeTimeline ||
+               snare.engine.pattern==fgd::userPatternIndex() || clap.engine.pattern==fgd::userPatternIndex() ||
+               si>=int(snare.clips.size()) || si>=int(clap.clips.size()) ||
+               !editableTake(p,scope,track,section,6,si,lastClip))continue;
+            const auto& source=snare.clips[si];
+            auto& target=clap.clips[si];
+            if(source.locked || target.locked || source.loopLength>0 || target.loopLength>0 ||
+               source.audioOffset>=0 || target.audioOffset>=0 ||
+               std::abs(p.clipStart(5,si)-from)>.001 || std::abs(p.clipStart(6,si)-from)>.001)continue;
+            std::vector<const Note*> hand(16*(bars-1));
+            for(const auto& n:source.notes){
+                const int step=int(std::lround(n.start*4));
+                if(step>=0 && step<int(hand.size()) && (!hand[step] || n.velocity>hand[step]->velocity))
+                    hand[step]=&n;
+            }
+            for(auto& n:target.notes){
+                const int step=int(std::lround(n.start*4));
+                if(step<0 || step>=int(hand.size()) || step%8!=4)continue;
+                const auto* hit=hand[step];
+                if(!hit || hit->velocity<75)continue;
+                // Give a verse pickup to the snare alone. The fourth beat
+                // still has both hands, as does the full drop.
+                if(type==Section::main && step%16==4 && hand[step+3] && hand[step+3]->velocity>=50)
+                    {n.length=0;continue;}
+                n.start=hit->start+std::clamp(n.start-hit->start,-.012,.012);
+            }
+            tidyNotes(target,p.clipLength(6,si));
+        }
+    }
     if(g==Genre::deepHouse && p.tracks.size()>11)deepShaker(p,scope,track,section,lastClip);
 }
 // PLAYED BASS AND COMPING: in the band genres the verses and the drops no longer loop the engines' step grids. The bass

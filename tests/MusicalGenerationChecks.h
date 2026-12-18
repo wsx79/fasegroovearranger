@@ -11,6 +11,31 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    {
+        auto song=newProject(int(Genre::soulful));
+        generate(song,Scope::song,0,0,34255360);
+        const auto snare=song.tracks[5].clips;
+        const auto clap=song.tracks[6].clips;
+        int paired=0,uncovered=0;
+        for(int i=0;i<int(song.sections.size());++i){
+            const auto& section=song.sections[i];
+            if(section.type!=Section::main && section.type!=Section::drop)continue;
+            std::map<int,double> hits;
+            for(const auto& n:clap[i].notes)hits[int(std::lround(n.start*4))]=n.start;
+            for(const auto& n:snare[i].notes){
+                const int step=int(std::lround(n.start*4));
+                if(step%8!=4 || step>=(section.bars-1)*16 || n.velocity<85)continue;
+                if(hits.count(step)){
+                    check(std::abs(hits[step]-n.start)<=.01201,"clap follows the played Soulful backbeat");
+                    ++paired;
+                }else if(section.type==Section::main && step%16==4)++uncovered;
+            }
+        }
+        check(paired>20 && uncovered>0,"Soulful verse has both single and layered strokes");
+        generate(song,Scope::track,6,0,0);
+        check(song.tracks[6].clips==clap && song.tracks[5].clips==snare,"clap Apply respects the snare");
+    }
+
     // The Soulful verse trades one gesture between keys and bass.
     {
         std::set<std::vector<int>> ideas;
