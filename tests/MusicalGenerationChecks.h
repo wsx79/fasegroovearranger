@@ -11,6 +11,18 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    for(auto g:{Genre::afroHouse,Genre::latinHouse,Genre::deepHouse,Genre::chill,Genre::techno,Genre::electroHouse}){
+        auto song=newProject(int(g));
+        generate(song,Scope::song,0,0,34150631u);
+        if(g==Genre::techno||g==Genre::electroHouse)
+            check(song.tracks[0].engine.pattern<0,"electronic keys use their own generator");
+        else
+            check(song.settings.chordSteps==((g==Genre::deepHouse||g==Genre::chill)?32:8),"genre harmonic rhythm");
+        const auto first=midiFile(song);
+        generate(song);
+        check(midiFile(song)==first,"Apply preserves seeded phrasing and harmonic rhythm");
+    }
+
     {
         auto song=newProject(int(Genre::soulful));
         generate(song,Scope::song,0,0,34255360);
@@ -88,8 +100,8 @@ inline void verify(){
         };
         if(genre==int(Genre::gospel)){
             check(!barNotes(89).empty() && barNotes(89)==barNotes(105),"internal return keeps the hook head");
-            check(barNotes(106)==Signature{{2,84},{6,82},{10,80}} && barNotes(90)!=barNotes(106),
-                  "preserve the descending offbeat answer");
+            check(barNotes(106)==Signature{{2,84},{6,84},{10,80}} && barNotes(90)!=barNotes(106),
+                  "repeat the high note before the descending offbeat answer");
         }else{
             check(barNotes(178)==Signature{{0,77},{4,80},{12,84}},"avoid flattening the hook into one pitch");
         }
@@ -113,7 +125,7 @@ inline void verify(){
             return result;
         };
         if(genre==int(Genre::soulful)){
-            check(pitches(leadTrack,131,0).count(77) && pitches(leadTrack,131,2).count(78)
+            check(pitches(leadTrack,131,0).count(85) && pitches(leadTrack,131,2).count(85)
                   && pitches(leadTrack,131,4).empty(),"short call leaves room for Rhodes");
             check(pitches(0,132,7)==std::set<int>{63,68,70} && pitches(0,132,9).count(73),
                   "upper voice echoes over the original piano chord");
@@ -150,7 +162,7 @@ inline void verify(){
     }
 
     for(const auto& item:std::vector<std::pair<Genre,int>>{
-            {Genre::jackinHouse,126},{Genre::afroHouse,158},{Genre::latinHouse,99}}){
+            {Genre::jackinHouse,126},{Genre::afroHouse,162},{Genre::latinHouse,99}}){
         auto song=newProject(int(item.first));
         generate(song,Scope::song,0,0,831991);
         const auto guitar=song.tracks[3].clips;
@@ -171,7 +183,7 @@ inline void verify(){
         const auto bass=song.tracks[1].clips;
         for(int i=0;i<int(bass.size());++i)
             for(const auto& n:bass[i].notes)
-                if(std::lround((song.clipStart(1,i)+n.start)*4)==57*16+12 && n.pitch==41)linked=true;
+                if(std::lround((song.clipStart(1,i)+n.start)*4)==57*16+12 && n.pitch==53)linked=true;
         check(linked,"tumbao links a leap without moving its attack");
         generate(song,Scope::track,1,0,0);
         check(bass==song.tracks[1].clips,"tumbao stable on bass Apply");
@@ -236,7 +248,7 @@ inline void verify(){
         for(int i=0;i<int(song.sections.size());++i){
             const auto at=song.clipStart(leadTrack,i);
             for(const auto& n:song.tracks[leadTrack].clips[i].notes)
-                if(std::lround((at+n.start)*4)==167*16+2 && n.pitch==76)recalled=true;
+                if(std::lround((at+n.start)*4)==167*16+2 && n.pitch==81)recalled=true;
         }
         check(recalled,"Soulful return recalls the opening under the final cadence");
     }
@@ -305,7 +317,7 @@ inline void verify(){
     }
     struct HookReply { Genre genre; unsigned seed; int bar,partner,accent,reply; };
     for(const auto& ex:std::vector<HookReply>{
-        {Genre::jackinHouse,289733,54,0,7,5},
+        {Genre::jackinHouse,289733,54,0,3,2},
         {Genre::pianoJack,831991,146,0,3,5},
         {Genre::discoHouse,831991,62,3,3,5}}){
         auto song=newProject(int(ex.genre));
@@ -420,7 +432,7 @@ inline void verify(){
     }
     struct PianoTurn { Genre genre; unsigned seed; int bar,step; std::set<int> pitches; };
     for(const auto& example:std::vector<PianoTurn>{
-            {Genre::pianoHouse,73191,100,3,{69,73,78}},
+            {Genre::pianoHouse,73191,100,11,{69,73,78}},
             {Genre::jackinHouse,831991,23,10,{68,72,75,77}},
             {Genre::pianoJack,289733,28,2,{61,65,72}}}){
         auto song=newProject(int(example.genre));
@@ -456,18 +468,18 @@ inline void verify(){
         const int partner=latin?1:13;
         check(!notesAt(partner,start).empty() && notesAt(partner,reply).empty(),
               "piano reply falls in a gap in the partner rhythm");
-        check(notesAt(0,start)==(latin?std::set<int>{52,55,60}:std::set<int>{60,81}) &&
-              notesAt(0,reply)==(latin?std::set<int>{64,67,72}:std::set<int>{66,71,76}),
-              "montuno answers in octaves and Afro replies with the inner voices");
+        check(notesAt(0,start)==(latin?std::set<int>{58,61,65}:std::set<int>{64,84}) &&
+              notesAt(0,reply)==(latin?std::set<int>{65,68,72}:std::set<int>{69,74,79}),
+              "montuno anticipates the new triad and Afro answers in the middle register");
         const auto piano=song.tracks[0].clips;
         generate(song);
         check(piano==song.tracks[0].clips,"Apply preserves piano and percussion interplay");
     }
     struct Development { Genre genre; unsigned seed; int track,bar,step,pitch; };
     for(const auto& test:std::vector<Development>{
-            {Genre::deepHouse,289733,leadTrack,54,10,68},
+            {Genre::deepHouse,289733,leadTrack,54,0,68},
             {Genre::deepHouse,7198431,leadTrack,47,8,67},
-            {Genre::chill,839641,leadTrack,23,8,74},
+            {Genre::chill,839641,leadTrack,23,12,77},
             {Genre::techno,4242,0,55,13,64},
             {Genre::electroHouse,831991,0,31,13,67}}){
         auto song=newProject(int(test.genre));
@@ -531,10 +543,10 @@ inline void verify(){
             for(int i=0;i<int(clips.size());++i){
                 const double offset=song.clipStart(leadTrack,i)-start;
                 for(const auto& note:clips[i].notes)
-                    if(offset+note.start>.65 && offset+note.start<3.)answer.push_back(note.pitch);
+                    if(offset+note.start>=3.96 && offset+note.start<7.)answer.push_back(note.pitch);
             }
-            check(answer.size()==3 && answer[0]>answer[1] && answer[1]<answer[2],
-                  "lifted hook turns below the ceiling and returns");
+            check(answer==std::vector<int>{74,77,77,74},
+                  "the call rests and the answer returns to its first pitch");
         }
         std::vector<Signature> drops,breaks;
         for(int i=0;i<int(song.sections.size());++i){

@@ -331,12 +331,12 @@ int main(int argc,char** argv){try{
             check(piano.size()>=4&&farPiano>=4,"regenerated piano onsets differ by more than a ghost");
             check(stabs.size()>=4&&farStabs>=4&&stabs.count(std::string(32,'.'))==0,"regenerated string stabs follow a clearly different figure");
         }
-        std::string house;
+        std::string house;std::set<std::string> openings;
         for(int genre:{0,9,12}){
             auto song=fga::newProject(genre);song.settings.density=.55;song.tracks[0].engine.pattern=-1;song.tracks[0].engine.riffSeed=4242;song.tracks[0].engine.density=.55;
             const auto figure=sgk::GrooveEngine::basePattern(fga::pianoEngineSettings(song,0,1));
             if(house.empty())house=figure.rightHand+figure.leftHand;
-            check(figure.rightHand+figure.leftHand==house,"house, nineties and dance keep one classic piano figure");
+            check(openings.insert(figure.rightHand).second,"house, nineties and dance have distinct openings");
         }
         std::set<std::string> others;
         for(int genre:{1,3,4,8,11}){
