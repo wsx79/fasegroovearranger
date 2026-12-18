@@ -5610,6 +5610,47 @@ static void compSpace(Project& p,const std::function<bool(int,int)>& fresh){
 }
 // A colour belongs to its resolution. Write both after the contour passes,
 // only inside a sounding phrase, never across a chord or into a rest.
+// PHRASING: the lead is played as a sung line, not a grid of equal hits. Each phrase (notes joined by less than a beat's
+// rest, at most eight bars) rises in velocity to its highest note and releases after it; the bar's downbeat leans in,
+// beat three a little, an offbeat sixteenth stays light, a syncopated long note is pushed. A sung family (and a legato
+// player) ties its steps (each note ends exactly where the next begins), a chopped one is clipped
+// short, and a sung line's long notes scoop into pitch and open into a gentle vibrato on the pitch-bend lane (a lane
+// you locked is kept). Decided on the written notes only, so every scope phrases a take the same way.
+static void leadPhrasing(Project& p,const std::function<bool(int,int)>& fresh){
+    if((int)p.tracks.size()<=leadTrack)return;auto& t=p.tracks[(size_t)leadTrack];
+    if(t.locked||t.instrument=="sample"||t.engine.pattern>=0)return;
+    const auto family=identity(p).family;const auto& style=leadStyle(p.settings.genre);
+    const bool sung=family==HookFamily::sung||style.legato,chopped=!sung&&family==HookFamily::chopped;
+    const bool bend=sung&&!isElectronicGenre(p.settings.genre);
+    for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<2||!fresh(leadTrack,(int)ci))continue;
+        const double beats=p.clipLength(leadTrack,(int)ci);
+        std::stable_sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});
+        auto& n=c.notes;
+        for(size_t i=0;i<n.size();){size_t j=i+1;
+            while(j<n.size()&&n[j].start-(n[j-1].start+n[j-1].length)<1.&&std::floor(n[j].start/32+1e-9)==std::floor(n[i].start/32+1e-9))++j;
+            size_t peak=i;for(size_t k=i;k<j;++k)if(n[k].pitch>n[peak].pitch||(n[k].pitch==n[peak].pitch&&n[k].length>n[peak].length))peak=k;
+            for(size_t k=i;k<j;++k){
+                const double toward=j-i<3?0.:k<=peak?(peak==i?1.:double(k-i)/double(peak-i)):1.-double(k-peak)/double(std::max<size_t>(1,j-1-peak));
+                const double beat=std::fmod(n[k].start+1e-6,4.),sub=std::fmod(n[k].start+1e-6,1.);
+                int accent=beat<.05?4:std::abs(beat-2.)<.05?2:sub>.2&&sub<.3?-3:sub>.7&&sub<.8?-3:0;
+                if(sub>.2&&n[k].length>=.75)accent=3;   // a syncopated long note is pushed
+                const int curve=(int)std::lround(-6.+12.*toward)-(k+1==j&&j-i>=3?3:0);
+                n[k].velocity=std::clamp(n[k].velocity+curve+accent,1,127);}
+            for(size_t k=i;k+1<j;++k){const double gap=n[k+1].start-n[k].start;if(gap<=1./16.)continue;
+                if(sung&&n[k+1].pitch!=n[k].pitch&&n[k+1].start-(n[k].start+n[k].length)<.3)n[k].length=std::min(gap,beats-n[k].start);   // tied: it ends where the next note starts (the line stays monophonic)
+                else if(chopped&&n[k].length<.5)n[k].length=std::max(1./16.,std::min(n[k].length,gap*.6));}
+            i=j;}
+        if(!bend||c.expression[2].locked)continue;
+        auto& lane=c.expression[2];lane.points.clear();
+        for(size_t k=0;k<n.size();++k){if(n[k].length<1.)continue;
+            const double a=n[k].start,e=std::min(a+n[k].length,k+1<n.size()?n[k+1].start:beats);if(e-a<1.)continue;
+            lane.points.push_back({a,.47,0});lane.points.push_back({a+.125,.5,0});   // the scoop: about a quarter tone under, into the note
+            if(e-a>=1.5){const double from=a+(e-a)*.45,to=e-.125;int half=0;   // the vibrato opens in the second half
+                for(double b=from;b<to;b+=1./6.,++half){const double depth=.006*std::min(1.,(b-from)/.5);lane.points.push_back({b,.5+((half&1)?-depth:depth),0});}}
+            lane.points.push_back({e-1./32.,.5,0});}
+        lane.enabled=!lane.points.empty();
+        std::stable_sort(lane.points.begin(),lane.points.end(),[](const VolumePoint& a,const VolumePoint& b){return a.beat<b.beat;});}
+}
 // HEAD GUARD: every statement of the hook keeps its head. Within a statement the notes return to the written intervals
 // and onsets (a whole statement moved by an octave, the register arc's lift, keeps that octave); a note a pass inserted
 // between two head notes leaves; a head note a pass removed (a sung bar, a traded attack) stays out. Only the call that
@@ -5826,6 +5867,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     hookAnswer(p,fresh);
     leadColours(p,fresh);
     headGuard(p,fresh,heads);
+    leadPhrasing(p,fresh);
     latinAnticipation(p,fresh);
     bandDeclash(p,fresh);
     // only the takes this generation wrote: another clip of the track, or a locked one, keeps its articulation as it is

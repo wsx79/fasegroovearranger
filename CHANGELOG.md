@@ -4,6 +4,7 @@
 
 - The hook's signature survives the whole arrangement: each family's pool figure is the melody (no per-song shape or rhythm overwrite), the head is anchored to the chord under its first note and keeps its intervals (only an avoid note on a strong beat steps aside), a later, higher chorus moves the whole head by an octave instead of folding it under the ceiling, and the call that opens every eight-bar drop phrase keeps its notes and onsets after the later passes. Head recall across drop phrases: 0.85 → 0.88 on average, 1.00 in six genres.
 - Hook returns take the first drop phrase that states the hook whole (a lead that enters late no longer returns a truncated head), and keep the hook's own passing tones over the chord they were written on.
+- The lead is phrased: each phrase rises in velocity to its highest note and releases after it, with bar-level accents (downbeat, beat three, light offbeat sixteenths, pushed syncopations); sung lines are tied (each note ends where the next begins), chopped ones are clipped short, and a sung line's long notes scoop into pitch and open into a gentle vibrato on the pitch-bend lane (a locked lane is kept). A saved project with expression curves uses file format 6.
 - New test: every drop phrase opens with the song's hook signature.
 
 ## 0.84.0

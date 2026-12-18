@@ -42,9 +42,12 @@ def read(path, expected_tracks, require_cc=False, min_markers=6):
             else:
                 typ, channel = status >> 4, status & 15
                 if track_name == "Lead": assert channel == 4, "Lead must use melodic channel 5, never drum channel 10"
-                assert typ in (8, 9, 11, 12)
+                assert typ in (8, 9, 11, 12, 14)
                 pitch = data[pos]; pos += 1
                 if typ == 12: continue
+                if typ == 14:
+                    assert data[pos] < 128 and pitch < 128, 'pitch bend data bytes'
+                    pos += 1; continue
                 velocity = data[pos]; pos += 1
                 if typ==11:
                     controllers.add(pitch);last_cc[pitch]=velocity
