@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include <map>
+#include <chrono>
 #include "SampleSongs.h"
 namespace musicalchecks {
 using Signature=std::vector<std::pair<int,int>>;
@@ -566,6 +567,23 @@ inline void verify(){
                 ++songs;if(!first.empty()&&head(drops.back())==first)++same;
             }
         check(songs>=16&&same*4>=songs*3,"a regenerated drop clip keeps the song's hook");
+    }
+    {   // THE DROP IS FULLER THAN THE VERSE by what plays: attacks per bar across the band, the drop at least 8% above the
+        // verse on average (the plan's density target; velocity alone never makes the difference)
+        double ratio=0;int counted=0;
+        for(int genre:{int(Genre::pianoHouse),int(Genre::soulful),int(Genre::gospel),int(Genre::discoHouse)})
+            for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(genre,seed);double attacks[2]{0,0};int bars[2]{0,0};
+                for(int i=0;i<int(song.sections.size());++i){const auto type=song.sections[(size_t)i].type;if(type!=Section::main&&type!=Section::drop)continue;const int k=type==Section::drop;
+                    bars[k]+=song.sections[(size_t)i].bars;for(size_t ti=0;ti<song.tracks.size()&&ti<16;++ti)if(i<int(song.tracks[ti].clips.size()))attacks[k]+=double(song.tracks[ti].clips[(size_t)i].notes.size());}
+                if(bars[0]&&bars[1]&&attacks[0]>0){ratio+=(attacks[1]/bars[1])/(attacks[0]/bars[0]);++counted;}}
+        check(counted>=12&&ratio/counted>=1.08,"the drop plays more than the verse, by the plan's density target");
+    }
+    {   // THE COST BUDGET: GENERATE (song) takes tens of milliseconds on a desktop (2-95 ms, Release, 2026); a pass that
+        // made it ten times slower would make APPLY and NEW FEEL lag. Generous for CI machines and debug-ish builds.
+        double worst=0;
+        for(int genre=0;genre<16;++genre){auto song=newProject(genre);const auto t0=std::chrono::steady_clock::now();generate(song,Scope::song,0,0,77);
+            worst=std::max(worst,std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count());}
+        check(worst<3000.,"GENERATE stays within its cost budget");
     }
     {   // THE HOOK'S SIGNATURE survives every pass: the last three notes of each drop phrase's opening bar (intervals and
         // sixteenth onsets) match the song's most common head in most phrases, after the whole pipeline has run.

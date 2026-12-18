@@ -4870,7 +4870,8 @@ static void energyCurve(Project& p,Scope scope,int track,int section,int lastCli
         if(ti>=(int)p.tracks.size())continue;auto& t=p.tracks[(size_t)ti];if(t.locked||t.freeTimeline||t.instrument=="sample")continue;const bool perc=ti>=4&&ti<16;if(perc&&(electronic||(hands&&ti==4+(int)fgd::Lane::conga)))continue;   /* Afro and Latin thin their small percussion, never the congas */
         for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.audioOffset>=0||c.loopLength>0||c.notes.size()<8||!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;
             const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].bars<4)continue;const auto& sp=plan.at(si);bool changed=false;
-            if(sp.density<.995&&ti!=2&&ti!=leadTrack&&(!hands||perc)){   // (Afro and Latin: the montuno and the guitar figure are the groove, they stay whole)
+            if(sp.density<.995&&ti!=leadTrack&&(!hands||perc)){   // the strings too: a pad's off-grid restrike is an ornament
+                  // (Afro and Latin: the montuno and the guitar figure are the groove, they stay whole)
                   // by position and pitch only: NEW FEEL (velocity, timing) never changes which notes stay
                 const size_t before=c.notes.size();std::vector<Note> kept;kept.reserve(before);
                 std::map<long,int> voices;for(const auto& n:c.notes)++voices[std::lround(n.start*24)];   // a stab (two notes or more) is the style's: only single ornaments leave
@@ -5494,16 +5495,28 @@ static void leadRole(Project& p,const std::function<bool(int,int)>& fresh){
         const double at=p.clipStart(leadTrack,(int)ci),len=p.clipLength(leadTrack,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].type!=Section::main)continue;
         const auto& sp=plan.at(si);const double from=p.sectionStart(si)-at;bool changed=false;
         std::stable_sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});
-        // the verse under the chorus: a verse that sits higher than the chorus on average sings an octave lower (the
-        // line stays whole), when that octave is still in the lead's range
-        if(chorus>0){double sum=0;int low=128;for(const auto& n:c.notes){sum+=n.pitch;low=std::min(low,n.pitch);}
-            if(sum/(double)c.notes.size()>chorus&&low-12>=std::max(55,t.engine.rangeLow)){for(auto& n:c.notes)n.pitch-=12;changed=true;}}
-        if(ceiling<128){const auto h=activeHarmony(p,si);
-            for(auto& n:c.notes){if(n.pitch<=ceiling)continue;const auto ch=chordAtBeat(h,at+n.start+.01);int q=-1;
-                for(int x=ceiling;x>=ceiling-5;--x){const int r=((x-ch.rootPc)%12+12)%12;if(r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12)){q=x;break;}}
-                if(q>=t.engine.rangeLow){n.pitch=q;changed=true;}}}
-        // the soloist's verse: the lead thins its ornaments
-        if(sp.soloist!=leadTrack){const double progress=mains>1?double(sp.occurrence)/(mains-1):0.;const double share=std::max(0.,.4*(1.-progress));
+        // TESSITURA, NOT A CEILING: the verse's median sits under the chorus's (five semitones below in the first verse,
+        // one in the last, so the verses climb), and the verse
+        // stays under the chorus's top. Both are reached by moving whole two-bar phrases down the scale (a diatonic
+        // sequence: the contour stays, strong notes settle on the chord), never by an octave drop or by piling the
+        // notes that were too high onto one top note.
+        {const auto h=activeHarmony(p,si);const auto& iv=sgk::scaleIntervals(h.scale);
+         auto inScale=[&](int q){const int pc=((q-h.key)%12+12)%12;return std::find(iv.begin(),iv.end(),pc)!=iv.end();};
+         auto stepDown=[&](int q){do --q;while(q>0&&!inScale(q));return q;};
+         auto chordTone=[&](int q,double b){const auto ch=chordAtBeat(h,at+b+.01);const int r=((q-ch.rootPc)%12+12)%12;return r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12);};
+         auto lower=[&](size_t a,size_t b,int steps){for(size_t k=a;k<b;++k){auto& n=c.notes[k];const bool diatonic=inScale(n.pitch);int q=n.pitch;for(int s2=0;s2<steps;++s2)q=diatonic?stepDown(q):q-2;
+                const bool strong=n.length>=1.||std::abs(n.start-std::round(n.start))<.05;if(strong&&!chordTone(q,n.start))for(int d:{-1,1,-2,2})if(chordTone(q+d,n.start)&&inScale(q+d)){q+=d;break;}
+                if(q>=t.engine.rangeLow&&q!=n.pitch){n.pitch=q;changed=true;}}};
+         if(chorus>0&&!c.notes.empty()){std::vector<int> v;for(const auto& n:c.notes)v.push_back(n.pitch);std::nth_element(v.begin(),v.begin()+(long)v.size()/2,v.end());
+            const double climb=mains>1?double(sp.occurrence)/(mains-1):1.;const int median=v[v.size()/2],target=(int)std::lround(chorus-5.+4.*climb);int steps=0;for(int q=median;q>target&&steps<7;q=stepDown(q))++steps;
+            int low=128;for(const auto& n:c.notes)low=std::min(low,n.pitch);
+            while(steps>0&&low-2*steps<std::max(55,t.engine.rangeLow))--steps;
+            if(steps>0)lower(0,c.notes.size(),steps);}
+         if(ceiling<128)for(size_t a=0;a<c.notes.size();){size_t b=a;const double bar2=std::floor(c.notes[a].start/8.+1e-9);while(b<c.notes.size()&&std::floor(c.notes[b].start/8.+1e-9)==bar2)++b;
+            int top=0;for(size_t k=a;k<b;++k)top=std::max(top,c.notes[k].pitch);int steps=0;for(int q=top;q>ceiling&&steps<7;q=stepDown(q))++steps;
+            if(steps>0)lower(a,b,steps);a=b;}}
+        // the soloist's verse (or a verse the plan keeps sparse): the lead thins its ornaments
+        {const double progress=mains>1?double(sp.occurrence)/(mains-1):0.;const double share=sp.soloist!=leadTrack?std::max(0.,.4*(1.-progress)):std::max(0.,(1.-sp.density)*.5);   // the soloist's verse, or the plan's density: the lead thins with the band
             if(share>0){const double phraseBeats=4.*std::max(1,sp.span);std::vector<char> keep(c.notes.size(),1);std::map<int,int> inPhrase;std::map<int,size_t> lastOf;
                 for(size_t j=0;j<c.notes.size();++j){const double rel=c.notes[j].start-from;if(rel<0)continue;lastOf[(int)std::floor(rel/phraseBeats+1e-9)]=j;}
                 std::vector<size_t> ornaments;

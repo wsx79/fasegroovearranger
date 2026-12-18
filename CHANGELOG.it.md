@@ -8,6 +8,9 @@
 - Prima le note-target: su un cambio d'accordo il lead prende una nota comune ai due accordi, poi quella in moto contrario al basso, poi la più vicina; alcune note-target lunghe arrivano un ottavo prima (anticipazione), mai nella frase d'apertura di una frase del drop né in un brano cantato.
 - Drammaturgia del drop: la battuta prima del picco del brano tiene solo le note sul tempo, così il picco arriva dal vuoto; un brano su due lascia arrivare un drop successivo senza il lead, che entra sul terzo movimento.
 - Le strofe ruotano il materiale dell'hook: testa, coda, il ritmo della testa su una nota, la testa invertita.
+- Tessitura, non un tetto: la mediana di una strofa sta sotto il ritornello (cinque semitoni sotto nella prima strofa, uno nell'ultima, così le strofe salgono) e le sue frasi di due battute che supererebbero la cima del ritornello scendono per gradi della scala tutte insieme (il contorno resta, le note forti si posano sull'accordo); niente più ottava sotto automatica né note ammassate su una sola nota alta.
+- Energia: gli archi entrano nell'alleggerimento delle strofe, il lead si alleggerisce con la densità del piano nelle strofe in cui è solista, e il rapporto di densità drop/strofa è un obiettivo testato.
+- GENERATE è stato profilato (2–95 ms per brano, Release) e ora ha un test di budget di costo.
 - Nuovo test: ogni frase del drop si apre con la firma dell'hook del brano.
 
 ## 0.84.0
