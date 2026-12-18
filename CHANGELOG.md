@@ -1,5 +1,18 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- A plan for the whole song instead of a hash per section: every section knows its role (which verse, which drop, what comes next) and gets its phrase length, its soloist, its cadence and its tension, density and gate from it. Inserting or moving a section no longer reshuffles the others' choices; the last verse before the final drop stretches its phrases and hands the comp to the other voice.
+- The energy curve plays, it doesn't only push velocity: a verse that is not the peak leaves out some single off-grid ornaments of keys, guitar and hand percussion (never a beat, an accent, a stab or a percussion anticipation of the hat), short notes take the section's gate (tighter in early verses, longer in the break). Decided by position and pitch only: NEW FEEL never changes which notes stay.
+- The motif is an object that transforms: in phrases of 2, 3, 4 or 6 bars the lead develops it by fragmentation, inversion and augmentation (A B A' B'), not only by repetition.
+- Phrase endings follow the plan: a half cadence before a drop, a suspended 4th that resolves to the third before a break, a full close at the end of the song.
+- Counterpoint against the harmony: at a chord change the lead lands on a chord tone (a passing note moves by step), prepared 4-3 and 9-8 suspensions resolve, and long thirds and roots sometimes take an appoggiatura, more often as the section's tension rises (about two resolved suspensions per song, was 1.3).
+- One hook per song, really: the hook is seeded from the first drop and a regenerated drop clip keeps it (the same head after a clip regeneration in 82% of songs, was 64%); when the hook's response has fewer accents than notes it keeps the contour's turning points. In Soulful, Gospel, Jackin, Piano Jack, UK Garage, Disco, Dance Stabs and Latin the keys answer the hook head an octave down, above their voicing, at the end of an eight-bar drop phrase where the lead rests.
+- Interlock: on each offbeat sixteenth of verses, drops and breaks no more than two melodic parts attack together unless the whole band hits with the kick; the soloist keeps its notes, the others give way (offbeats with three or more parts fell from 3.4% to 1.2%, Piano Jack from 9.3% to 0.9%). The comp leaves at most two chords per two bars to the melody.
+- Buildups by archetype: in Afro and Latin House the tumbao and the montuno carry the lift with a growing velocity and the top voice doubled an octave up in the last quarter, instead of being cleared (bass in the buildup at 85% of the verse, was 44%). The bass enters a section with a scale step pickup when the bar before is silent; percussion pickups never land on another hit.
+- Fixes: a genre's harmonic rhythm no longer leaks into the next genre (Deep's two-bar chords into Piano House); a chord list no longer counts the same chord twice; changing HUMANIZE alone reshapes the band's take instead of handing back the old one; the piano clears a bass note by its first half beat, so regenerating only the keys keeps every bar's harmony.
+- Tests over many songs instead of one seed's notes: hook recall, flat bars, interior accents, eight-bar development, interlock, Afro/Latin buildup bass, hook after clip regeneration, HUMANIZE round trip, harmonic rhythm across genres.
+
 ## 0.82.0
 
 - One ensemble clock: every part now reads the same slow wander at the same beat of the song, coupled by role — the kick barely moves, hats and percussion breathe most, bass and lead stay close to the pulse — instead of each track drifting on its own. Each attack also takes a small played variation of velocity and gate, a chord sharing one gesture; a ghost never becomes a backbeat, and barline entries never anticipate their section.

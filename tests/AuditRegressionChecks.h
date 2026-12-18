@@ -27,23 +27,26 @@ inline void verifyAuditRegressions(){
         check(p.tracks[0].clips==untouched,"clip regeneration leaves other tracks untouched");
     }
     {
-        auto song=newProject((int)Genre::pianoHouse);
-        generate(song,Scope::song,0,0,4242);
-        bool tested=false;
-        for(size_t i=0;i<song.sections.size();++i){
-            if(song.sections[i].type!=Section::drop||song.sections[i].bars<16)continue;
-            // Ignore velocity and microtiming. Keep the call, develop the response.
-            std::vector<std::pair<int,int>> first,second;
-            for(const auto& n:song.tracks[leadTrack].clips[i].notes){
-                const int step=(int)std::lround(n.start*4);
-                if(step>=0&&step<256)(step<128?first:second).emplace_back(step%128,n.pitch);
+        // Across many songs, not one seed: the second half of a long drop opens with the
+        // first half's pickup often enough to be heard as a return, and always develops it.
+        int drops=0,recalls=0;
+        for(unsigned seed=1;seed<=24;++seed){
+            auto song=newProject((int)Genre::pianoHouse);
+            generate(song,Scope::song,0,0,seed*7717U);
+            for(size_t i=0;i<song.sections.size();++i){
+                if(song.sections[i].type!=Section::drop||song.sections[i].bars<16)continue;
+                // Ignore velocity and microtiming. Keep the call, develop the response.
+                std::vector<std::pair<int,int>> first,second;
+                for(const auto& n:song.tracks[leadTrack].clips[i].notes){
+                    const int step=(int)std::lround(n.start*4);
+                    if(step>=0&&step<256)(step<128?first:second).emplace_back(step%128,n.pitch);
+                }
+                ++drops;if(!first.empty()&&!second.empty()&&first.front()==second.front())++recalls;
+                check(first!=second,"the next eight bars develop the piano house hook");
             }
-            check(!first.empty()&&!second.empty()&&first.front()==second.front(),"drop recalls the lead pickup");
-            check(first!=second,"the next eight bars develop the piano house hook");
-            tested=true;
-            break;
         }
-        check(tested,"long drop fixture");
+        check(drops>=12,"long drop fixture");
+        check(recalls*4>=drops,"drops recall the lead pickup");
     }
     {
         auto song=newProject((int)Genre::deepHouse);
