@@ -1,6 +1,6 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.85.0
 
 - The hook's signature survives the whole arrangement: each family's pool figure is the melody (no per-song shape or rhythm overwrite), the head is anchored to the chord under its first note and keeps its intervals (only an avoid note on a strong beat steps aside), a later, higher chorus moves the whole head by an octave instead of folding it under the ceiling, and the call that opens every eight-bar drop phrase keeps its notes and onsets after the later passes. Head recall across drop phrases: 0.85 → 0.88 on average, 1.00 in six genres.
 - Hook returns take the first drop phrase that states the hook whole (a lead that enters late no longer returns a truncated head), and keep the hook's own passing tones over the chord they were written on.
@@ -12,6 +12,9 @@
 - Energy: the strings join the verse thinning, the lead thins with the plan's density in the verses it solos, and the drop/verse density ratio is a tested target.
 - GENERATE was profiled (2–95 ms per song, Release) and now has a cost budget test.
 - Techno and Electro get a real hook: the first drop's opening bar becomes the riff that opens every eight-bar phrase of every drop (on the same key), the rest stays the engine's answer. Head recall in these genres: 0.52 → 1.00.
+- Pedals: a common tone struck again on a chord change is held over instead. The drop's inner call varies its length by phrase (one, two or three notes of the head, after the first phrase).
+- Whole-phrase comping: in the stab and chopped styles the keys close each verse phrase (its span from the genre grammar) with the rhythm of its first bar on the closing chord; the verses breathe in two-bar pairs (the band's answering bar a touch softer, applied last so every scope agrees); the interlock ceiling is declared (two parts per offbeat, three in Afro and Latin, never fewer than two).
+- Same notes on every platform: the core is built without fused multiply-add (Apple Silicon rounded one lead note differently).
 - New test: every drop phrase opens with the song's hook signature.
 
 ## 0.84.0

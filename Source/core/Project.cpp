@@ -3600,7 +3600,9 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh,std::v
                 if(handoff && r==1 && statement.size()>2 && !guitarReply)
                     statement.resize(2);
                 if(drop && !guitarReply && !handoff && !p.settings.vocalsPresent){
-                    if(r==1 && statement.size()>2)statement.resize(2);
+                    // the call's length varies by phrase: the inner repeat says one, two or three notes of the head
+                    // (two in the first phrase, so the hook is learnt before it plays with its length)
+                    if(r==1 && statement.size()>2)statement.resize(cycle==0?2:std::min(statement.size(),size_t(1+(turn>>5)%3)));
                     if(r==2 && !style.hypnotic)statement.clear();
                 }
                 if(r==0||r==(guitarReply?1:2)){
@@ -5442,6 +5444,10 @@ static void leadCounterpoint(Project& p,const std::function<bool(int,int)>& fres
             auto chordTone=[&](int q){const int r=rel(q);return r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12);};
             size_t k=0;while(k<c.notes.size()&&c.notes[k].start<B-1./12.)++k;
             const bool struck=k<c.notes.size()&&std::abs(c.notes[k].start-B)<1./12.;   /* the take is already played: an 8th-triplet of tolerance, wider than any humanize */if(!struck)continue;auto& n=c.notes[k];
+            // a pedal: the note before the change is a tone of the new chord too and the line strikes it again on the
+            // change; it is held over instead (the common tone ties the two chords)
+            if(k>0&&c.notes[k-1].pitch==n.pitch&&chordTone(n.pitch)&&c.notes[k-1].start+c.notes[k-1].length>=B-.3&&B-c.notes[k-1].start<=4.){
+                auto& held=c.notes[k-1];held.length=n.start+n.length-held.start;n.velocity=0;changed=true;continue;}
             const int third=ch.third>=0?ch.third%12:4;
             // a prepared suspension: the note before rings into the change when it is the new chord's 4th or 9th
             if(k>0&&n.length>=.75){auto& prev=c.notes[k-1];const int r=rel(prev.pitch);const bool fourth=r==5&&third!=5,ninth=r==2;
@@ -5477,7 +5483,7 @@ static void leadCounterpoint(Project& p,const std::function<bool(int,int)>& fres
                     if(k>0&&c.notes[k-1].pitch==upper&&c.notes[k-1].start+c.notes[k-1].length>=B-.3){c.notes[k-1].length=B+d-c.notes[k-1].start-1./64.;n.start+=d;n.length-=d;}
                     else{Note a=n;a.pitch=upper;a.length=d-1./64.;a.velocity=std::min(127,n.velocity+4);n.start+=d;n.length-=d;n.velocity=std::max(1,n.velocity-6);c.notes.push_back(a);}
                     changed=true;}}}
-        if(changed)tidyNotes(c,len);}
+        if(changed){c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[](const Note& n){return n.velocity<=0;}),c.notes.end());tidyNotes(c,len);}}
 }
 // THE LEAD'S PLACE IN THE SONG: a verse whose soloist is the keys or the guitar is theirs. There the lead says less:
 // each phrase keeps its head (its first three notes), its cadence and its notes on the beat; of the short ornaments
@@ -5654,6 +5660,28 @@ static void compSpace(Project& p,const std::function<bool(int,int)>& fresh){
 }
 // A colour belongs to its resolution. Write both after the contour passes,
 // only inside a sounding phrase, never across a chord or into a rest.
+// WHOLE-PHRASE COMPING: the grammar's verse phrase (its span: two, three, four or six bars) is the comp's unit too. In
+// the styles that comp in stabs and cuts, the last bar of each verse phrase plays the rhythm of its first bar's beats two and
+// three again on its own chord (its downbeat resolves the reply before it, its fourth beat leads on, as written), so the keys close the phrase where the lead does, and the phrase is heard as one gesture.
+static void phraseComp(Project& p,const std::function<bool(int,int)>& fresh){
+    const auto family=grammar(p.settings.genre).family;if(family!=HookFamily::stab&&family!=HookFamily::chopped)return;
+    if(isElectronicGenre(p.settings.genre)||p.tracks.empty())return;auto& t=p.tracks[0];if(t.locked||t.instrument=="sample"||t.freeTimeline)return;
+    const auto plan=identity(p);
+    for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<6||!fresh(0,(int)ci))continue;
+        const double at=p.clipStart(0,(int)ci),len=p.clipLength(0,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].type!=Section::main)continue;
+        const int span=plan.at(si).span;if(span<3)continue;const double s0=p.sectionStart(si)-at;bool changed=false;
+        for(double ph=s0;ph+span*4.<=len+1e-6;ph+=span*4.){const double last=ph+(span-1)*4.;
+            struct A{double o,l;int v;};std::vector<A> first;std::set<long> seen;
+            for(const auto& n:c.notes)if(n.start>=ph+1-1./32.&&n.start<ph+3-1./32.){const long k=std::lround((n.start-ph)*24);if(seen.insert(k).second)first.push_back({n.start-ph,n.length,n.velocity});}
+            std::vector<int> chord;double head=1e9;for(const auto& n:c.notes)if(n.start>=last+1-1./32.&&n.start<last+4-1./32.)head=std::min(head,n.start);
+            for(const auto& n:c.notes)if(std::abs(n.start-head)<1./24.)chord.push_back(n.pitch);
+            if(first.size()<2||chord.empty())continue;
+            // beat four stays the bar's own: the reply that leads into the next phrase's voicing
+            c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=last+1-1./32.&&n.start<last+3-1./32.;}),c.notes.end());
+            for(const auto& a:first)for(int q:chord)c.notes.push_back({last+a.o,std::min(a.l,3.-a.o),q,a.v,0});
+            changed=true;}
+        if(changed)tidyNotes(c,len);}
+}
 // THE ELECTRONIC HOOK: Techno and Electro leads answer themselves phrase by phrase, so no figure came back often enough
 // to be the track's. The first drop's opening bar becomes the riff: every eight-bar phrase of every drop opens with it
 // (on the harmony it was written on; a drop in another key keeps its own), the rest of each phrase stays the engine's.
@@ -5872,6 +5900,8 @@ static void tradeAttacks(Project& p,const std::function<bool(int,int)>& fresh){
             part.edit=ti!=focus&&ti!=leadTrack&&!t.locked&&!c.locked&&t.instrument!="sample"&&fresh(ti,si);
             for(size_t j=0;j<c.notes.size();++j){const double b=part.at+c.notes[j].start;if(b<s0-1e-6||b>=s1)continue;part.attacks[std::lround(b*4)].push_back(j);}
             parts.push_back(std::move(part));}
+        // THE DECLARED CEILING: at most this many melodic parts attack one offbeat (two, three in Afro and Latin), and never
+        // fewer than two: one part alone on every offbeat would starve the comp, and a floor of one would differ by scope
         const size_t room=(size_t)grammar(p.settings.genre).interlock;   // the style's own layering: two parts, three in Afro and Latin
         // the rhythm section counts: an offbeat the bass, the kick or (in Afro and Latin) the congas already play leaves one
         // melodic part less room there, never fewer than two (with one, which part keeps the offbeat would depend on what
@@ -5939,6 +5969,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     leadContour(p,fresh,true);   /* the later passes moved the line: it sings by step again */
     leadCounterpoint(p,fresh);
     climaxPlan(p,fresh);
+    phraseComp(p,fresh);
     leadRole(p,fresh);   // the lead's verse role first: the comp then makes room for the line that will sound
     compSpace(p,fresh);
     tradeAttacks(p,fresh);
@@ -5964,6 +5995,12 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     leadPhrasing(p,fresh);
     latinAnticipation(p,fresh);
     bandDeclash(p,fresh);
+    // the verse breathes in two-bar pairs in the arrangement too: the answering bar of the keys, pad and guitar plays a
+    // touch softer. Last, on the played velocities: no decision above reads it, so every scope agrees
+    for(int ti:{0,2,3}){if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
+        for(size_t ci=0;ci<clips.size();++ci){auto& c=clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||!fresh(ti,(int)ci))continue;const double at=p.clipStart(ti,(int)ci);
+            const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].type!=Section::main)continue;const double s0=p.sectionStart(si);
+            for(auto& n:c.notes)if(((int)std::floor((at+n.start-s0+.125)/4))%2==1)n.velocity=std::max(1,n.velocity-4);}}
     // only the takes this generation wrote: another clip of the track, or a locked one, keeps its articulation as it is
     for(size_t ti=0;ti<p.tracks.size();++ti)if(p.tracks[ti].articulation>0&&!p.tracks[ti].locked)for(size_t ci=0;ci<p.tracks[ti].clips.size();++ci)if(p.tracks[ti].clips[ci].loopLength<=0&&articulate((int)ti,(int)ci))applyArticulation(p,(int)ti,(int)ci);
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size())continue;auto& clips=p.tracks[(size_t)ti].clips;

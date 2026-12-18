@@ -1,6 +1,6 @@
 # Novità — Fase Groove Arranger
 
-## Non rilasciato
+## 0.85.0
 
 - La firma dell'hook sopravvive a tutto l'arrangiamento: la figura del repertorio di ogni famiglia è la melodia (nessuna sovrascrittura di forma o ritmo per brano), la testa è ancorata all'accordo sotto la sua prima nota e mantiene i suoi intervalli (solo una nota da evitare su un tempo forte si sposta), un ritornello successivo più alto sposta l'intera testa di un'ottava invece di ripiegarla sotto il tetto, e la frase d'apertura di ogni frase di otto battute del drop mantiene note e attacchi dopo i passaggi successivi. Riconoscibilità della testa tra le frasi del drop: da 0,85 a 0,88 in media, 1,00 in sei generi.
 - I ritorni dell'hook prendono la prima frase del drop che enuncia l'hook per intero (un lead che entra tardi non riporta più una testa troncata) e mantengono le note di passaggio dell'hook sull'accordo su cui sono state scritte.
@@ -12,6 +12,9 @@
 - Energia: gli archi entrano nell'alleggerimento delle strofe, il lead si alleggerisce con la densità del piano nelle strofe in cui è solista, e il rapporto di densità drop/strofa è un obiettivo testato.
 - GENERATE è stato profilato (2–95 ms per brano, Release) e ora ha un test di budget di costo.
 - Techno ed Electro hanno un hook vero: la prima battuta del primo drop diventa il riff che apre ogni frase di otto battute di ogni drop (nella stessa tonalità), il resto resta la risposta del motore. Riconoscibilità della testa in questi generi: da 0,52 a 1,00.
+- Pedali: una nota comune ribattuta su un cambio d'accordo viene invece tenuta. La chiamata interna del drop varia la sua lunghezza da frase a frase (una, due o tre note della testa, dopo la prima frase).
+- Comping a frase intera: negli stili a stab e tagliati il piano chiude ogni frase della strofa (la sua durata viene dalla grammatica del genere) con il ritmo della prima battuta sull'accordo di chiusura; le strofe respirano a coppie di due battute (la battuta di risposta della band un po' più piano, applicata per ultima così ogni ambito concorda); il tetto dell'interlock è dichiarato (due parti per controtempo, tre in Afro e Latin, mai meno di due).
+- Stesse note su ogni piattaforma: il core è compilato senza moltiplicazione-somma fusa (Apple Silicon arrotondava diversamente una nota del lead).
 - Nuovo test: ogni frase del drop si apre con la firma dell'hook del brano.
 
 ## 0.84.0
