@@ -14,6 +14,7 @@
 - L'impronta multipiattaforma copre tutti i sedici generi con due seed ciascuno.
 - Col cantante il lead tiene la tessitura della strofa: le risposte tra le frasi cantate stanno sotto il ritornello (note sopra il tetto del ritornello: da 71 a 2 su circa 600) e chiudono su una nota dell'accordo.
 - La tessitura della strofa non solo scende: una strofa sepolta molto sotto il ritornello risale per sequenza diatonica, sempre sotto il suo tetto (strofe a più di un'ottava sotto il ritornello: da 19 a 1 su 150).
+- La firma dell'hook è di due battute: ogni frase del drop si apre con testa e risposta del brano (la variazione è nell'enunciazione interna, anche nei drop successivi), e la risposta è protetta come la testa (torna alla sua altezza, a meno che non strida di un semitono con la band). Riconoscibilità della seconda battuta tra le frasi del drop: da 0,48 a 0,70; la testa resta a 0,93.
 
 ## 0.85.0
 

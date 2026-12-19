@@ -119,7 +119,8 @@ inline void verify(){
         };
         if(genre==int(Genre::gospel)){
             check(!barNotes(89).empty() && barNotes(89)==barNotes(105),"internal return keeps the hook head");
-            check(barNotes(90)!=barNotes(106),"the answer after the return develops");
+            check(barNotes(90)==barNotes(106),"the hook's answer returns with its head: the signature is two bars");
+            check(barNotes(94)!=barNotes(110)||barNotes(98)!=barNotes(114),"the inner statement after the return develops");
         }else{
             check(!barNotes(178).empty(),"the final refrain sings");
         }
