@@ -13,6 +13,7 @@
 - The drop is the peak in every song, not on average: it plays at least 6% above the verse before it (in a one-drop song it stayed at the verse's level). A test checks it song by song in all sixteen genres.
 - The cross-platform fingerprint covers all sixteen genres with two seeds each.
 - With a singer the lead keeps the verse's tessitura: its answers between the sung lines sit under the chorus (notes above the chorus's top: from 71 to 2 in about 600) and close on a chord tone.
+- The verse tessitura no longer only moves down: a verse buried far under the chorus rises by diatonic sequence, always under its top (verses more than an octave under the chorus: from 19 to 1 in 150).
 
 ## 0.85.0
 

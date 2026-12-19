@@ -13,6 +13,7 @@
 - Il drop è il picco in ogni brano, non in media: suona almeno il 6% sopra la strofa che lo precede (in un brano con un solo drop restava al livello della strofa). Un test lo verifica brano per brano in tutti i sedici generi.
 - L'impronta multipiattaforma copre tutti i sedici generi con due seed ciascuno.
 - Col cantante il lead tiene la tessitura della strofa: le risposte tra le frasi cantate stanno sotto il ritornello (note sopra il tetto del ritornello: da 71 a 2 su circa 600) e chiudono su una nota dell'accordo.
+- La tessitura della strofa non solo scende: una strofa sepolta molto sotto il ritornello risale per sequenza diatonica, sempre sotto il suo tetto (strofe a più di un'ottava sotto il ritornello: da 19 a 1 su 150).
 
 ## 0.85.0
 

@@ -5550,7 +5550,15 @@ static void leadRole(Project& p,const std::function<bool(int,int)>& fresh){
             const double climb=mains>1?double(sp.occurrence)/(mains-1):1.;const int median=v[v.size()/2],target=(int)std::lround(chorus-5.+4.*climb);int steps=0;for(int q=median;q>target&&steps<7;q=stepDown(q))++steps;
             int low=128;for(const auto& n:c.notes)low=std::min(low,n.pitch);
             while(steps>0&&low-2*steps<std::max(55,t.engine.rangeLow))--steps;
-            if(steps>0)lower(0,c.notes.size(),steps);}
+            if(steps>0)lower(0,c.notes.size(),steps);
+            // and a verse buried far under it rises, the same way (a diatonic sequence, strong notes on the chord), to
+            // a sixth under the chorus at most and never past its top: a low verse is no longer left sunk
+            else if(median<target-7){auto stepUp=[&](int q){do ++q;while(q<127&&!inScale(q));return q;};int up=0;int high=0;for(const auto& n:c.notes)high=std::max(high,n.pitch);
+                for(int q=median,h2=high;q<target-7&&up<5;){const int nq=stepUp(q),nh=stepUp(h2);if(nh>std::min(ceiling,t.engine.rangeHigh))break;q=nq;h2=nh;++up;}
+                if(up>0){for(size_t k=0;k<c.notes.size();++k){auto& n=c.notes[k];const bool diatonic=inScale(n.pitch);int q=n.pitch;for(int s2=0;s2<up;++s2)q=diatonic?stepUp(q):q+2;
+                        const bool closes=p.settings.vocalsPresent&&(k+1>=c.notes.size()||c.notes[k+1].start-(n.start+n.length)>=.5);
+                        const bool strong=closes||n.length>=1.||std::abs(n.start-std::round(n.start))<.05;if(strong&&!chordTone(q,n.start))for(int d:{1,-1,2,-2})if(chordTone(q+d,n.start)&&inScale(q+d)){q+=d;break;}
+                        if(q<=std::min(ceiling,t.engine.rangeHigh)&&q!=n.pitch){n.pitch=q;changed=true;}}}}}
          if(ceiling<128)for(size_t a=0;a<c.notes.size();){size_t b=a;const double bar2=std::floor(c.notes[a].start/8.+1e-9);while(b<c.notes.size()&&std::floor(c.notes[b].start/8.+1e-9)==bar2)++b;
             int top=0;for(size_t k=a;k<b;++k)top=std::max(top,c.notes[k].pitch);int steps=0;for(int q=top;q>ceiling&&steps<7;q=stepDown(q))++steps;
             if(steps>0)lower(a,b,steps);a=b;}}
