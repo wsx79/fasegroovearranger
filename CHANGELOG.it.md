@@ -1,10 +1,13 @@
 # Novità — Fase Groove Arranger
 
-## Non ancora rilasciato
+## 0.88.0
 
 - Cassa a velocity costante: sui movimenti la cassa non segue più la curva di energia né le variazioni dei motori; cambia solo nei buildup (rulli e crescendo) e nei colpi fuori battuta.
 - Nessun crollo tra ultimo drop e outro: il livello dell'outro parte da quello del drop e scende con gradualità; le prime otto battute (metà di un outro più corto) suonano con tutta la band e il groove del drop (batteria, percussioni latine, tastiere, chitarra, lead), poi l'outro si svuota frase per frase; nei generi club le ultime otto battute restano il mix-out ritmico.
 - Hook elettronico: nei drop in un'altra tonalità il riff viene trasposto invece di essere saltato, e le note deboli che sfregano con l'accordo si spostano sul grado di scala vicino.
+- Latin: il lead suona sulla clave. Un attacco del lead a un sedicesimo da un colpo di clave (3-2 o 2-3, come la suona la batteria) si sposta sul colpo quando il lead è libero lì: gli attacchi sulla clave passano dal 24% al 35%, quelli a un sedicesimo di distanza dal 17% al 6%.
+- Hook elettronico a due battute: ogni testa di sedici battute di ogni drop riporta botta e risposta del primo drop, le frasi in mezzo solo la botta (prima la risposta cambiava a ogni frase). Richiamo della risposta: Electro da 0,26 a 0,97, Techno da 0,56 a 0,81.
+- Un solo sistema di richiamo: la risposta riportata da un richiamo resta quella della canzone (prima la guardia dell'hook la sostituiva con la risposta composta per quella frase, e una regola la girava a ogni ripetizione). Richiamo esatto della risposta in media da 0,69 a 0,85, del profilo da 0,78 a 0,94; la testa resta a 0,94.
 
 ## 0.87.0
 

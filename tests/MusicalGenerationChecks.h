@@ -37,9 +37,9 @@ inline void verify(){
         if(va>0&&da>0)check(da>=.94*va,"every song's drop plays about as many attacks a bar as its verses, in every genre");}
     // ONE RECALL POLICY, measured after the whole pipeline on every song of the samples: at each recall (the head of
     // every sixteen bars of a drop) the answer bar keeps the song's contour (intervals' direction and 16th rhythm of its
-    // first notes) in most recalls of every acoustic genre
+    // first notes) in nearly every recall, in every genre (Techno and Electro through their two-bar riff)
     {double sum=0;int genres=0;
-     for(int g=0;g<numGenres;++g){if(isElectronicGenre(g))continue;int n=0,best=0;std::map<std::pair<std::vector<int>,std::vector<int>>,int> count;
+     for(int g=0;g<numGenres;++g){int n=0,best=0;std::map<std::pair<std::vector<int>,std::vector<int>>,int> count;
         for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);std::vector<std::pair<double,int>> line;
             for(size_t ci=0;ci<song.tracks[leadTrack].clips.size();++ci){const double at=song.clipStart(leadTrack,(int)ci);for(const auto& x:song.tracks[leadTrack].clips[ci].notes)line.push_back({at+x.start,x.pitch});}
             std::sort(line.begin(),line.end());std::map<std::pair<std::vector<int>,std::vector<int>>,int> mine;
@@ -49,7 +49,17 @@ inline void verify(){
                     if(sig.second.size()>=3){++mine[sig];++n;}}}
             int top=0;for(const auto& [k,c]:mine)top=std::max(top,c);best+=top;}
         if(n>=6){sum+=double(best)/n;++genres;}}
-     check(genres>0&&sum/genres>=.7,"the hook's answer bar returns with its contour at most recalls, in the acoustic genres");}
+     check(genres>0&&sum/genres>=.85,"the hook's answer bar returns with its contour at nearly every recall, in every genre");}
+    // LATIN: the melody sits on the clave; few lead attacks stay a 16th beside a clave stroke
+    {int near=0,all=0;
+     for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(latinHouseGenre,seed);const int rim=4+(int)fgd::Lane::rim;
+        for(int s=0;s<(int)song.sections.size();++s){const auto type=song.sections[(size_t)s].type;if(type!=Section::drop&&type!=Section::main)continue;
+            const double s0=song.sectionStart(s),s1=s0+song.sections[(size_t)s].bars*4.;std::set<long> clave;
+            for(size_t ci=0;ci<song.tracks[(size_t)rim].clips.size();++ci){const double at=song.clipStart(rim,(int)ci);for(const auto& n:song.tracks[(size_t)rim].clips[ci].notes){const double b=at+n.start;if(b>=s0&&b<s1)clave.insert((std::lround((b-s0)*4)%32+32)%32);}}
+            if(clave.empty())continue;
+            for(size_t ci=0;ci<song.tracks[leadTrack].clips.size();++ci){const double at=song.clipStart(leadTrack,(int)ci);for(const auto& n:song.tracks[leadTrack].clips[ci].notes){const double b=at+n.start;if(b<s0||b>=s1)continue;
+                const long st=(std::lround((b-s0)*4)%32+32)%32;++all;if(!clave.count(st)&&(clave.count((st+1)%32)||clave.count((st+31)%32)))++near;}}}}
+     check(all>0&&near*10<=all,"Latin lead attacks rarely rub a 16th against the clave");}
     for(auto g:{Genre::afroHouse,Genre::latinHouse,Genre::deepHouse,Genre::chill,Genre::techno,Genre::electroHouse}){
         auto song=newProject(int(g));
         generate(song,Scope::song,0,0,34150631u);

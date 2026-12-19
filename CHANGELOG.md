@@ -1,10 +1,13 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.88.0
 
 - Steady kick velocity: on the beat the kick no longer follows the energy curve or the engines' variations; it only changes in buildups (rolls and crescendos) and on off-beat hits.
 - No collapse between the last drop and the outro: the outro's level starts from the drop's and falls gradually; its first eight bars (half of a shorter outro) play with the whole band and the drop's groove (drums, Latin percussion, keys, guitar, lead), then the outro thins phrase by phrase; in the club genres the last eight bars stay the rhythmic mix-out.
 - Electronic hook: in drops in another key the riff is transposed instead of skipped, and weak notes that rub against the chord move to the neighbouring scale degree.
+- Latin: the lead sits on the clave. A lead attack a 16th beside a clave stroke (3-2 or 2-3, as the drums play it) moves onto the stroke when the lead is free there: attacks on the clave go from 24% to 35%, those a 16th off from 17% to 6%.
+- Two-bar electronic hook: every sixteen-bar head of every drop brings back the first drop's call and answer, the phrases in between only the call (the answer used to change every phrase). Answer recall: Electro from 0.26 to 0.97, Techno from 0.56 to 0.81.
+- One recall system: a recall's answer stays the song's (the head guard used to replace it with the answer composed for that phrase, and a rule turned it on every repetition). Exact answer recall on average from 0.69 to 0.85, contour from 0.78 to 0.94; the head stays at 0.94.
 
 ## 0.87.0
 
