@@ -15,6 +15,7 @@
 - With a singer the lead keeps the verse's tessitura: its answers between the sung lines sit under the chorus (notes above the chorus's top: from 71 to 2 in about 600) and close on a chord tone.
 - The verse tessitura no longer only moves down: a verse buried far under the chorus rises by diatonic sequence, always under its top (verses more than an octave under the chorus: from 19 to 1 in 150).
 - The hook's signature is two bars: every drop phrase opens with the song's head and answer (the variation is in the inner statement, later drops included), and the answer is guarded like the head (it returns to its pitch unless that rubs a semitone against the band). Second-bar recall across drop phrases: from 0.48 to 0.70; the head stays at 0.93.
+- Note targets planned before the cells fill the melody: a guide-tone line runs through the chord changes (a common tone, else the nearest step), the note on the change takes it and the weak note before reaches it by step. Non-chord notes on changes in the written melody: from 91 to 38; the counterpoint fixes 94 instead of 114.
 
 ## 0.85.0
 

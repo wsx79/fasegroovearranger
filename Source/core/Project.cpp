@@ -3782,6 +3782,18 @@ static void shapeLeadMelody(Project& p,const std::function<bool(int,int)>& fresh
             if(dice()<.25){for(int tries=0;tries<8;++tries){const int i=(int)(dice()*16);if(cell[(size_t)i]=='x'&&i%4!=0){cell[(size_t)i]='.';break;}}}
             return cell;};
         const std::string cellA=varied(style.cells[(size_t)(dice()*style.cells.size())]),cellB=varied(style.cells[(size_t)(dice()*style.cells.size())]);
+        // NOTE TARGETS, PLANNED BEFORE THE CELLS FILL: a guide-tone line through the take's chord changes. At each change
+        // the guide moves to the new chord's tone nearest the last guide (a common tone stays, else a step or two); the
+        // note the cells strike on a change takes it, and the weak note just before reaches it by step. The counterpoint
+        // pass after this only verifies what the plan already wrote.
+        std::vector<std::pair<double,int>> guide;
+        {auto key=[&](double b){const auto ch=chordAtBeat(harmony(b),at+b);return ch.rootPc*1000+ch.third*10+ch.fifth;};
+         int g=std::clamp(pitch,low,high);int prev=key(0);
+         for(double b=.5;b<length-.5;b+=.5){const int k=key(b);if(k==prev)continue;prev=k;
+            int best=-1;for(int d:{0,-1,1,-2,2,-3,3,-4,4}){const int q=g+d;if(q<low-2||q>high+2)continue;if(chordTone(q,b)&&scaleOk(q,b)){best=q;break;}}
+            if(best<0)best=nearestChordTone(g,b);g=best;guide.push_back({b,g});}}
+        auto targetAt=[&](double beat)->int{for(const auto& [b,q]:guide)if(std::abs(beat-b)<1./8.)return q;return -1;};
+        auto targetAfter=[&](double beat,double within)->const std::pair<double,int>*{for(const auto& e:guide)if(e.first>beat+1./8.&&e.first-beat<=within)return &e;return nullptr;};
         for(int bar=0;bar<bars;++bar){
             const int inPhrase=bar%span;hook=inPhrase==0;const bool cadence=inPhrase==span-1;
             const bool reuse=!cadence && inPhrase>0 && (inPhrase%2==0||style.hypnotic);
@@ -3800,6 +3812,12 @@ static void shapeLeadMelody(Project& p,const std::function<bool(int,int)>& fresh
                     else if(roll>1.-style.step) pitch=stepFrom(pitch,dir,beat);
                     else pitch=nearestChordTone(pitch+3*dir,beat);
                     if(dice()<.25)dir=-dir;}
+                if(!(inPhrase==0&&index<3)){   // the phrase's head (the song's idea) keeps its notes
+                    const int target=targetAt(beat);
+                    if(target>=0)pitch=target;
+                    else if(!strong){double nextBeat=-1;for(int k=step+1;k<16;++k)if(cell[k]=='x'){nextBeat=bar*4+k*.25;break;}
+                        if(const auto* e=targetAfter(beat,1.);e&&nextBeat>=0&&std::abs(nextBeat-e->first)<1./8.&&std::abs(pitch-e->second)<=7){
+                            const int side=pitch>=e->second?1:-1;const int q=stepFrom(e->second,side,beat);if(scaleOk(q,beat))pitch=q;}}}
                 {const bool up=pitch>high,down=pitch<low;   /* out of the range the line turns back by step, it does not fold an octave */
                  if(up){pitch=high;while(pitch>low&&!scaleOk(pitch,beat))--pitch;if(strong)pitch=nearestChordTone(pitch,beat);if(pitch>high)pitch=stepFrom(high,-1,beat);}
                  if(down){pitch=low;while(pitch<high&&!scaleOk(pitch,beat))++pitch;if(strong)pitch=nearestChordTone(pitch,beat);if(pitch<low)pitch=stepFrom(low,1,beat);}}if(pitch>high-2)dir=-1;if(pitch<low+2)dir=1;
