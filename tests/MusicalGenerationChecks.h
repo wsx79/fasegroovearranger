@@ -20,8 +20,16 @@ inline void verify(){
         add(samples::grid({deepHouseGenre,int(Genre::chill),technoGenre,electroHouseGenre},16));
         add(samples::grid({int(Genre::jackinHouse),int(Genre::pianoJack),afroHouseGenre,int(Genre::neoSoul),int(Genre::ninetiesHouse)},12));
         add(samples::grid({int(Genre::pianoHouse),int(Genre::soulful),int(Genre::jackinHouse),int(Genre::discoHouse),int(Genre::neoSoul)},6,true));
+        add(samples::grid({int(Genre::ukGarage),int(Genre::danceStabs)},6));
         samples::prepare(keys);
     }
+    // the drop is the song's peak in every song of every genre, not on average: per bar, the played energy of the
+    // drops (every attack weighted by its velocity, FX aside) stays above the verses'
+    for(int g=0;g<numGenres;++g)for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);
+        auto energy=[&](Section type){double sum=0,bars=0;for(size_t s=0;s<song.sections.size();++s){if(song.sections[s].type!=type)continue;bars+=song.sections[s].bars;
+            for(int ti=0;ti<(int)song.tracks.size();++ti){if(ti==16||song.tracks[(size_t)ti].mute)continue;for(const auto& n:song.tracks[(size_t)ti].clips[s].notes)sum+=n.velocity/127.;}}return bars>0?sum/bars:0.;};
+        const double verse=energy(Section::main),drop=energy(Section::drop);
+        if(verse>0&&drop>0)check(drop>=1.03*verse,"every song's drop carries more played energy per bar than its verses, in every genre");}
     for(auto g:{Genre::afroHouse,Genre::latinHouse,Genre::deepHouse,Genre::chill,Genre::techno,Genre::electroHouse}){
         auto song=newProject(int(g));
         generate(song,Scope::song,0,0,34150631u);

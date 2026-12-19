@@ -4882,7 +4882,12 @@ static double sectionLift(const Project& p,int si){
         case Section::intro:return si==0?.82:.9;
         case Section::breakdown:case Section::outro:return .85;
         case Section::main:return std::min(1.12,1+.04*before);
-        case Section::drop:{const double lift=std::min(1.15,1+.06*before);return before>0&&before+1==drops?std::max(1.08,lift):lift;}
+        case Section::drop:{const double lift=std::min(1.15,1+.06*before);
+            // the plan's drop/verse target, per song: a drop plays at least 6% above the verse it follows (a one-drop song's
+            // drop used to stay at the verse's level, a second verse at +4% could pass it)
+            int verses=0;for(int k=0;k<si;++k)if(p.sections[(size_t)k].type==Section::main&&(k+1>=si||p.sections[(size_t)k+1].type!=Section::main))++verses;
+            const double floor=verses>0?std::min(1.12,1+.04*(verses-1))+.06:1.;
+            return std::max(floor,before>0&&before+1==drops?std::max(1.08,lift):lift);}
         default:return 1;}
 }
 static void energyCurve(Project& p,Scope scope,int track,int section,int lastClip=-1){
