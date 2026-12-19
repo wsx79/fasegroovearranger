@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## Non ancora rilasciato
+
+- Cassa a velocity costante: sui movimenti la cassa non segue più la curva di energia né le variazioni dei motori; cambia solo nei buildup (rulli e crescendo) e nei colpi fuori battuta.
+- Nessun crollo tra ultimo drop e outro: il livello dell'outro parte da quello del drop e scende con gradualità; le prime otto battute (metà di un outro più corto) suonano con tutta la band e il groove del drop (batteria, percussioni latine, tastiere, chitarra, lead), poi l'outro si svuota frase per frase; nei generi club le ultime otto battute restano il mix-out ritmico.
+- Hook elettronico: nei drop in un'altra tonalità il riff viene trasposto invece di essere saltato, e le note deboli che sfregano con l'accordo si spostano sul grado di scala vicino.
+
 ## 0.87.0
 
 - Fraseggio del lead come funzione della frase: la curva dinamica segue tempo e altezza verso il picco (non l'indice della nota), un respiro prima del picco e un'ultima nota più morbida, il livello base di ogni sezione dal piano del brano, le risposte brevi di una o due note emergono invece di essere abbassate, una frase che toccherebbe 127 scende tutta insieme, e il vibrato è a 5,5 Hz a qualunque tempo.

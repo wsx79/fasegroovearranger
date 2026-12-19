@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- Steady kick velocity: on the beat the kick no longer follows the energy curve or the engines' variations; it only changes in buildups (rolls and crescendos) and on off-beat hits.
+- No collapse between the last drop and the outro: the outro's level starts from the drop's and falls gradually; its first eight bars (half of a shorter outro) play with the whole band and the drop's groove (drums, Latin percussion, keys, guitar, lead), then the outro thins phrase by phrase; in the club genres the last eight bars stay the rhythmic mix-out.
+- Electronic hook: in drops in another key the riff is transposed instead of skipped, and weak notes that rub against the chord move to the neighbouring scale degree.
+
 ## 0.87.0
 
 - Lead phrasing as a function of the phrase: the dynamic curve follows time and pitch toward the peak (not the note's index), a breath before the peak and a softer last note, each section's base level from the song plan, short one- or two-note answers stand out instead of being lowered, a phrase that would clip at 127 moves down as a whole, and the vibrato rate is 5.5 Hz at any tempo.

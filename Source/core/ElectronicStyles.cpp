@@ -67,7 +67,7 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
     // made independent section harmony play other chords than the ones shown and heard.
     const int section=harmonySection>=0?harmonySection:p.sectionAtBeat(begin);auto s=resolveSectionHarmony(p,section);if(!isElectronicGenre(s.genre))return false;
     if(track==2){if(requested||s.stringsMode!=0)return false;clip.notes.clear();return true;}
-    const bool techno=s.genre==technoGenre,mixing=role==Section::intro||role==Section::outro,breakdown=role==Section::breakdown,build=role==Section::buildup,drop=role==Section::drop;
+    const bool techno=s.genre==technoGenre,mixingSection=role==Section::intro||role==Section::outro,breakdown=role==Section::breakdown,build=role==Section::buildup,drop=role==Section::drop;
     const auto& e=p.tracks[(size_t)track].engine;const double density=std::clamp(takeFeel(e.density,clip.feel[0],s.density)*(section>=0&&section<(int)p.sections.size()?energyScale(p.sections[(size_t)section].energy):1.),0.,1.);
     clip.notes.clear();if(density<=0)return true;
     // An Electro drop is not the last one again: its place in the song turns the motif, so keys, guitar and drums
@@ -112,7 +112,10 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
     const int bars=(int)std::ceil(beats/4.);
     // Include the following bar in previews: humanisation can anticipate its
     // first attack across the window boundary. The fingerprint trims the tail.
-    for(int bar=0;bar<bars&&(previewBeats<=0||bar*4.<previewBeats+4.);++bar){const double base=bar*4.;const double segment=s.chordSteps*.25;const bool chordPerBar=segment>=4.&&std::fmod(begin,4.)<1e-9;const auto barChord=chordForBeat(s,begin+base);const auto variation=draw(motif+bar*313U);const bool fill=!mixing&&e.fillEvery>0&&(bar+1)%e.fillEvery==0;
+    for(int bar=0;bar<bars&&(previewBeats<=0||bar*4.<previewBeats+4.);++bar){const double base=bar*4.;
+        // the outro's first eight bars still play the drop's groove (the final chorus hands over to a full groove that thins
+        // phrase by phrase, never to the drums alone): only from its ninth bar on is it the DJ's mix-out
+        const bool mixing=mixingSection&&!(role==Section::outro&&bar<8);const double segment=s.chordSteps*.25;const bool chordPerBar=segment>=4.&&std::fmod(begin,4.)<1e-9;const auto barChord=chordForBeat(s,begin+base);const auto variation=draw(motif+bar*313U);const bool fill=!mixing&&e.fillEvery>0&&(bar+1)%e.fillEvery==0;
         // A shared phrase cue independent of track seeds and generation order.
         // Leave the opening four bars intact. In the answer, trade one beat
         // (Techno) or half a bar (Electro) without disturbing the bass anchor.
