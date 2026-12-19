@@ -5086,6 +5086,8 @@ static void ensemblePlan(Project& p,const std::function<bool(int,int)>& fresh){
         for(double ph=0;ph<len-1e-6;ph+=16.){const bool lead=playsIn(p,leadTrack,at+ph,at+ph+16.);
             for(double half=ph;half<std::min(len,ph+16.)-1e-6;half+=2.){std::vector<Note> in;for(const auto& n:c.notes)if(n.start>=half-.125&&n.start<half+2.-.125)in.push_back(n);if(in.empty())continue;
                 if(!lead||in.size()<3||std::fmod(half,4.)<1.){out.insert(out.end(),in.begin(),in.end());continue;}   // the first half of each bar keeps the take's figure
+                // in the drop the band is full: the second half keeps the figure's eighths (its 16ths leave), not one held chord
+                if(p.sections[(size_t)si].type==Section::drop){for(const auto& n:in){const double r=std::fmod(n.start+1./48.,.5);if(r<1./12.)out.push_back(n);}continue;}
                 const double first=in.front().start;for(const auto& n:in)if(n.start-first<1./24.){Note x=n;x.length=std::max(.25,std::min(len,half+2.)-x.start-.05);x.velocity=std::max(1,x.velocity-8);out.push_back(x);}}}
         if(out.size()>=4){c.notes=std::move(out);tidyNotes(c,len);}}}
     for(int ti:{2,3}){auto& t=p.tracks[(size_t)ti];if(t.locked||(ti==3&&p.settings.guitarLead)||(ti==2&&!pad))continue;
@@ -5505,6 +5507,29 @@ static void hookReturn(Project& p,const std::function<bool(int,int)>& fresh){
 // The last word on harmony: two band parts never hold a semitone (or a minor ninth) against each other for half a beat
 // or more. The protagonist keeps its note (lead, then keys, then guitar, then strings); the other part lets that one
 // note of its chord go, when the chord keeps two others. Read on the 16th grid, so NEW FEEL timing never decides it.
+// THE DROP IS THE FULLER SECTION, by what plays: when the song's verses play more attacks a bar than its drops (every
+// generated part but the FX), the verses' keys, guitar and pad let go of ornaments until the drops lead by a little:
+// single notes off the 8th grid first, then single off-beat 8ths, never a beat, a chord or a bass note, a third of a
+// take at most. Decided per absolute 16th from the song seed; only the takes this generation wrote.
+static void verseRoom(Project& p,const std::function<bool(int,int)>& fresh){
+    if(isElectronicGenre(p.settings.genre))return;
+    auto perBar=[&](Section type){double a=0,bars=0;for(int si=0;si<(int)p.sections.size();++si){if(p.sections[(size_t)si].type!=type)continue;bars+=p.sections[(size_t)si].bars;const double s0=p.sectionStart(si),s1=s0+p.sections[(size_t)si].bars*4.;
+        for(int ti=0;ti<(int)p.tracks.size()&&ti<trackCount;++ti){if(ti==16||p.tracks[(size_t)ti].mute)continue;const auto& t=p.tracks[(size_t)ti];
+            for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes){const double b=at+n.start;if(b>=s0-1e-6&&b<s1-1e-6)a+=1;}}}}
+        return bars>0?a/bars:0.;};
+    const double verse=perBar(Section::main),drop=perBar(Section::drop);if(verse<=0||drop<=0||verse*1.02<=drop)return;
+    const double share=std::min(1.,(verse*1.02-drop)/verse);const auto seed=identity(p).seed;   // the part of the verse's attacks to let go, spread over its band takes
+    for(int ti:{0,3,2}){if(ti>=(int)p.tracks.size())continue;auto& t=p.tracks[(size_t)ti];if(t.locked||t.freeTimeline||t.instrument=="sample")continue;
+        for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<8||!fresh(ti,(int)ci))continue;const double at=p.clipStart(ti,(int)ci);
+            const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].type!=Section::main)continue;
+            // the take's attacks (every voice struck together is one), off the beat: the 16ths first, then the off-beat 8ths
+            std::map<long,std::vector<size_t>> onsets;for(size_t j=0;j<c.notes.size();++j)onsets[std::lround(c.notes[j].start*12)].push_back(j);
+            std::vector<std::pair<unsigned,long>> leave;
+            for(const auto& [k,idx]:onsets){const double b=at+k/12.;const double inBeat=std::fmod(b+1./32.,1.);if(inBeat<1./16.)continue;const bool offEighth=std::fmod(b+1./32.,.5)>1./16.;
+                const auto roll=mix(seed^0x6a09e667U^(std::uint32_t)std::llround(b*4)*0x9e3779b1U^(std::uint32_t)ti*0x85ebca6bU)%1000;leave.push_back({(offEighth?0U:1000U)+roll,k});}
+            std::stable_sort(leave.begin(),leave.end());const size_t want=std::min(c.notes.size()/3,(size_t)std::lround(c.notes.size()*share*1.6));
+            std::vector<char> out(c.notes.size(),0);size_t gone=0;for(const auto& e:leave){const auto& idx=onsets[e.second];if(gone+idx.size()>want)continue;for(size_t j:idx)out[j]=1;gone+=idx.size();}
+            if(!gone)continue;std::vector<Note> kept;for(size_t j=0;j<c.notes.size();++j)if(!out[j])kept.push_back(c.notes[j]);c.notes=std::move(kept);}}}
 static void bandDeclash(Project& p,const std::function<bool(int,int)>& fresh){
     if((int)p.tracks.size()<=leadTrack)return;
     struct Ev{double a,b;int pitch,rank,ti;size_t ci,ni;};std::vector<Ev> ev;
@@ -6265,6 +6290,8 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     tick("latinAnticipation");
     bandDeclash(p,fresh);
     tick("bandDeclash");
+    verseRoom(p,fresh);
+    tick("verseRoom");
     // the verse breathes in two-bar pairs in the arrangement too: the answering bar of the keys, pad and guitar plays a
     // touch softer. Last, on the played velocities: no decision above reads it, so every scope agrees
     for(int ti:{0,2,3}){if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;

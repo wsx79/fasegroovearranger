@@ -29,7 +29,12 @@ inline void verify(){
         auto energy=[&](Section type){double sum=0,bars=0;for(size_t s=0;s<song.sections.size();++s){if(song.sections[s].type!=type)continue;bars+=song.sections[s].bars;
             for(int ti=0;ti<(int)song.tracks.size();++ti){if(ti==16||song.tracks[(size_t)ti].mute)continue;for(const auto& n:song.tracks[(size_t)ti].clips[s].notes)sum+=n.velocity/127.;}}return bars>0?sum/bars:0.;};
         const double verse=energy(Section::main),drop=energy(Section::drop);
-        if(verse>0&&drop>0)check(drop>=1.03*verse,"every song's drop carries more played energy per bar than its verses, in every genre");}
+        if(verse>0&&drop>0)check(drop>=1.03*verse,"every song's drop carries more played energy per bar than its verses, in every genre");
+        // and in density, not only in loudness: the drop plays about as many attacks a bar as the verses, or more
+        auto attacks=[&](Section type){double sum=0,bars=0;for(size_t s=0;s<song.sections.size();++s){if(song.sections[s].type!=type)continue;bars+=song.sections[s].bars;
+            for(int ti=0;ti<(int)song.tracks.size();++ti){if(ti==16||song.tracks[(size_t)ti].mute)continue;sum+=(double)song.tracks[(size_t)ti].clips[s].notes.size();}}return bars>0?sum/bars:0.;};
+        const double va=attacks(Section::main),da=attacks(Section::drop);
+        if(va>0&&da>0)check(da>=.94*va,"every song's drop plays about as many attacks a bar as its verses, in every genre");}
     for(auto g:{Genre::afroHouse,Genre::latinHouse,Genre::deepHouse,Genre::chill,Genre::techno,Genre::electroHouse}){
         auto song=newProject(int(g));
         generate(song,Scope::song,0,0,34150631u);
