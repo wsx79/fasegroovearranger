@@ -5723,7 +5723,8 @@ static void compSpace(Project& p,const std::function<bool(int,int)>& fresh){
 // the styles that comp in stabs and cuts, the last bar of each verse phrase plays the rhythm of its first bar's beats two and
 // three again on its own chord (its downbeat resolves the reply before it, its fourth beat leads on, as written), so the keys close the phrase where the lead does, and the phrase is heard as one gesture.
 static void phraseComp(Project& p,const std::function<bool(int,int)>& fresh){
-    const auto family=grammar(p.settings.genre).family;if(family!=HookFamily::stab&&family!=HookFamily::chopped)return;
+    // every family: the sung styles (Soulful, Gospel, Neo Soul, Chill) and Deep's pulse close their verse phrases on the comp's own rhythm too
+    const auto family=grammar(p.settings.genre).family;
     if(isElectronicGenre(p.settings.genre)||isAfroLatinGenre(p.settings.genre)||p.tracks.size()<4)return;const auto plan=identity(p);   // Afro and Latin: the montuno and the guitar figure are the groove, whole
     for(int ti:{0,3}){if(ti==3&&(!grammar(p.settings.genre).guitarComp||isAfroLatinGenre(p.settings.genre)))continue;   // the guitar too, where the style comps on it (in Afro and Latin its figure is the groove: whole)
     auto& t=p.tracks[(size_t)ti];if(t.locked||t.instrument=="sample"||t.freeTimeline||t.engine.pattern>=0)continue;   // a pattern you chose is yours
@@ -5741,9 +5742,14 @@ static void phraseComp(Project& p,const std::function<bool(int,int)>& fresh){
             std::vector<int> chord;double head=1e9;for(const auto& n:c.notes)if(n.start>=last+1-1./32.&&n.start<last+4-1./32.)head=std::min(head,n.start);
             for(const auto& n:c.notes)if(std::abs(n.start-head)<1./24.)chord.push_back(n.pitch);
             if(first.size()<2||chord.size()<2)continue;
+            if(family==HookFamily::sung||family==HookFamily::pulse){   // a held style rhymes the rhythm, never thickens the verse
+                std::set<long> own;size_t notes=0;for(const auto& n:c.notes)if(n.start>=last+1-1./32.&&n.start<last+3-1./32.){own.insert(std::lround((n.start-last)*(ti==3?8:24)));++notes;}
+                if(first.size()>own.size()||first.size()*chord.size()>notes)continue;}
+            int headVelocity=0;for(const auto& n:c.notes)if(std::abs(n.start-head)<1./24.)headVelocity=std::max(headVelocity,n.velocity);
             // beat four stays the bar's own: the reply that leads into the next phrase's voicing
             c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=last+1-1./32.&&n.start<last+3-1./32.;}),c.notes.end());
-            for(const auto& a:first)for(int q:chord)c.notes.push_back({last+a.o,std::min(a.l,3.-a.o),q,a.v,0});
+            const bool held=family==HookFamily::sung||family==HookFamily::pulse;   // a held style keeps the bar's own dynamic
+            for(const auto& a:first)for(int q:chord)c.notes.push_back({last+a.o,std::min(a.l,3.-a.o),q,held&&headVelocity>0?std::min(a.v,headVelocity):a.v,0});
             changed=true;}
         if(changed)tidyNotes(c,len);}}
 }

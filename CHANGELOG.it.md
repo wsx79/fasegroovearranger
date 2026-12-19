@@ -16,6 +16,7 @@
 - La tessitura della strofa non solo scende: una strofa sepolta molto sotto il ritornello risale per sequenza diatonica, sempre sotto il suo tetto (strofe a più di un'ottava sotto il ritornello: da 19 a 1 su 150).
 - La firma dell'hook è di due battute: ogni frase del drop si apre con testa e risposta del brano (la variazione è nell'enunciazione interna, anche nei drop successivi), e la risposta è protetta come la testa (torna alla sua altezza, a meno che non strida di un semitono con la band). Riconoscibilità della seconda battuta tra le frasi del drop: da 0,48 a 0,70; la testa resta a 0,93.
 - Note-target pianificate prima che le celle riempiano la melodia: una linea di note guida attraversa i cambi d'accordo (nota comune, altrimenti il passo più vicino), la nota sul cambio la prende e quella debole prima ci arriva per grado. Note fuori accordo sui cambi nella melodia scritta: da 91 a 38; il contrappunto ne corregge 94 invece di 114.
+- Il comping a frase vale per ogni famiglia: anche Soulful, Gospel, Neo Soul, Chill e Deep chiudono le frasi della strofa sul ritmo della loro prima battuta, senza mai infittire la strofa (né più attacchi né più note di quelle che sostituisce, alla dinamica della battuta).
 
 ## 0.85.0
 
