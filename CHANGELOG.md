@@ -1,6 +1,6 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.86.0
 
 - Lead phrasing on a scale you hear: about twenty velocity steps from passing notes to the phrase peak, stronger bar accents, a 40-cent scoop into long sung notes and a vibrato growing from 16 to 32 cents. It is written on the written grid before the performance (every scope and NEW FEEL phrase a take the same way), a tie never holds a note into a chord it clashes with, the bend lane it writes is marked as its own (a lane you drew is kept, its own lane is cleared when the line stops bending), and under a singer the lead accompanies (smaller arc, no ties, no bend) in the sung sections only.
 - The pass order is a contract: the drop's silences are decided after every pass that writes the hook, the hook's call is guarded last (a head note moved by less than half a beat returns to its onset), and Techno/Electro have one repetition system (the electronic hook, no hook stamp on top). The once-per-song gesture is now a band-only eighth bar in a later drop, before the hook returns.
