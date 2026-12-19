@@ -4,6 +4,10 @@
 
 - Fraseggio del lead su una scala che si sente: circa venti passi di velocity dalle note di passaggio al picco della frase, accenti di battuta più marcati, uno scoop di 40 cent nelle note lunghe cantate e un vibrato che cresce da 16 a 32 cent. È scritto sulla griglia scritta prima della performance (ogni ambito e NEW FEEL fraseggiano una take allo stesso modo), una legatura non tiene mai una nota dentro un accordo con cui stona, la corsia di bend che scrive è marcata come sua (una corsia disegnata da te resta, la sua viene ripulita quando la linea smette di piegare), e sotto un cantante il lead accompagna (arco più piccolo, niente legature, niente bend) solo nelle sezioni cantate.
 - L'ordine dei passaggi è un contratto: i silenzi del drop si decidono dopo tutti i passaggi che scrivono l'hook, la chiamata dell'hook è protetta per ultima (una nota della testa spostata di meno di mezzo movimento torna al suo attacco), e Techno/Electro hanno un solo sistema di ripetizione (l'hook elettronico, nessun timbro dell'hook sopra). Il gesto unico per brano ora è un'ottava battuta lasciata alla band in un drop successivo, prima che l'hook ritorni.
+- Repertori dell'hook: sette figure per famiglia (56 hook), teste cantate che scendono anche, figure stab a salti; i riff di Techno/Electro posano le note forti sull'accordo che incontrano.
+- Le strofe ruotano il materiale dell'hook in un ordine che parte da dove dice il piano del brano, e una strofa che il piano assegna al piano o alla chitarra resta loro (il lead non la apre più con l'hook).
+- Comping a frase intera anche per le frasi di due battute e sulla chitarra dove lo stile la usa per accompagnare (non in Afro e Latin, dove la figura è il groove), solo sotto un accordo, con un voicing vero, mai sopra un pattern scelto da te.
+- Determinismo dichiarato anche per MSVC (/fp:precise); l'impronta multipiattaforma ora copre otto generi (aggiunti Afro, Techno, Electro e Latin); il budget di costo di GENERATE è un secondo.
 
 ## 0.85.0
 

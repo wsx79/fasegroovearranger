@@ -4,6 +4,10 @@
 
 - Lead phrasing on a scale you hear: about twenty velocity steps from passing notes to the phrase peak, stronger bar accents, a 40-cent scoop into long sung notes and a vibrato growing from 16 to 32 cents. It is written on the written grid before the performance (every scope and NEW FEEL phrase a take the same way), a tie never holds a note into a chord it clashes with, the bend lane it writes is marked as its own (a lane you drew is kept, its own lane is cleared when the line stops bending), and under a singer the lead accompanies (smaller arc, no ties, no bend) in the sung sections only.
 - The pass order is a contract: the drop's silences are decided after every pass that writes the hook, the hook's call is guarded last (a head note moved by less than half a beat returns to its onset), and Techno/Electro have one repetition system (the electronic hook, no hook stamp on top). The once-per-song gesture is now a band-only eighth bar in a later drop, before the hook returns.
+- Hook pools: seven figures per family (56 hooks), sung heads that also fall, leaping stab figures; Techno/Electro riffs settle their strong notes on the chord they meet.
+- The verses rotate the hook material in an order that starts where the song's plan says, and a verse the plan gives to the keys or the guitar is theirs (the lead no longer opens it with the hook).
+- Whole-phrase comping also for two-bar phrases and on the guitar where the style comps on it (not in Afro and Latin, where the figure is the groove), only under one chord, voiced from a real chord, never over a pattern you chose.
+- Determinism declared for MSVC too (/fp:precise); the cross-platform fingerprint now covers eight genres (Afro, Techno, Electro and Latin added); the GENERATE cost budget is one second.
 
 ## 0.85.0
 

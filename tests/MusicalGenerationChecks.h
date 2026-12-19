@@ -579,11 +579,11 @@ inline void verify(){
         check(counted>=12&&ratio/counted>=1.08,"the drop plays more than the verse, by the plan's density target");
     }
     {   // THE COST BUDGET: GENERATE (song) takes tens of milliseconds on a desktop (2-95 ms, Release, 2026); a pass that
-        // made it ten times slower would make APPLY and NEW FEEL lag. Generous for CI machines and debug-ish builds.
+        // made it ten times slower would make APPLY and NEW FEEL lag. One second: room for slow CI machines, no more.
         double worst=0;
         for(int genre=0;genre<16;++genre){auto song=newProject(genre);const auto t0=std::chrono::steady_clock::now();generate(song,Scope::song,0,0,77);
             worst=std::max(worst,std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count());}
-        check(worst<3000.,"GENERATE stays within its cost budget");
+        check(worst<1000.,"GENERATE stays within its cost budget");
     }
     {   // THE HOOK'S SIGNATURE survives every pass: the last three notes of each drop phrase's opening bar (intervals and
         // sixteenth onsets) match the song's most common head in most phrases, after the whole pipeline has run.

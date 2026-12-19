@@ -38,6 +38,8 @@ if(NOT MSVC)
     # one arithmetic on every platform: Apple clang on arm64 would fuse a*b+c into one rounding (FMA), and a value
     # rounded at a half then lands on another step than on x86 (the fingerprint test caught a lead note)
     target_compile_options(fga_core PRIVATE -ffp-contract=off)
+else()
+    target_compile_options(fga_core PRIVATE /fp:precise)   # the same contract declared for MSVC
 endif()
 if(FGA_BUILD_TESTS)
     enable_testing()
