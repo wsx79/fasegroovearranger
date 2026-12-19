@@ -1,5 +1,13 @@
 # Novità — Fase Groove Arranger
 
+## Non ancora rilasciato
+
+- Fraseggio del lead come funzione della frase: la curva dinamica segue tempo e altezza verso il picco (non l'indice della nota), un respiro prima del picco e un'ultima nota più morbida, il livello base di ogni sezione dal piano del brano, le risposte brevi di una o due note emergono invece di essere abbassate, una frase che toccherebbe 127 scende tutta insieme, e il vibrato è a 5,5 Hz a qualunque tempo.
+- Una linea armonica, non il tono più vicino: sul cambio d'accordo il lead tiene una nota comune, altrimenti preferisce la 3ª o la 7ª del nuovo accordo e il moto contrario al basso; l'ultimo cambio della frase punta alla 3ª (o alla fondamentale). Gli arrivi lunghi su fondamentale o quinta al cambio si spostano sulla guide tone più vicina (uno su due).
+- La risposta interna dell'hook è composta dalla testa: una progressione (una terza sopra o un grado sotto), il suo rivolto, un frammento dell'inizio o il retrogrado.
+- Archetipi del buildup per tutta la band: nell'anteprima del riff il basso suona il ritmo della prima battuta del drop sul pedale, nel drop-out basso e cassa lasciano le ultime due battute al rullo e al pickup; i lift Afro e Latin infittiscono le conga con ghost note crescenti.
+- Con un cantante: la strofa frasa a due o quattro battute (non più sempre quattro), e nel ritornello cantato le esposizioni interne del lead si fanno da parte (due note della testa, poi solo la risposta).
+
 ## 0.86.0
 
 - Fraseggio del lead su una scala che si sente: circa venti passi di velocity dalle note di passaggio al picco della frase, accenti di battuta più marcati, uno scoop di 40 cent nelle note lunghe cantate e un vibrato che cresce da 16 a 32 cent. È scritto sulla griglia scritta prima della performance (ogni ambito e NEW FEEL fraseggiano una take allo stesso modo), una legatura non tiene mai una nota dentro un accordo con cui stona, la corsia di bend che scrive è marcata come sua (una corsia disegnata da te resta, la sua viene ripulita quando la linea smette di piegare), e sotto un cantante il lead accompagna (arco più piccolo, niente legature, niente bend) solo nelle sezioni cantate.

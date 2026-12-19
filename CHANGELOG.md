@@ -1,5 +1,13 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- Lead phrasing as a function of the phrase: the dynamic curve follows time and pitch toward the peak (not the note's index), a breath before the peak and a softer last note, each section's base level from the song plan, short one- or two-note answers stand out instead of being lowered, a phrase that would clip at 127 moves down as a whole, and the vibrato rate is 5.5 Hz at any tempo.
+- A harmonic line, not the nearest tone: on a chord change the lead keeps a common tone, otherwise prefers the new chord's 3rd or 7th and contrary motion to the bass; the last change of a phrase aims at the 3rd (or the root). Long root or fifth arrivals on a change move to the nearest guide tone (one in two).
+- The hook's inner answer is composed from the head: a sequence (a third up or a step down), its inversion, a fragment of its opening, or its retrograde.
+- Build-up archetypes for the whole band: in the riff preview the bass plays the drop's first-bar rhythm on the pedal, in the drop-out the bass and the kick leave the last two bars to the roll and the pickup; Afro and Latin lifts thicken their congas with growing ghost strokes.
+- With a singer: the verse phrases in twos or fours (no longer always four), and in the sung chorus the lead's inner statements step back (two notes of the head, then the answer only).
+
 ## 0.86.0
 
 - Lead phrasing on a scale you hear: about twenty velocity steps from passing notes to the phrase peak, stronger bar accents, a 40-cent scoop into long sung notes and a vibrato growing from 16 to 32 cents. It is written on the written grid before the performance (every scope and NEW FEEL phrase a take the same way), a tie never holds a note into a chord it clashes with, the bend lane it writes is marked as its own (a lane you drew is kept, its own lane is cleared when the line stops bending), and under a singer the lead accompanies (smaller arc, no ties, no bend) in the sung sections only.
