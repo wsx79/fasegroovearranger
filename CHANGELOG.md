@@ -17,6 +17,7 @@
 - The hook's signature is two bars: every drop phrase opens with the song's head and answer (the variation is in the inner statement, later drops included), and the answer is guarded like the head (it returns to its pitch unless that rubs a semitone against the band). Second-bar recall across drop phrases: from 0.48 to 0.70; the head stays at 0.93.
 - Note targets planned before the cells fill the melody: a guide-tone line runs through the chord changes (a common tone, else the nearest step), the note on the change takes it and the weak note before reaches it by step. Non-chord notes on changes in the written melody: from 91 to 38; the counterpoint fixes 94 instead of 114.
 - Phrase comping covers every family: Soulful, Gospel, Neo Soul, Chill and Deep close their verse phrases on the rhythm of the first bar too, never thickening the verse (no more attacks or notes than it replaces, at the bar's own dynamic).
+- Build-up archetypes outside Afro and Latin too: besides the chord ladder, the riff preview (held chords, then the drop's own keys figure growing) and the drop-out (whole chords climbing, then two bars of roll and pickup only). Chosen per song and section; Jackin' keeps its ladder.
 
 ## 0.85.0
 

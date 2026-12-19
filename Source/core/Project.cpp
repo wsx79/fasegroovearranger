@@ -2172,6 +2172,14 @@ static void additiveLift(Project& p,Scope scope,int track,int section,int lastCl
     double cap=1e9;if(si+1<(int)p.sections.size()&&!p.tracks.empty()){int n=0;const double d0=finish,d1=std::min(finish+32.,p.sectionStart(si+1)+p.sections[(size_t)si+1].bars*4.);
         for(size_t ci=0;ci<p.tracks[0].clips.size();++ci){const double cs=p.clipStart(0,(int)ci);for(const auto& q:p.tracks[0].clips[ci].notes)if(cs+q.start>=d0-1e-6&&cs+q.start<d1-1e-6)++n;}
         if(n>0)cap=std::max(2.,.85*n/std::max(1.,(d1-d0)/4.));}   // the drop's notes per bar, before the band passes thin it
+    // THE LIFT'S ARCHETYPE, per song and section: the chord ladder; a preview of the drop's own keys riff; or the drop-out
+    // (held chords that climb, then two bars of only roll and pickup). Jackin' styles keep the jacked ladder.
+    const int archetype=jack?0:(int)(mix(p.settings.seed^(0x2f6b1d3aU+(std::uint32_t)si*0x9e3779b9U))%3);
+    std::vector<std::pair<double,double>> preview;   // the drop's first bar of keys: onset and length per attack, on the 16th grid
+    if(archetype==1&&!p.tracks.empty())for(size_t ci=0;ci<p.tracks[0].clips.size();++ci){const double cs=p.clipStart(0,(int)ci);std::set<long> seen;
+        for(const auto& q:p.tracks[0].clips[ci].notes){const double b=cs+q.start;if(b<finish-1e-6||b>=finish+4.-1./32.)continue;const long k=std::lround((b-finish)*4);if(seen.insert(k).second)preview.push_back({k*.25,std::round(q.length*4)/4.});}}
+    std::sort(preview.begin(),preview.end());
+    if((double)preview.size()*3>cap)preview.clear();   // never busier than the drop it previews (three voices an attack): the ladder then
     if(!idiom)edit(0,[&](Clip& c,double at){clear(c,at,begin,finish);for(int b=0;b<bars;++b){const double bar=begin+b*4.,f=(b+.5)/bars;const auto ch=chordAt(bar);
         const int floor=55+(int)std::lround(9*f);int r=floor+((ch.rootPc-floor)%12+12)%12;std::vector<int> v{r,r+(ch.third>=0?(int)ch.third:4),r+(ch.fifth>=0?(int)ch.fifth:7)};
         for(int k=0;k<b%3;++k){v.push_back(v.front()+12);v.erase(v.begin());}   // the inversion turns every bar
@@ -2181,6 +2189,11 @@ static void additiveLift(Project& p,Scope scope,int track,int section,int lastCl
         while(level>0&&onsets(level)*(int)v.size()>cap){if(v.size()>3)v.pop_back();else --level;}
         if(onsets(level)*(int)v.size()>cap&&v.size()>2)v.pop_back();
         const char* cell=ladder[level];
+        if(archetype==1&&f>=.5&&!preview.empty()){   // RIFF PREVIEW: the drop's own keys figure, growing louder, under the lift's chord
+            for(const auto& [o,l]:preview){if(o>=4.-1e-6)continue;for(int q:v)if(q<=84)add(c,at,bar+o,std::max(.1,std::min(l,1.9)),q,ramp(bar+o,58,98),0);}continue;}
+        if(archetype==2){   // DROP-OUT: whole bars climbing, then the keys leave the last two bars to the roll and the pickup
+            if(b>=bars-2)continue;for(int q:v)if(q<=84)add(c,at,bar,3.9,q,ramp(bar,56,92),0);continue;}
+        if(archetype==1&&f<.5){for(double e:{0.,2.})for(int q:v)if(q<=84)add(c,at,bar+e,1.9,q,ramp(bar+e,56,80),0);continue;}
         for(int s16=0;s16<16;++s16){if(cell[s16]!='x')continue;int len=1;while(s16+len<16&&cell[s16+len]=='.')++len;const double e=s16*.25;
             for(int q:v)if(q<=84)add(c,at,bar+e,std::min(2.,len*.25)-.1,q,ramp(bar+e,60,100)-(s16%4?6:0),0);}}});}
     // Lead pickups use the incoming harmony. Keep space for the first attack.
