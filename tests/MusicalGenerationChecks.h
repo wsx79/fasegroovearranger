@@ -35,6 +35,21 @@ inline void verify(){
             for(int ti=0;ti<(int)song.tracks.size();++ti){if(ti==16||song.tracks[(size_t)ti].mute)continue;sum+=(double)song.tracks[(size_t)ti].clips[s].notes.size();}}return bars>0?sum/bars:0.;};
         const double va=attacks(Section::main),da=attacks(Section::drop);
         if(va>0&&da>0)check(da>=.94*va,"every song's drop plays about as many attacks a bar as its verses, in every genre");}
+    // ONE RECALL POLICY, measured after the whole pipeline on every song of the samples: at each recall (the head of
+    // every sixteen bars of a drop) the answer bar keeps the song's contour (intervals' direction and 16th rhythm of its
+    // first notes) in most recalls of every acoustic genre
+    {double sum=0;int genres=0;
+     for(int g=0;g<numGenres;++g){if(isElectronicGenre(g))continue;int n=0,best=0;std::map<std::pair<std::vector<int>,std::vector<int>>,int> count;
+        for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);std::vector<std::pair<double,int>> line;
+            for(size_t ci=0;ci<song.tracks[leadTrack].clips.size();++ci){const double at=song.clipStart(leadTrack,(int)ci);for(const auto& x:song.tracks[leadTrack].clips[ci].notes)line.push_back({at+x.start,x.pitch});}
+            std::sort(line.begin(),line.end());std::map<std::pair<std::vector<int>,std::vector<int>>,int> mine;
+            for(int s=0;s<(int)song.sections.size();++s){if(song.sections[(size_t)s].type!=Section::drop)continue;
+                for(int ph=0;ph*8<song.sections[(size_t)s].bars;ph+=2){const double w=song.sectionStart(s)+ph*32.;std::pair<std::vector<int>,std::vector<int>> sig;int prev=-1,k=0;
+                    for(const auto& [b,q]:line){if(b<w+4-.1||b>=w+8-.1||k>=5)continue;if(prev>=0)sig.first.push_back((q>prev)-(q<prev));sig.second.push_back((int)std::lround((b-w)*4));prev=q;++k;}
+                    if(sig.second.size()>=3){++mine[sig];++n;}}}
+            int top=0;for(const auto& [k,c]:mine)top=std::max(top,c);best+=top;}
+        if(n>=6){sum+=double(best)/n;++genres;}}
+     check(genres>0&&sum/genres>=.7,"the hook's answer bar returns with its contour at most recalls, in the acoustic genres");}
     for(auto g:{Genre::afroHouse,Genre::latinHouse,Genre::deepHouse,Genre::chill,Genre::techno,Genre::electroHouse}){
         auto song=newProject(int(g));
         generate(song,Scope::song,0,0,34150631u);

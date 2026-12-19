@@ -1,12 +1,17 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.87.0
 
 - Lead phrasing as a function of the phrase: the dynamic curve follows time and pitch toward the peak (not the note's index), a breath before the peak and a softer last note, each section's base level from the song plan, short one- or two-note answers stand out instead of being lowered, a phrase that would clip at 127 moves down as a whole, and the vibrato rate is 5.5 Hz at any tempo.
 - A harmonic line, not the nearest tone: on a chord change the lead keeps a common tone, otherwise prefers the new chord's 3rd or 7th and contrary motion to the bass; the last change of a phrase aims at the 3rd (or the root). Long root or fifth arrivals on a change move to the nearest guide tone (one in two).
 - The hook's inner answer is composed from the head: a sequence (a third up or a step down), its inversion, a fragment of its opening, or its retrograde.
 - Build-up archetypes for the whole band: in the riff preview the bass plays the drop's first-bar rhythm on the pedal, in the drop-out the bass and the kick leave the last two bars to the roll and the pickup; Afro and Latin lifts thicken their congas with growing ghost strokes.
 - With a singer: the verse phrases in twos or fours (no longer always four), and in the sung chorus the lead's inner statements step back (two notes of the head, then the answer only).
+- The drop is the fuller section by what plays too: when the verses play more attacks a bar than the drops, the verses' keys, guitar and pad let off-beat attacks go (sixteenths first, a third of a take at most); under the lead in a drop the guitar keeps its figure's eighths instead of one held chord. Tested per genre and per song.
+- Verse tessitura keeps the harmonic line: a 3rd or 7th moved by the register shift lands on the nearest 3rd or 7th again (verse notes on chord changes: guide tones from 46% to 55%).
+- The harmonic push across a section line leaves out any voice a second away from a note the pad, guitar or lead still sounds there; with fewer than two voices left it does not happen.
+- With a singer, the verse's first lead answer (third bar) opens with the chorus's gesture.
+- One recall policy: every recall of the hook brings back both bars, head and answer; development lives in the inner statements. Tested on the answer's contour after the whole pipeline.
 
 ## 0.86.0
 

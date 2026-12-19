@@ -1,12 +1,17 @@
 # Novità — Fase Groove Arranger
 
-## Non ancora rilasciato
+## 0.87.0
 
 - Fraseggio del lead come funzione della frase: la curva dinamica segue tempo e altezza verso il picco (non l'indice della nota), un respiro prima del picco e un'ultima nota più morbida, il livello base di ogni sezione dal piano del brano, le risposte brevi di una o due note emergono invece di essere abbassate, una frase che toccherebbe 127 scende tutta insieme, e il vibrato è a 5,5 Hz a qualunque tempo.
 - Una linea armonica, non il tono più vicino: sul cambio d'accordo il lead tiene una nota comune, altrimenti preferisce la 3ª o la 7ª del nuovo accordo e il moto contrario al basso; l'ultimo cambio della frase punta alla 3ª (o alla fondamentale). Gli arrivi lunghi su fondamentale o quinta al cambio si spostano sulla guide tone più vicina (uno su due).
 - La risposta interna dell'hook è composta dalla testa: una progressione (una terza sopra o un grado sotto), il suo rivolto, un frammento dell'inizio o il retrogrado.
 - Archetipi del buildup per tutta la band: nell'anteprima del riff il basso suona il ritmo della prima battuta del drop sul pedale, nel drop-out basso e cassa lasciano le ultime due battute al rullo e al pickup; i lift Afro e Latin infittiscono le conga con ghost note crescenti.
 - Con un cantante: la strofa frasa a due o quattro battute (non più sempre quattro), e nel ritornello cantato le esposizioni interne del lead si fanno da parte (due note della testa, poi solo la risposta).
+- Il drop è la sezione più piena anche per quello che suona: quando le strofe hanno più attacchi per battuta dei drop, keys, chitarra e pad della strofa lasciano gli attacchi in levare (prima i sedicesimi, al massimo un terzo della take); sotto il lead nel drop la chitarra tiene gli ottavi della sua figura invece di un solo accordo tenuto. Testato per genere e per brano.
+- La tessitura della strofa conserva la linea armonica: una 3ª o 7ª spostata dal cambio di registro torna sulla 3ª o 7ª più vicina (note della strofa sui cambi d'accordo: guide tone dal 46% al 55%).
+- L'anticipo armonico sul cambio di sezione esclude ogni voce a distanza di seconda da una nota che pad, chitarra o lead suonano ancora lì; se restano meno di due voci non avviene.
+- Con un cantante, la prima risposta del lead nella strofa (terza battuta) si apre con il gesto del ritornello.
+- Una sola politica di richiamo: ogni ritorno dell'hook riporta entrambe le battute, testa e risposta; lo sviluppo vive nelle esposizioni interne. Testato sul contorno della risposta dopo l'intera pipeline.
 
 ## 0.86.0
 

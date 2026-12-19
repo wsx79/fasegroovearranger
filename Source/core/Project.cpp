@@ -3728,9 +3728,10 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh,std::v
 // THE GESTURE IS MATERIAL: the verse is born from the hook. The first phrase of every verse opens with the hook head's
 // first two beats (its rhythm and its contour, in the verse's own register, its strong notes on the chord), so the
 // motif leadMotifs then develops through the verse is the chorus's gesture heard early, and the drop answers a promise.
-// The rest of the bar keeps the verse's own line; a singer's verse (VOCALS PRESENT) is left to its answers.
+// The rest of the bar keeps the verse's own line. Under a singer (VOCALS PRESENT) the gesture opens the lead's first
+// answer instead, in the third bar, after the voice's two: the answers speak the chorus's material too.
 static void verseFromHook(Project& p,const std::function<bool(int,int)>& fresh){
-    if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre)||p.settings.vocalsPresent)return;auto& t=p.tracks[(size_t)leadTrack];
+    if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre))return;auto& t=p.tracks[(size_t)leadTrack];
     if(t.locked||t.instrument=="sample"||t.engine.pattern>=0||t.freeTimeline)return;
     int first=-1;for(int si=0;si<(int)p.sections.size();++si)if(p.sections[(size_t)si].type==Section::drop){first=si;break;}
     if(first<0||first>=(int)t.clips.size())return;
@@ -3752,7 +3753,7 @@ static void verseFromHook(Project& p,const std::function<bool(int,int)>& fresh){
         return m;};
     for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<4||!fresh(leadTrack,(int)ci))continue;
         const double at=p.clipStart(leadTrack,(int)ci),len=p.clipLength(leadTrack,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].type!=Section::main)continue;
-        const double w0=p.sectionStart(si)-at,w1=w0+2.;if(w0<0||w1>len)continue;
+        const double w0=p.sectionStart(si)-at+(p.settings.vocalsPresent?8.:0.),w1=w0+2.;if(w0<0||w1>len)continue;   // under a singer: the lead's first answer (the third bar) carries the gesture
         std::vector<Note> window;for(const auto& n:c.notes)if(n.start>=w0-1./32.&&n.start<w1-1./32.)window.push_back(n);
         if(window.empty())continue;   // a verse that opens on a rest keeps it
         if(plan.at(si).soloist!=leadTrack)continue;   // a verse that is the keys' or the guitar's: the lead does not open it in front
@@ -4892,6 +4893,12 @@ static void anticipateChanges(Project& p,Scope scope,int track,int section,int l
         if((size_t)si<written[3].size()&&written[3][(size_t)si]==c.notes)continue;   // given back as it was: already gestured
         const auto& next=t.clips[(size_t)si+1].notes;std::vector<Note> chord;for(const auto& n:next)if(n.start<.09)chord.push_back(n);if(chord.size()<2)continue;
         const double len=p.clipLength(0,si),push=len-.5;
+        // collisions: a pushed voice a second away from a note the pad, the guitar or the lead still sounds there (the
+        // old chord's last word) stays out; a push left with fewer than two voices does not happen
+        {std::vector<int> held;for(int ot:{2,3,leadTrack}){if(ot>=(int)p.tracks.size()||p.tracks[(size_t)ot].mute)continue;const auto& o=p.tracks[(size_t)ot];
+            for(size_t oc=0;oc<o.clips.size();++oc){const double os=p.clipStart(ot,(int)oc);for(const auto& n:o.clips[oc].notes){const double b=os+n.start;if(b<line-1e-6&&b+n.length>line-.5+1e-6)held.push_back(n.pitch);}}}
+         chord.erase(std::remove_if(chord.begin(),chord.end(),[&](const Note& n){return std::any_of(held.begin(),held.end(),[&](int q){const int d=((n.pitch-q)%12+12)%12;return d==1||d==2||d==10||d==11;});}),chord.end());
+         if(chord.size()<2)continue;}
         c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=push-.07;}),c.notes.end());
         for(auto& n:c.notes)if(n.start+n.length>push)n.length=std::max(1./16.,push-n.start);
         for(auto n:chord){n.start=push;n.length=.45;n.velocity=std::max(1,n.velocity-8);c.notes.push_back(n);}
@@ -5400,7 +5407,7 @@ static void removeFragments(Clip& clip){
 }
 
 // ONE HOOK PER SONG: the first drop's opening two bars of lead are the song's hook. Every drop opens with both bars.
-// Internal returns can keep a newly played answer (rests stay rests, a singer's song keeps its own line): moved onto the chords it meets (its
+// Every return states both bars (rests stay rests, a singer's song keeps its own line): moved onto the chords it meets (its
 // strong notes to the nearest chord tone, the others to the scale), and in the last of two or more drops an octave
 // up when the register allows, the final chorus. The rest of each phrase keeps its development.
 static void hookReturn(Project& p,const std::function<bool(int,int)>& fresh){
@@ -5440,9 +5447,11 @@ static void hookReturn(Project& p,const std::function<bool(int,int)>& fresh){
                 const bool sameChord=originHarmony.key==harmony.key&&originHarmony.scale==harmony.scale&&then.rootPc==now.rootPc&&then.third==now.third&&then.fifth==now.fifth&&then.seventh==now.seventh;
                 if(!sameChord&&(strong?!chordTone(q,b):!inScale(q))){for(int k=1;k<=3;++k){if(strong?chordTone(q-k,b):inScale(q-k)){q-=k;break;}if(strong?chordTone(q+k,b):inScale(q+k)){q+=k;break;}}}
                 Note n;n.start=std::max(0.,b-at);n.length=std::max(.05,std::min(h.len,w+8-b-1./64.));n.pitch=std::clamp(q,0,127);const Note* near=&was.front();for(const auto& o:was)if(std::abs(o.start-n.start)<std::abs(near->start-n.start))near=&o;n.velocity=std::clamp(near->velocity+(lift?6:0),1,127);n.lane=0;reprise.push_back(n);}
-            // On an internal recall keep the recognisable head, but let
-            // the already harmonised answer survive if it joins smoothly.
-            if(phrase>0 && !isElectronicGenre(p.settings.genre)){
+            // ONE RECALL POLICY: every recall brings back both bars, the head and its answer (the two-bar signature); the
+            // development lives in the inner statements, never in the recall. (An internal recall once kept a played
+            // answer instead of the song's; that exception is off.)
+            constexpr bool keepPlayedAnswer=false;
+            if(keepPlayedAnswer && phrase>0 && !isElectronicGenre(p.settings.genre)){
                 const auto second=[&](const Note& n){return at+n.start>=w+4.-1./32.;};
                 const auto split=std::find_if(reprise.begin(),reprise.end(),second);
                 const auto reply=std::find_if(was.begin(),was.end(),second);
@@ -5666,9 +5675,13 @@ static void leadRole(Project& p,const std::function<bool(int,int)>& fresh){
          auto inScale=[&](int q){const int pc=((q-h.key)%12+12)%12;return std::find(iv.begin(),iv.end(),pc)!=iv.end();};
          auto stepDown=[&](int q){do --q;while(q>0&&!inScale(q));return q;};
          auto chordTone=[&](int q,double b){const auto ch=chordAtBeat(h,at+b+.01);const int r=((q-ch.rootPc)%12+12)%12;return r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12);};
+         // a guide tone (the chord's 3rd or 7th) moved by the transposition lands on the nearest guide tone again: the line
+         // keeps naming the harmony where it did
+         auto guide=[&](int q,double b){const auto ch=chordAtBeat(h,at+b+.01);const int r=((q-ch.rootPc)%12+12)%12;return r==ch.third%12||(ch.seventh>0&&r==ch.seventh%12);};
+         auto keepGuide=[&](int from,int q,double b){if(!guide(from,b)||guide(q,b))return q;for(int d:{-1,1,-2,2})if(guide(q+d,b)&&inScale(q+d))return q+d;return q;};
          auto lower=[&](size_t a,size_t b,int steps){for(size_t k=a;k<b;++k){auto& n=c.notes[k];const bool diatonic=inScale(n.pitch);int q=n.pitch;for(int s2=0;s2<steps;++s2)q=diatonic?stepDown(q):q-2;
                 const bool closes=p.settings.vocalsPresent&&(k+1>=c.notes.size()||c.notes[k+1].start-(n.start+n.length)>=.5);   // under a singer the note that ends an answer lands on the chord
-                const bool strong=closes||n.length>=1.||std::abs(n.start-std::round(n.start))<.05;if(strong&&!chordTone(q,n.start))for(int d:{-1,1,-2,2})if(chordTone(q+d,n.start)&&inScale(q+d)){q+=d;break;}
+                const bool strong=closes||n.length>=1.||std::abs(n.start-std::round(n.start))<.05;if(strong&&!chordTone(q,n.start))for(int d:{-1,1,-2,2})if(chordTone(q+d,n.start)&&inScale(q+d)){q+=d;break;}q=keepGuide(n.pitch,q,n.start);
                 if(q>=t.engine.rangeLow&&q!=n.pitch){n.pitch=q;changed=true;}}};
          if(chorus>0&&!c.notes.empty()){std::vector<int> v;for(const auto& n:c.notes)v.push_back(n.pitch);std::nth_element(v.begin(),v.begin()+(long)v.size()/2,v.end());
             const double climb=mains>1?double(sp.occurrence)/(mains-1):1.;const int median=v[v.size()/2],target=(int)std::lround(chorus-5.+4.*climb);int steps=0;for(int q=median;q>target&&steps<7;q=stepDown(q))++steps;
@@ -5681,7 +5694,7 @@ static void leadRole(Project& p,const std::function<bool(int,int)>& fresh){
                 for(int q=median,h2=high;q<target-7&&up<5;){const int nq=stepUp(q),nh=stepUp(h2);if(nh>std::min(ceiling,t.engine.rangeHigh))break;q=nq;h2=nh;++up;}
                 if(up>0){for(size_t k=0;k<c.notes.size();++k){auto& n=c.notes[k];const bool diatonic=inScale(n.pitch);int q=n.pitch;for(int s2=0;s2<up;++s2)q=diatonic?stepUp(q):q+2;
                         const bool closes=p.settings.vocalsPresent&&(k+1>=c.notes.size()||c.notes[k+1].start-(n.start+n.length)>=.5);
-                        const bool strong=closes||n.length>=1.||std::abs(n.start-std::round(n.start))<.05;if(strong&&!chordTone(q,n.start))for(int d:{1,-1,2,-2})if(chordTone(q+d,n.start)&&inScale(q+d)){q+=d;break;}
+                        const bool strong=closes||n.length>=1.||std::abs(n.start-std::round(n.start))<.05;if(strong&&!chordTone(q,n.start))for(int d:{1,-1,2,-2})if(chordTone(q+d,n.start)&&inScale(q+d)){q+=d;break;}q=keepGuide(n.pitch,q,n.start);
                         if(q<=std::min(ceiling,t.engine.rangeHigh)&&q!=n.pitch){n.pitch=q;changed=true;}}}}}
          if(ceiling<128)for(size_t a=0;a<c.notes.size();){size_t b=a;const double bar2=std::floor(c.notes[a].start/8.+1e-9);while(b<c.notes.size()&&std::floor(c.notes[b].start/8.+1e-9)==bar2)++b;
             int top=0;for(size_t k=a;k<b;++k)top=std::max(top,c.notes[k].pitch);int steps=0;for(int q=top;q>ceiling&&steps<7;q=stepDown(q))++steps;
@@ -6131,7 +6144,8 @@ static void tradeAttacks(Project& p,const std::function<bool(int,int)>& fresh){
             part.edit=ti!=focus&&ti!=leadTrack&&!t.locked&&!c.locked&&t.instrument!="sample"&&fresh(ti,si);
             for(size_t j=0;j<c.notes.size();++j){const double b=part.at+c.notes[j].start;if(b<s0-1e-6||b>=s1)continue;part.attacks[std::lround(b*4)].push_back(j);}
             parts.push_back(std::move(part));}
-        // THE DECLARED CEILING: at most this many melodic parts attack one offbeat (two, three in Afro and Latin), and never
+        // THE DECLARED CEILING (a ceiling, not a target: where two parts or fewer meet, the interlock does nothing by design):
+        // at most this many melodic parts attack one offbeat (two, three in Afro and Latin), and never
         // fewer than two: one part alone on every offbeat would starve the comp, and a floor of one would differ by scope
         const size_t room=(size_t)grammar(p.settings.genre).interlock;   // the style's own layering: two parts, three in Afro and Latin
         // the rhythm section counts: an offbeat the bass, the kick or (in Afro and Latin) the congas already play leaves one
