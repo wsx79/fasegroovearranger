@@ -1,13 +1,18 @@
 # Novità — Fase Groove Arranger
 
-## Non ancora rilasciato
+## 0.89.0
 
 - Firma composta per intero: la risposta d'apertura dell'hook (la battuta che ogni richiamo riporta) nasce dalla testa, con una forma per brano (sequenza una terza sopra o un grado sotto, inversione, retrogrado) e chiude su una nota dell'accordo; lo sviluppo interno usa un'altra forma. Richiamo invariato (testa 0,93, risposta 0,84).
 - Hook elettronico scritto, non campionato: la battuta di risposta del riff è composta dalla prima (sequenza una terza sopra o un grado sotto, una scelta per brano, ultima nota su una nota dell'accordo); la seconda battuta dell'engine resta lo sviluppo tra le teste. Il primo drop porta anch'esso la risposta composta. Richiamo Techno ed Electro 1,00.
 - Il bend segue la nota suonata: scoop e vibrato si spostano sull'attacco eseguito dopo performance, richiami e anticipazioni (prima restavano sull'attacco scritto); un bend senza la sua nota sparisce.
-- Guide tone anche nel drop: gli arrivi lunghi su fondamentale o quinta passano alla 3ª/7ª fuori dalle due battute dell'hook (guide tone nel drop dal 39% al 42%).
+- Guide tone anche nel drop: gli arrivi lunghi su fondamentale o quinta passano alla 3ª/7ª fuori dalle due battute dell'hook.
 - Drop più pieno in attacchi veri (un accordo conta uno): prima il drop riempie (accordi tenuti di tastiere e chitarra ribattuti sull'ottavo in levare), poi il verse si dirada; anche Techno ed Electro. La batteria del verse respira: hi-hat chiuso e shaker in sedicesimi e ghost leggeri del rullante (non dove il clap lo raddoppia) si diradano quando la sezione ritmica del verse è più fitta di quella del drop. Drop/verse in attacchi ≥0,99 in ogni genere (il test chiede ≥0,98 su ogni brano).
 - Clave Latin dal pattern: la maschera è ciò che il rim ripete in metà dei cicli di due battute, non ogni colpo (fill ed extra non la allargano).
+- Fraseggio assoluto per costruzione: ogni frase del lead prende il livello mediano di ciò che riceve e la forma della curva al posto delle differenze proprie delle note, quindi rifrasare una linea già frasata non la cambia; il livello per sezione (verse più indietro, drop finale più avanti) si applica una volta sola, con la curva di energia.
+- Interlock anche con la voce e negli stili elettronici: il tetto di parti melodiche sullo stesso levare vale ovunque (prima la voce o Techno/Electro/Dance Stabs lo disattivavano); la linea del lead resta guida e non cede attacchi.
+- Pool dell'hook con intervalli memorabili: un brano su quattro prende la figura della sua famiglia con salto caratteristico (quinta in su e discesa per grado, quarta ribattuta, pulsazione sulla quarta, la quinta dell'anthem).
+- Respiro strutturale: dove una nota corre legata nel confine della frase di due battute e la successiva parte lì, finisce un ottavo prima; anacrusi e note lunghe tenute oltre la stanghetta restano.
+- Il buildup anticipa il drop finale: due battute prima dell'ultimo drop il lead cita l'apertura del suo hook (i primi due movimenti, più piano), poi tace fino all'anacrusi.
 
 ## 0.88.0
 

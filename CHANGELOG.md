@@ -1,13 +1,18 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.89.0
 
 - A wholly composed signature: the hook's opening answer (the bar every recall brings back) grows from the head, one form per song (a sequence a third up or a step down, the inversion, the retrograde), and closes on a chord tone; the inner development takes another form. Recall unchanged (head 0.93, answer 0.84).
 - A written electronic hook, not a sampled one: the riff's answer bar is composed from its first (a sequence a third up or a step down, one choice per song, the last note on a chord tone); the engine's second bar stays the development between the heads. The first drop carries the composed answer too. Techno and Electro recall 1.00.
 - The bend follows the played note: scoop and vibrato move onto the performed onset after the performance, the recalls and the pushes (they used to stay on the written onset); a bend whose note is gone leaves.
-- Guide tones in the drop too: long arrivals on the root or fifth move to the 3rd/7th outside the hook's two bars (drop guide tones from 39% to 42%).
+- Guide tones in the drop too: long arrivals on the root or fifth move to the 3rd/7th outside the hook's two bars.
 - A fuller drop in true attacks (a chord counts once): the drop fills first (held keys and guitar chords struck again on the off-beat 8th), then the verse thins; Techno and Electro too. The verse's drums breathe: closed-hat and shaker 16ths and soft snare ghosts (not where a clap doubles the snare) thin when the verse's rhythm section is busier than the drop's. Drop/verse in attacks ≥0.99 in every genre (the test asks ≥0.98 of every song).
 - Latin clave from the pattern: the mask is what the rim repeats in half the two-bar cycles, not every stroke (fills and extras no longer widen it).
+- Absolute phrasing by construction: each lead phrase takes the median level of what it receives and the curve's shape replaces the notes' own differences, so re-phrasing a phrased line leaves it unchanged; the per-section level (verse back, final drop forward) is applied once, with the energy curve.
+- Interlock with the singer and in the electronic styles too: the ceiling on melodic parts sharing an offbeat holds everywhere (vocals or Techno/Electro/Dance Stabs used to switch it off); the lead line stays the guide and gives up no attacks.
+- Hook pools with memorable intervals: one song in four takes its family's figure with a characteristic leap (up a fifth and down by step, a repeated fourth, a pulse on the fourth, the anthem's fifth).
+- Structural breath: where a note runs legato into the two-bar phrase boundary and the next one starts there, it ends an 8th early; pickups and long notes held over the bar line keep their length.
+- The build-up previews the final drop: two bars before the last drop the lead quotes the opening of its hook (the first two beats, softer), then rests until the pickup.
 
 ## 0.88.0
 
