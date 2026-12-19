@@ -5522,7 +5522,8 @@ static void leadCounterpoint(Project& p,const std::function<bool(int,int)>& fres
 // the final drop). And the verse stays under the chorus: a verse higher than the chorus on average sings an octave
 // lower, and its notes above the first drop's top fold into the chord a step or two below it, so the drop is the song's height. Decided on the written grid, by position and pitch.
 static void leadRole(Project& p,const std::function<bool(int,int)>& fresh){
-    if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre)||p.settings.vocalsPresent)return;auto& t=p.tracks[(size_t)leadTrack];
+    // with a singer too: the lead's answers between the sung lines keep the verse's tessitura under the chorus
+    if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre))return;auto& t=p.tracks[(size_t)leadTrack];
     if(t.locked||t.mute||t.freeTimeline||t.instrument=="sample"||t.engine.pattern>=0)return;
     const auto plan=identity(p);
     int firstDrop=-1;for(int si=0;si<(int)p.sections.size();++si)if(p.sections[(size_t)si].type==Section::drop){firstDrop=si;break;}
@@ -5542,7 +5543,8 @@ static void leadRole(Project& p,const std::function<bool(int,int)>& fresh){
          auto stepDown=[&](int q){do --q;while(q>0&&!inScale(q));return q;};
          auto chordTone=[&](int q,double b){const auto ch=chordAtBeat(h,at+b+.01);const int r=((q-ch.rootPc)%12+12)%12;return r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12);};
          auto lower=[&](size_t a,size_t b,int steps){for(size_t k=a;k<b;++k){auto& n=c.notes[k];const bool diatonic=inScale(n.pitch);int q=n.pitch;for(int s2=0;s2<steps;++s2)q=diatonic?stepDown(q):q-2;
-                const bool strong=n.length>=1.||std::abs(n.start-std::round(n.start))<.05;if(strong&&!chordTone(q,n.start))for(int d:{-1,1,-2,2})if(chordTone(q+d,n.start)&&inScale(q+d)){q+=d;break;}
+                const bool closes=p.settings.vocalsPresent&&(k+1>=c.notes.size()||c.notes[k+1].start-(n.start+n.length)>=.5);   // under a singer the note that ends an answer lands on the chord
+                const bool strong=closes||n.length>=1.||std::abs(n.start-std::round(n.start))<.05;if(strong&&!chordTone(q,n.start))for(int d:{-1,1,-2,2})if(chordTone(q+d,n.start)&&inScale(q+d)){q+=d;break;}
                 if(q>=t.engine.rangeLow&&q!=n.pitch){n.pitch=q;changed=true;}}};
          if(chorus>0&&!c.notes.empty()){std::vector<int> v;for(const auto& n:c.notes)v.push_back(n.pitch);std::nth_element(v.begin(),v.begin()+(long)v.size()/2,v.end());
             const double climb=mains>1?double(sp.occurrence)/(mains-1):1.;const int median=v[v.size()/2],target=(int)std::lround(chorus-5.+4.*climb);int steps=0;for(int q=median;q>target&&steps<7;q=stepDown(q))++steps;

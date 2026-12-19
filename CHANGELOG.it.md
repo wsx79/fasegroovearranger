@@ -12,6 +12,7 @@
 - Il piano del brano si calcola una volta per forma e si riusa nei circa venti passaggi che lo leggono; FGA_PASS_TIMING=1 stampa il costo di ogni passaggio.
 - Il drop è il picco in ogni brano, non in media: suona almeno il 6% sopra la strofa che lo precede (in un brano con un solo drop restava al livello della strofa). Un test lo verifica brano per brano in tutti i sedici generi.
 - L'impronta multipiattaforma copre tutti i sedici generi con due seed ciascuno.
+- Col cantante il lead tiene la tessitura della strofa: le risposte tra le frasi cantate stanno sotto il ritornello (note sopra il tetto del ritornello: da 71 a 2 su circa 600) e chiudono su una nota dell'accordo.
 
 ## 0.85.0
 

@@ -12,6 +12,7 @@
 - The song plan is computed once per form and reused by the twenty or so passes that read it; FGA_PASS_TIMING=1 prints each pass's cost.
 - The drop is the peak in every song, not on average: it plays at least 6% above the verse before it (in a one-drop song it stayed at the verse's level). A test checks it song by song in all sixteen genres.
 - The cross-platform fingerprint covers all sixteen genres with two seeds each.
+- With a singer the lead keeps the verse's tessitura: its answers between the sung lines sit under the chorus (notes above the chorus's top: from 71 to 2 in about 600) and close on a chord tone.
 
 ## 0.85.0
 
