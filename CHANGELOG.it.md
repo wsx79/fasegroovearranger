@@ -1,5 +1,10 @@
 # Novità — Fase Groove Arranger
 
+## Non ancora rilasciato
+
+- Fraseggio del lead su una scala che si sente: circa venti passi di velocity dalle note di passaggio al picco della frase, accenti di battuta più marcati, uno scoop di 40 cent nelle note lunghe cantate e un vibrato che cresce da 16 a 32 cent. È scritto sulla griglia scritta prima della performance (ogni ambito e NEW FEEL fraseggiano una take allo stesso modo), una legatura non tiene mai una nota dentro un accordo con cui stona, la corsia di bend che scrive è marcata come sua (una corsia disegnata da te resta, la sua viene ripulita quando la linea smette di piegare), e sotto un cantante il lead accompagna (arco più piccolo, niente legature, niente bend) solo nelle sezioni cantate.
+- L'ordine dei passaggi è un contratto: i silenzi del drop si decidono dopo tutti i passaggi che scrivono l'hook, la chiamata dell'hook è protetta per ultima (una nota della testa spostata di meno di mezzo movimento torna al suo attacco), e Techno/Electro hanno un solo sistema di ripetizione (l'hook elettronico, nessun timbro dell'hook sopra). Il gesto unico per brano ora è un'ottava battuta lasciata alla band in un drop successivo, prima che l'hook ritorni.
+
 ## 0.85.0
 
 - La firma dell'hook sopravvive a tutto l'arrangiamento: la figura del repertorio di ogni famiglia è la melodia (nessuna sovrascrittura di forma o ritmo per brano), la testa è ancorata all'accordo sotto la sua prima nota e mantiene i suoi intervalli (solo una nota da evitare su un tempo forte si sposta), un ritornello successivo più alto sposta l'intera testa di un'ottava invece di ripiegarla sotto il tetto, e la frase d'apertura di ogni frase di otto battute del drop mantiene note e attacchi dopo i passaggi successivi. Riconoscibilità della testa tra le frasi del drop: da 0,85 a 0,88 in media, 1,00 in sei generi.

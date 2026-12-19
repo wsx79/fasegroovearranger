@@ -5277,7 +5277,7 @@ static void removeFragments(Clip& clip){
 // strong notes to the nearest chord tone, the others to the scale), and in the last of two or more drops an octave
 // up when the register allows, the final chorus. The rest of each phrase keeps its development.
 static void hookReturn(Project& p,const std::function<bool(int,int)>& fresh){
-    if((int)p.tracks.size()<=leadTrack||p.settings.vocalsPresent)return;auto& t=p.tracks[(size_t)leadTrack];
+    if((int)p.tracks.size()<=leadTrack||p.settings.vocalsPresent||isElectronicGenre(p.settings.genre))return;auto& t=p.tracks[(size_t)leadTrack];   // Techno and Electro: electronicHook is their one repetition system
     if(t.locked||t.mute||t.instrument=="sample"||t.engine.pattern>=0||t.freeTimeline)return;
     std::vector<int> drops;for(int si=0;si<(int)p.sections.size();++si)if(p.sections[(size_t)si].type==Section::drop&&p.sections[(size_t)si].bars>=4)drops.push_back(si);
     if(drops.empty())return;
@@ -5705,8 +5705,9 @@ static void electronicHook(Project& p,const std::function<bool(int,int)>& fresh)
 }
 // DROP DRAMATURGY: density tells the story. Before the song's peak (the highest note of the last drop) the line
 // thins: in the bar leading to it only the notes on the beat stay, so the peak arrives out of air. And once per song
-// (one song in two, a drop after the first) the lead lets the drop land without it: it enters on beat three of the
-// first bar, the band carrying the downbeat. Decided on the written grid.
+// (one song in two, a drop after the first) the lead breathes out the eighth bar: the band alone carries the bar
+// before the hook comes back (every drop still opens with the hook and its pickup). It runs after every pass that
+// writes the hook, so nothing fills those silences again.
 static void dropDramaturgy(Project& p,const std::function<bool(int,int)>& fresh){
     if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre)||p.settings.vocalsPresent)return;auto& t=p.tracks[(size_t)leadTrack];
     if(t.locked||t.instrument=="sample"||t.engine.pattern>=0||t.freeTimeline)return;
@@ -5725,26 +5726,41 @@ static void dropDramaturgy(Project& p,const std::function<bool(int,int)>& fresh)
     if(drops.size()>=2&&(mix(plan.seed^0x1f83d9abU)&1)){   // the late entry, in one drop after the first
         const int si=drops[1+mix(plan.seed^0x5be0cd19U)%(drops.size()-1)];const double s0=p.sectionStart(si);const int ci=clipAt(s0+.01);
         if(usable(ci)){auto& c=t.clips[(size_t)ci];const double a=p.clipStart(leadTrack,ci);size_t before=0,after=0;
-            for(const auto& n:c.notes){const double b=a+n.start-s0;if(b>=-1./32.&&b<2.-1./32.)++before;else if(b>=2.-1./32.&&b<4.)++after;}
-            if(before&&after)c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){const double b=a+n.start-s0;return b>=-1./32.&&b<2.-1./32.;}),c.notes.end());}
+            for(const auto& n:c.notes){const double b=a+n.start-s0;if(b>=28.-1./32.&&b<32.-1./32.)++before;else if(b>=24.-1./32.&&b<28.-1./32.)++after;}
+            if(before&&after&&p.sections[(size_t)si].bars>=12)c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){const double b=a+n.start-s0;return b>=28.-1./32.&&b<32.-1./32.;}),c.notes.end());}
     }
 }
-// PHRASING: the lead is played as a sung line, not a grid of equal hits. Each phrase (notes joined by less than a beat's
-// rest, at most eight bars) rises in velocity to its highest note and releases after it; the bar's downbeat leans in,
-// beat three a little, an offbeat sixteenth stays light, a syncopated long note is pushed. A sung family (and a legato
-// player) ties its steps (each note ends exactly where the next begins), a chopped one is clipped
-// short, and a sung line's long notes scoop into pitch and open into a gentle vibrato on the pitch-bend lane (a lane
-// you locked is kept). Decided on the written notes only, so every scope phrases a take the same way.
+// PHRASING: the lead is played as a sung line, not a grid of equal hits, on a scale a listener hears. Each phrase (notes
+// joined by less than a beat's rest, at most eight bars) rises about twenty velocity steps from its passing notes to its
+// highest note and releases after it; the downbeat leans in, beat three a little, an offbeat sixteenth stays light, a
+// syncopated long note is pushed. A sung family (and a legato player) ties its steps (each note ends where the next
+// begins, never held into a chord it clashes with), a chopped one is clipped short, and a sung line's long notes scoop
+// up into pitch (about 40 cents under) and open into a vibrato that grows from 16 to 32 cents (pitch-bend range of two
+// semitones). Written on the written grid before the performance plays it, so every scope and NEW FEEL phrase a take
+// the same way. The bend lane it writes is its own (its points carry a mark): a lane you drew or locked is kept, its own
+// lane is cleared when the line no longer bends. Under a singer the lead accompanies: a smaller arc, no ties, no bend.
+static constexpr double autoBendMark=1e-6;
+static bool autoBendLane(const VolumeAutomation& lane){return std::all_of(lane.points.begin(),lane.points.end(),[](const VolumePoint& x){return x.curve==autoBendMark;});}
 static void leadPhrasing(Project& p,const std::function<bool(int,int)>& fresh){
     if((int)p.tracks.size()<=leadTrack)return;auto& t=p.tracks[(size_t)leadTrack];
     if(t.locked||t.instrument=="sample"||t.engine.pattern>=0)return;
     const auto family=identity(p).family;const auto& style=leadStyle(p.settings.genre);
     const bool sung=family==HookFamily::sung||style.legato,chopped=!sung&&family==HookFamily::chopped;
-    const bool bend=sung&&!isElectronicGenre(p.settings.genre);
-    for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<2||!fresh(leadTrack,(int)ci))continue;
-        const double beats=p.clipLength(leadTrack,(int)ci);
+    for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||!fresh(leadTrack,(int)ci))continue;
+        // the singer sings in the body of the song: intros and outros stay the instrumental take
+        const int sec=p.sectionAtBeat(p.clipStart(leadTrack,(int)ci)+.01);const auto type=sec>=0?p.sections[(size_t)sec].type:Section::intro;
+        const bool singer=p.settings.vocalsPresent&&type!=Section::intro&&type!=Section::outro;
+        const bool bend=sung&&!singer&&!isElectronicGenre(p.settings.genre);const long arc=singer?4:10;
+        auto& lane=c.expression[2];const bool ownLane=!lane.locked&&autoBendLane(lane);
+        if(ownLane&&!lane.points.empty()){lane.points.clear();lane.enabled=false;}
+        if(c.notes.size()<2)continue;
+        const double beats=p.clipLength(leadTrack,(int)ci),at=p.clipStart(leadTrack,(int)ci);
         std::stable_sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});
         auto& n=c.notes;
+        auto fits=[&](int pitch,double from,double to){   // the held note is a tone of every chord it is held into
+            const int si=p.sectionAtBeat(at+from+.01);if(si<0)return false;const auto h=activeHarmony(p,si);
+            for(double b=std::ceil(from*2)/2;b<to-1e-6;b+=.5){const auto ch=chordAtBeat(h,at+b+.01);const int r=((pitch-ch.rootPc)%12+12)%12;
+                if(!(r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12)))return false;}return true;};
         for(size_t i=0;i<n.size();){size_t j=i+1;
             while(j<n.size()&&n[j].start-(n[j-1].start+n[j-1].length)<1.&&std::floor(n[j].start/32+1e-9)==std::floor(n[i].start/32+1e-9))++j;
             size_t peak=i;for(size_t k=i;k<j;++k)if(n[k].pitch>n[peak].pitch||(n[k].pitch==n[peak].pitch&&n[k].length>n[peak].length))peak=k;
@@ -5752,29 +5768,31 @@ static void leadPhrasing(Project& p,const std::function<bool(int,int)>& fresh){
                 // where the note sits between the phrase's start, its peak and its end, as an exact fraction num/den
                 long num=0,den=1;if(j-i>=3){if(k<=peak){num=peak==i?1:long(k-i);den=peak==i?1:long(peak-i);}else{den=long(std::max<size_t>(1,j-1-peak));num=den-long(k-peak);}}
                 const double beat=std::fmod(n[k].start+1e-6,4.),sub=std::fmod(n[k].start+1e-6,1.);
-                int accent=beat<.05?4:std::abs(beat-2.)<.05?2:sub>.2&&sub<.3?-3:sub>.7&&sub<.8?-3:0;
-                if(sub>.2&&n[k].length>=.75)accent=3;   // a syncopated long note is pushed
-                const long twice=24*num-12*den;const int curve=int((twice>=0?twice+den:twice-den)/(2*den))-(k+1==j&&j-i>=3?3:0);   // -6..+6, rounded half away from zero in integers
+                int accent=beat<.05?6:std::abs(beat-2.)<.05?3:sub>.2&&sub<.3?-5:sub>.7&&sub<.8?-5:0;
+                if(sub>.2&&n[k].length>=.75)accent=4;   // a syncopated long note is pushed
+                if(singer)accent/=2;
+                const long twice=arc*(4*num-2*den);const int curve=int((twice>=0?twice+den:twice-den)/(2*den))-(k+1==j&&j-i>=3?4:0);   // -arc..+arc, rounded half away from zero in integers
                 n[k].velocity=std::clamp(n[k].velocity+curve+accent,1,127);}
             for(size_t k=i;k+1<j;++k){const double gap=n[k+1].start-n[k].start;if(gap<=1./16.)continue;
-                if(sung&&n[k+1].pitch!=n[k].pitch&&n[k+1].start-(n[k].start+n[k].length)<.3)n[k].length=std::min(gap,beats-n[k].start);   // tied: it ends where the next note starts (the line stays monophonic)
+                if(sung&&!singer&&n[k+1].pitch!=n[k].pitch&&n[k+1].start-(n[k].start+n[k].length)<.3&&fits(n[k].pitch,n[k].start+n[k].length,n[k+1].start))n[k].length=std::min(gap,beats-n[k].start);   // tied: it ends where the next note starts (the line stays monophonic)
                 else if(chopped&&n[k].length<.5)n[k].length=std::max(1./16.,std::min(n[k].length,gap*.6));}
             i=j;}
-        if(!bend||c.expression[2].locked)continue;
-        auto& lane=c.expression[2];lane.points.clear();
+        if(!bend||!ownLane)continue;
+        auto point=[&](double b,double v){lane.points.push_back({b,v,autoBendMark});};
         for(size_t k=0;k<n.size();++k){if(n[k].length<1.)continue;
             const double a=n[k].start,e=std::min(a+n[k].length,k+1<n.size()?n[k+1].start:beats);if(e-a<1.)continue;
-            lane.points.push_back({a,.47,0});lane.points.push_back({a+.125,.5,0});   // the scoop: about a quarter tone under, into the note
-            if(e-a>=1.5){const double from=a+(e-a)*.45,to=e-.125;int half=0;   // the vibrato opens in the second half
-                for(double b=from;b<to;b+=1./6.,++half){const double depth=.006*std::min(1.,(b-from)/.5);lane.points.push_back({b,.5+((half&1)?-depth:depth),0});}}
-            lane.points.push_back({e-1./32.,.5,0});}
+            point(a,.40);point(a+.1875,.5);   // the scoop: about 40 cents under, into the note
+            if(e-a>=1.5){const double from=a+(e-a)*.4,to=e-.125;int half=0;   // the vibrato opens in the second half and grows
+                for(double b=from;b<to;b+=1./6.,++half){const double depth=.04+.04*std::min(1.,(b-from)/1.);point(b,.5+((half&1)?-depth:depth));}}
+            point(e-1./32.,.5);}
         lane.enabled=!lane.points.empty();
         std::stable_sort(lane.points.begin(),lane.points.end(),[](const VolumePoint& a,const VolumePoint& b){return a.beat<b.beat;});}
 }
 // HEAD GUARD: every statement of the hook keeps its head. Within a statement the notes return to the written intervals
 // and onsets (a whole statement moved by an octave, the register arc's lift, keeps that octave); a note a pass inserted
 // between two head notes leaves; a head note a pass removed (a sung bar, a traded attack) stays out. Only the call that
-// opens each eight-bar phrase is guarded: the later statements are the development's.
+// opens each eight-bar phrase is guarded (its two-bar answer returns whole through hookReturn): the later statements are the
+// development's. A head note a pass moved by less than half a beat returns to its written onset.
 static void headGuard(Project& p,const std::function<bool(int,int)>& fresh,const std::vector<HeadNote>& heads){
     if(heads.empty()||(int)p.tracks.size()<=leadTrack)return;auto& t=p.tracks[(size_t)leadTrack];if(t.locked)return;
     for(size_t i=0;i<heads.size();){size_t j=i;while(j<heads.size()&&heads[j].ci==heads[i].ci&&heads[j].statement==heads[i].statement)++j;
@@ -5788,8 +5806,11 @@ static void headGuard(Project& p,const std::function<bool(int,int)>& fresh,const
         std::vector<Note> keep;std::vector<bool> used(j-i,false);
         for(const auto& n:c.notes){if(n.start>from&&n.start<to){bool head=false;for(size_t k=i;k<j;++k)if(std::abs(n.start-heads[k].start)<.09)head=true;if(!head)continue;}keep.push_back(n);}
         c.notes=std::move(keep);
-        for(size_t k=i;k<j;++k){const int m=find(heads[k].start);const int want=heads[k].pitch+octave;
-            if(m>=0)c.notes[(size_t)m].pitch=want;}   // a head note a pass removed (a sung bar, a traded attack) stays out
+        for(size_t k=i;k<j;++k){int m=find(heads[k].start);const int want=heads[k].pitch+octave;
+            if(m<0){   // a note a pass moved (within half a beat, same pitch class) returns to its written onset
+                for(size_t q=0;q<c.notes.size();++q)if(std::abs(c.notes[q].start-heads[k].start)<.5&&(c.notes[q].pitch-want)%12==0&&!std::any_of(heads.begin()+(long)i,heads.begin()+(long)j,[&](const HeadNote& h){return std::abs(c.notes[q].start-h.start)<.09;})){
+                    c.notes[q].start=heads[k].start;m=(int)q;break;}}
+            if(m>=0){c.notes[(size_t)m].pitch=want;if(k+1<j)c.notes[(size_t)m].length=std::min(c.notes[(size_t)m].length,std::max(1./16.,heads[k+1].start-heads[k].start-1./64.));}}   // a head note a pass removed (a sung bar, a traded attack) stays out
         std::stable_sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});
         i=j;}
 }
@@ -5976,8 +5997,8 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     bandRoles(p,fresh);   // the guitar leaves the piano's attacks as the piano will play them (after compSpace)
     registerArc(p,fresh);   // on the written line, before it is performed: NEW FEEL never moves the climax
     leadClearsPiano(p,fresh);
-    dropDramaturgy(p,fresh);
     electronicHook(p,fresh);
+    leadPhrasing(p,fresh);   // on the written line, before it is performed
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
         for(size_t ci=0;ci<clips.size();++ci)if(!clips[ci].locked&&clips[ci].loopLength<=0&&fresh(ti,(int)ci)){
             if(ti==leadTrack)developSustainedLead(clips[ci],p,int(ci));
@@ -5991,8 +6012,11 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     hookReturn(p,fresh);
     hookAnswer(p,fresh);
     leadColours(p,fresh);
+    // THE ORDER IS A CONTRACT: the last word on the drop's entries and silences belongs to dropDramaturgy, which decided
+    // them, after every pass that writes the hook (hookReturn, hookAnswer, leadColours); the last word on the hook's call
+    // belongs to headGuard. Only Latin's anticipations come later: in that idiom the push over the beat is the hook's own.
+    dropDramaturgy(p,fresh);
     headGuard(p,fresh,heads);
-    leadPhrasing(p,fresh);
     latinAnticipation(p,fresh);
     bandDeclash(p,fresh);
     // the verse breathes in two-bar pairs in the arrangement too: the answering bar of the keys, pad and guitar plays a
