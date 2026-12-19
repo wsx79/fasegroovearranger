@@ -18,6 +18,7 @@
 - Note-target pianificate prima che le celle riempiano la melodia: una linea di note guida attraversa i cambi d'accordo (nota comune, altrimenti il passo più vicino), la nota sul cambio la prende e quella debole prima ci arriva per grado. Note fuori accordo sui cambi nella melodia scritta: da 91 a 38; il contrappunto ne corregge 94 invece di 114.
 - Il comping a frase vale per ogni famiglia: anche Soulful, Gospel, Neo Soul, Chill e Deep chiudono le frasi della strofa sul ritmo della loro prima battuta, senza mai infittire la strofa (né più attacchi né più note di quelle che sostituisce, alla dinamica della battuta).
 - Build-up per archetipi anche fuori da Afro e Latin: oltre alla scala di accordi, l'anteprima del riff (accordi tenuti, poi la figura delle tastiere del drop che cresce) e il vuoto (accordi interi che salgono, poi due battute di solo rullante e pickup). Scelto per brano e per sezione; Jackin' tiene la sua scala.
+- Transizioni con un gesto armonico: negli stili stab e chopped le tastiere suonano il primo accordo della sezione nuova sull'ultimo ottavo di quella che lasciano, quando l'accordo cambia e nulla si ferma prima. Controllo collisioni: sotto un rullo di rullante non suona nessun fill di tom.
 
 ## 0.85.0
 

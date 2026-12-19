@@ -18,6 +18,7 @@
 - Note targets planned before the cells fill the melody: a guide-tone line runs through the chord changes (a common tone, else the nearest step), the note on the change takes it and the weak note before reaches it by step. Non-chord notes on changes in the written melody: from 91 to 38; the counterpoint fixes 94 instead of 114.
 - Phrase comping covers every family: Soulful, Gospel, Neo Soul, Chill and Deep close their verse phrases on the rhythm of the first bar too, never thickening the verse (no more attacks or notes than it replaces, at the bar's own dynamic).
 - Build-up archetypes outside Afro and Latin too: besides the chord ladder, the riff preview (held chords, then the drop's own keys figure growing) and the drop-out (whole chords climbing, then two bars of roll and pickup only). Chosen per song and section; Jackin' keeps its ladder.
+- Transitions with a harmonic gesture: in the stab and chopped styles the keys strike the next section's first chord on the last 8th of the section they leave, when the chord changes and nothing stops before it. Collision check: no tom fill plays under a snare roll.
 
 ## 0.85.0
 

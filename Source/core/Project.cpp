@@ -2078,7 +2078,12 @@ static void preDropRisers(Project& p,Scope scope,int track,int section,int lastC
                 c.notes.push_back({when,std::min(step*.6,b-when),std::clamp(pitch,0,127),std::clamp(velocity,1,127),ti-4});at+=step;}
             tidyNotes(c,length);}}
 }
-static void transitionMacros(Project& p,Scope scope,int track,int section,int lastClip=-1){for(int si=0;si+1<(int)p.sections.size();++si){if(p.sections[(size_t)(si+1)].type!=Section::drop)continue;const auto& options=p.sections[(size_t)si];const double finish=p.sectionStart(si+1);for(int ti:{0,1,4,5,6,16}){auto& t=p.tracks[(size_t)ti];for(size_t ci=0;ci<t.clips.size();++ci){if(!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;auto& c=t.clips[ci];const double start=p.clipStart(ti,(int)ci),length=p.clipLength(ti,(int)ci);if(start>=finish||start+length<=finish-4)continue;if(options.preDropSilence&&(ti==1||ti==4)){const double silence=finish-2-start;c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[silence](const Note& n){return n.start>=silence;}),c.notes.end());for(auto& n:c.notes)n.length=std::min(n.length,std::max(0.,silence-n.start));}if(options.snareRoll&&(ti==5||ti==6)){const double from=std::max(0.,finish-4-start),to=std::min(length,finish-start);c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[from,to](const Note& n){return n.start>=from&&n.start<to;}),c.notes.end());for(double at=from;at<to-1e-6;){const double remaining=to-at,step=remaining>2?.5:remaining>1?.25:.125;c.notes.push_back({at,std::min(step*.7,to-at),fgd::defaultNote(ti-4),std::clamp((int)(65+60*(1-remaining/4)),1,127),ti-4});at+=step;}}if(options.reverseCrash&&ti==16&&t.instrument=="sample"){const double from=std::max(0.,finish-4-start),to=std::min(length,finish-start);if(to>from)c.notes.push_back({from,to-from,t.sampleRoot,105,12,true});}tidyNotes(c,options.preDropSilence&&(ti==1||ti==4)?std::clamp(finish-2-start,0.,length):length);}}}}
+static void transitionMacros(Project& p,Scope scope,int track,int section,int lastClip=-1){for(int si=0;si+1<(int)p.sections.size();++si){if(p.sections[(size_t)(si+1)].type!=Section::drop)continue;const auto& options=p.sections[(size_t)si];const double finish=p.sectionStart(si+1);
+    // collisions: under a snare roll no tom fill plays (the roll is the transition's one gesture)
+    if(options.snareRoll){const int tt=4+(int)fgd::Lane::tom;if(tt<(int)p.tracks.size()&&!p.tracks[(size_t)tt].locked){auto& tom=p.tracks[(size_t)tt];
+        for(size_t ci=0;ci<tom.clips.size();++ci){auto& tc=tom.clips[ci];if(tc.locked||tc.loopLength>0||tc.audioOffset>=0||!editableTake(p,scope,track,section,tt,(int)ci,lastClip))continue;const double ts=p.clipStart(tt,(int)ci);
+            tc.notes.erase(std::remove_if(tc.notes.begin(),tc.notes.end(),[&](const Note& n){return ts+n.start>=finish-4-1e-6&&ts+n.start<finish-1e-6;}),tc.notes.end());}}}
+    for(int ti:{0,1,4,5,6,16}){auto& t=p.tracks[(size_t)ti];for(size_t ci=0;ci<t.clips.size();++ci){if(!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;auto& c=t.clips[ci];const double start=p.clipStart(ti,(int)ci),length=p.clipLength(ti,(int)ci);if(start>=finish||start+length<=finish-4)continue;if(options.preDropSilence&&(ti==1||ti==4)){const double silence=finish-2-start;c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[silence](const Note& n){return n.start>=silence;}),c.notes.end());for(auto& n:c.notes)n.length=std::min(n.length,std::max(0.,silence-n.start));}if(options.snareRoll&&(ti==5||ti==6)){const double from=std::max(0.,finish-4-start),to=std::min(length,finish-start);c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[from,to](const Note& n){return n.start>=from&&n.start<to;}),c.notes.end());for(double at=from;at<to-1e-6;){const double remaining=to-at,step=remaining>2?.5:remaining>1?.25:.125;c.notes.push_back({at,std::min(step*.7,to-at),fgd::defaultNote(ti-4),std::clamp((int)(65+60*(1-remaining/4)),1,127),ti-4});at+=step;}}if(options.reverseCrash&&ti==16&&t.instrument=="sample"){const double from=std::max(0.,finish-4-start),to=std::min(length,finish-start);if(to>from)c.notes.push_back({from,to-from,t.sampleRoot,105,12,true});}tidyNotes(c,options.preDropSilence&&(ti==1||ti==4)?std::clamp(finish-2-start,0.,length):length);}}}}
 // A build-up has to rise: the engines render it as flat as a main section except for the
 // snare. Seeded per song and section: the bass usually leaves for the last bar or two, the
 // kick sometimes for the last bar. The level never dips: the energy drops with the parts that leave.
@@ -4833,6 +4838,24 @@ static void anticipateChanges(Project& p,Scope scope,int track,int section,int l
                     for(size_t i:attack){auto& n=c.notes[i];n.start=std::max(0.,n.start-.5);n.length+=.5;}
                     std::vector<Note> kept;for(size_t i=0;i<c.notes.size();++i)if(!drop[i])kept.push_back(c.notes[i]);c.notes=std::move(kept);tidyNotes(c,len);if(ti!=1)c.bandResult=engineOutput(c.notes);
                     }}}}
+    // A HARMONIC GESTURE ACROSS THE SECTION LINE: in the stab and chopped styles the keys strike the next section's first
+    // chord on the last 8th of the section they leave (the and of four), when the chord changes there and nothing stops
+    // before it (no drop gap, no pre-drop silence); the new section still lands on its one. Decided per line from the seed.
+    {const auto family=grammar(p.settings.genre).family;auto& t=p.tracks[0];
+     if((family==HookFamily::stab||family==HookFamily::chopped)&&!t.locked&&!t.mute&&t.instrument!="sample"&&!t.freeTimeline)
+     for(int si=0;si+1<(int)p.sections.size()&&si+1<(int)t.clips.size();++si){const auto& sec=p.sections[(size_t)si];const auto nt=p.sections[(size_t)si+1].type;
+        if((sec.type!=Section::main&&sec.type!=Section::drop)||(nt!=Section::main&&nt!=Section::drop)||sec.dropGap>0||sec.preDropSilence||sec.bars<4)continue;
+        const double line=p.sectionStart(si+1);if(std::abs(p.clipStart(0,si+1)-line)>.001||std::abs(p.clipStart(0,si)+p.clipLength(0,si)-line)>.001)continue;
+        const auto before=chordAtBeat(activeHarmony(p,si),line-.05),after=chordAtBeat(activeHarmony(p,si+1),line+.01);if(before.rootPc==after.rootPc&&before.third==after.third)continue;
+        if(mix(p.settings.seed^(0x6a09e667U+(std::uint32_t)si*0xbb67ae85U))%100>=40)continue;
+        auto& c=t.clips[(size_t)si];if(c.locked||c.loopLength>0||c.audioOffset>=0||!editableTake(p,scope,track,section,0,si,lastClip))continue;
+        if((size_t)si<written[3].size()&&written[3][(size_t)si]==c.notes)continue;   // given back as it was: already gestured
+        const auto& next=t.clips[(size_t)si+1].notes;std::vector<Note> chord;for(const auto& n:next)if(n.start<.09)chord.push_back(n);if(chord.size()<2)continue;
+        const double len=p.clipLength(0,si),push=len-.5;
+        c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=push-.07;}),c.notes.end());
+        for(auto& n:c.notes)if(n.start+n.length>push)n.length=std::max(1./16.,push-n.start);
+        for(auto n:chord){n.start=push;n.length=.45;n.velocity=std::max(1,n.velocity-8);c.notes.push_back(n);}
+        tidyNotes(c,len);c.bandResult=engineOutput(c.notes);}}
 }
 // Develop the recurring third-beat unison, leaving the kick and first bass
 // attack intact. Techno pushes into the kick, Electro answers just after it.
