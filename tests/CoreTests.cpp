@@ -468,9 +468,9 @@ int main(int argc,char** argv){try{
     {
         auto countStrings=[&](const fga::Project& p){int n=0;for(const auto& c:p.tracks[2].clips)n+=(int)c.notes.size();return n;};
         auto findSection=[&](const fga::Project& p,fga::Section type){for(int i=0;i<(int)p.sections.size();++i)if(p.sections[(size_t)i].type==type)return i;return -1;};
-        auto chordFollows=[&](const fga::Clip& clip){
+        auto chordFollows=[&](const fga::Clip& clip,double change=4.){
             std::array<int,128> first{},next{};int n0=0,n1=0;
-            for(auto n:clip.notes){if(n.start<0.05){first[(size_t)n.pitch]=1;++n0;}if(std::abs(n.start-4.)<0.05){next[(size_t)n.pitch]=1;++n1;}}
+            for(auto n:clip.notes){if(n.start<0.05){first[(size_t)n.pitch]=1;++n0;}if(std::abs(n.start-change)<0.05){next[(size_t)n.pitch]=1;++n1;}}
             if(n0<2||n1<2)return false;
             for(int pitch=0;pitch<128;++pitch)if(first[(size_t)pitch]!=next[(size_t)pitch])return true;
             return false;
@@ -504,7 +504,7 @@ int main(int argc,char** argv){try{
             const int drop=findSection(song,fga::Section::drop);
             const auto& bed=song.tracks[2].clips[(size_t)drop];
             const bool holds=song.settings.stringsMode==(int)sgk::StringsMode::pad||song.settings.stringsMode==(int)sgk::StringsMode::highPad||song.settings.stringsMode==(int)sgk::StringsMode::widePad||song.settings.stringsMode==(int)sgk::StringsMode::discoOctaves;
-            if(holds)check(chordFollows(bed),"string pads follow the harmony into the next chord");
+            if(holds)check(chordFollows(bed,song.settings.chordSteps/4.),"string pads follow the harmony into the next chord");
             else{int low=127,high=0;for(auto n:bed.notes){low=std::min(low,n.pitch);high=std::max(high,n.pitch);}check((int)bed.notes.size()>=8&&low>=36&&high<=96,"rhythmic strings stay in the ensemble register");}
             auto chords=song;fga::randomiseHarmony(chords,4242);fga::generate(chords);
             check(chords.settings.stringsMode==song.settings.stringsMode&&countStrings(chords)>0,"new chords keep the strings style and rewrite the part");

@@ -8,6 +8,8 @@
 - The verses rotate the hook material in an order that starts where the song's plan says, and a verse the plan gives to the keys or the guitar is theirs (the lead no longer opens it with the hook).
 - Whole-phrase comping also for two-bar phrases and on the guitar where the style comps on it (not in Afro and Latin, where the figure is the groove), only under one chord, voiced from a real chord, never over a pattern you chose.
 - Determinism declared for MSVC too (/fp:precise); the cross-platform fingerprint now covers eight genres (Afro, Techno, Electro and Latin added); the GENERATE cost budget is one second.
+- Every genre starts on its own harmonic rhythm: a new Deep or Chill project is born with two-bar chords, Afro and Latin with half-bar chords, the others with one chord per bar (before, all were born at one bar). The piano that drops a note clashing with the bass decides on the written grid (onset and length), so NEW FEEL never adds or removes a voice.
+- The song plan is computed once per form and reused by the twenty or so passes that read it; FGA_PASS_TIMING=1 prints each pass's cost.
 
 ## 0.85.0
 

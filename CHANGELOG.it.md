@@ -8,6 +8,8 @@
 - Le strofe ruotano il materiale dell'hook in un ordine che parte da dove dice il piano del brano, e una strofa che il piano assegna al piano o alla chitarra resta loro (il lead non la apre più con l'hook).
 - Comping a frase intera anche per le frasi di due battute e sulla chitarra dove lo stile la usa per accompagnare (non in Afro e Latin, dove la figura è il groove), solo sotto un accordo, con un voicing vero, mai sopra un pattern scelto da te.
 - Determinismo dichiarato anche per MSVC (/fp:precise); l'impronta multipiattaforma ora copre otto generi (aggiunti Afro, Techno, Electro e Latin); il budget di costo di GENERATE è un secondo.
+- Ogni genere parte dal suo ritmo armonico: un progetto nuovo Deep o Chill nasce con accordi di due battute, Afro e Latin a mezza battuta, gli altri a battuta (prima nascevano tutti a una battuta). Il piano che toglie una nota che stona col basso decide sulla griglia scritta (attacco e durata), così NEW FEEL non aggiunge né toglie una voce.
+- Il piano del brano si calcola una volta per forma e si riusa nei circa venti passaggi che lo leggono; FGA_PASS_TIMING=1 stampa il costo di ogni passaggio.
 
 ## 0.85.0
 

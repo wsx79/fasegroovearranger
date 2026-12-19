@@ -6,6 +6,9 @@
 #include <optional>
 #include <map>
 #include <functional>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
 #include "ElectronicStyles.h"
 #include "GrooveFeels.h"
 #include "PlayedDrums.h"
@@ -834,9 +837,9 @@ void applyGenre(Project& p,int genre) {
         if(pattern>=0&&pattern<factoryCount)pattern=-1;
     }
     chooseProgression(p,presets[(size_t)engineGenre(p.settings.genre)]);
-    // a harmonic rhythm another genre set (Deep's two-bar chords, Afro/Latin half bars) does not leak into this one;
-    // the genre's own rhythm, or the bar a new project starts on, stays as it is
-    if(!isElectronicGenre(p.settings.genre)){auto& steps=p.settings.chordSteps;if((steps==8||steps==32||steps==64)&&steps!=genreChordSteps(p.settings.genre))steps=16;}
+    // every genre sets its own harmonic rhythm (Deep and Chill two-bar chords, Afro and Latin half bars, a bar elsewhere):
+    // a new project starts on it and another genre's never leaks in
+    if(!isElectronicGenre(p.settings.genre))p.settings.chordSteps=genreChordSteps(p.settings.genre);
     for(auto& section:p.sections){auto& h=section.harmony;if(h.enabled&&h.automatic){h.enabled=false;h.automatic=false;}}   // the old style's section chords (its harmonic rhythm included) go with it; the user's own stay
     // Match each style to an actual named bass line in the original library.
     static const std::vector<int> bassLines=[]{std::vector<int> v;for(const char* n:genreBassLineNames())v.push_back(std::max(0,bassLineNamed(n)));return v;}();
@@ -3070,7 +3073,7 @@ struct SongIdentity {
     int soloist(int section) const {return at(section).soloist;}
     int cadence(int section) const {return at(section).cadence;}
 };
-static SongIdentity identity(const Project& p){
+static SongIdentity computeIdentity(const Project& p){
     const auto& s=p.settings;const auto g=Genre(s.genre);
     const auto& gr=grammar(s.genre);const auto family=gr.family;
     const auto seed=mix(s.seed^unsigned(s.genre)*0x9e3779b9u);
@@ -3100,6 +3103,17 @@ static SongIdentity identity(const Project& p){
             case Section::intro:sp.span=4;sp.soloist=comp;sp.tension=.2;sp.density=.85;sp.gate=.95;break;
             case Section::outro:sp.span=4;sp.soloist=comp;sp.tension=.2;sp.density=.85;sp.gate=1;break;}}
     return id;
+}
+// the plan is read by some twenty passes per generation: it depends only on the seed, the genre, the singer,
+// the guitar lead and the form, so it is computed once per song shape and reused (per thread)
+static const SongIdentity& identity(const Project& p){
+    struct Cache {bool valid=false;unsigned seed=0;int genre=0;bool vocals=false,guitar=false;std::vector<int> form;SongIdentity id{};};
+    static thread_local Cache cache;const auto& s=p.settings;
+    const bool same=cache.valid&&cache.seed==s.seed&&cache.genre==s.genre&&cache.vocals==s.vocalsPresent&&cache.guitar==s.guitarLead&&cache.form.size()==p.sections.size()
+        &&std::equal(p.sections.begin(),p.sections.end(),cache.form.begin(),[](const auto& sec,int t){return int(sec.type)==t;});
+    if(!same){cache.id=computeIdentity(p);cache.seed=s.seed;cache.genre=s.genre;cache.vocals=s.vocalsPresent;cache.guitar=s.guitarLead;
+        cache.form.clear();for(const auto& sec:p.sections)cache.form.push_back(int(sec.type));cache.valid=true;}
+    return cache.id;
 }
 struct LeadStyle {std::vector<const char*> cells;double step,repeat,leap;int centre,width;bool legato,pentatonic,hypnotic;double accent;};
 const LeadStyle& leadStyle(int genre){
@@ -4344,11 +4358,13 @@ static void sectionTension(Project& p,const std::function<bool(int,int)>& fresh)
 // in a chord of four or more that note is left out.
 static void pianoClearsBass(Project& p,const std::function<bool(int,int)>& fresh){
     if(p.tracks.size()<2||p.tracks[0].locked||p.tracks[1].mute||isElectronicGenre(p.settings.genre))return;
-    struct Held{double from,to;int pitch;};std::vector<Held> bass;for(size_t ci=0;ci<p.tracks[1].clips.size();++ci){const double at=p.clipStart(1,(int)ci);for(const auto& n:p.tracks[1].clips[ci].notes)if(n.length>.45)bass.push_back({at+n.start,at+n.start+.5,n.pitch});}   // its first half beat: a later anticipation can shorten the rest, the decision must not depend on it
+    // decided on the written grid (onsets to the nearest 32nd): the played push of the bass or the chord never adds or removes a voice
+    const auto grid=[](double beat){return std::round(beat*8.)/8.;};
+    struct Held{double from,to;int pitch;};std::vector<Held> bass;for(size_t ci=0;ci<p.tracks[1].clips.size();++ci){const double at=p.clipStart(1,(int)ci);for(const auto& n:p.tracks[1].clips[ci].notes)if(n.length>.45){const double on=at+grid(n.start);bass.push_back({on,on+.5,n.pitch});}}   // its first half beat: a later anticipation can shorten the rest, the decision must not depend on it
     if(bass.empty())return;std::stable_sort(bass.begin(),bass.end(),[](const Held& a,const Held& b){return a.from<b.from;});double longest=0;for(const auto& b:bass)longest=std::max(longest,b.to-b.from);auto& t=p.tracks[0];
     for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||!fresh(0,(int)ci))continue;const double at=p.clipStart(0,(int)ci);
-        auto rubs=[&](const Note& n){const double from=at+n.start,to=from+n.length;   // only the bass notes that can overlap it
-            for(auto it=std::lower_bound(bass.begin(),bass.end(),from-longest,[](const Held& h,double x){return h.from<x;});it!=bass.end()&&it->from<to;++it){const auto& b=*it;if(b.to<=from)continue;if(std::min(b.to,at+n.start+n.length)-std::max(b.from,at+n.start)<.25)continue;if(n.pitch>b.pitch&&(n.pitch-b.pitch)%12==1)return true;}return false;};
+        auto rubs=[&](const Note& n){const double from=at+grid(n.start),to=from+std::max(.125,grid(n.length));   // only the bass notes that can overlap it
+            for(auto it=std::lower_bound(bass.begin(),bass.end(),from-longest,[](const Held& h,double x){return h.from<x;});it!=bass.end()&&it->from<to;++it){const auto& b=*it;if(b.to<=from)continue;if(std::min(b.to,to)-std::max(b.from,from)<.25)continue;if(n.pitch>b.pitch&&(n.pitch-b.pitch)%12==1)return true;}return false;};
         std::stable_sort(c.notes.begin(),c.notes.end(),byStartPitch);
         auto together=[&](size_t i){size_t a=i,b=i;while(a>0&&c.notes[i].start-c.notes[a-1].start<1./24.)--a;while(b+1<c.notes.size()&&c.notes[b+1].start-c.notes[i].start<1./24.)++b;return (int)(b-a+1);};
         std::vector<Note> out;for(size_t i=0;i<c.notes.size();++i)if(!(rubs(c.notes[i])&&together(i)>=4))out.push_back(c.notes[i]);c.notes=out;}
@@ -6007,21 +6023,74 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
             if(shaped&&c.bandSource==source&&ci<(*shaped)[(size_t)k].size()&&engineOutput((*shaped)[(size_t)k][ci])==c.bandResult){c.notes=(*shaped)[(size_t)k][ci];kept.insert({ti,(int)ci});}
             else if(freshIn(ti,(int)ci))c.bandSource=source;}}   // a clip this pass does not rewrite keeps its record
     const auto fresh=[&](int ti,int ci){return !kept.count({ti,ci})&&freshIn(ti,ci);};
-    sectionTension(p,fresh);pianoClearsBass(p,fresh);shapeLeadMelody(p,fresh);std::vector<HeadNote> heads;leadHook(p,fresh,&heads);verseFromHook(p,fresh);leadMotifs(p,fresh);bandInterplay(p,fresh);repeatVariations(p,fresh);singerAnswers(p,fresh);vocalSpace(p,fresh);ensembleVoicing(p,fresh);leadAnswer(p,fresh);leadContour(p,fresh);if(!isElectronicGenre(p.settings.genre))trimHoldovers(p,fresh);bassOnChordTones(p,articulate);slashBass(p,articulate);finalVoicing(p,fresh);ensemblePlan(p,fresh);
+    // FGA_PASS_TIMING=1 prints how long each pass takes (stderr), to keep the cost budget honest pass by pass
+    static const bool timing=std::getenv("FGA_PASS_TIMING")!=nullptr;auto clock=std::chrono::steady_clock::now();
+    const auto tick=[&](const char* pass){if(!timing)return;const auto now=std::chrono::steady_clock::now();std::fprintf(stderr,"pass %-22s %8.3f ms\n",pass,std::chrono::duration<double,std::milli>(now-clock).count());clock=now;};
+    sectionTension(p,fresh);
+    tick("sectionTension");
+    pianoClearsBass(p,fresh);
+    tick("pianoClearsBass");
+    shapeLeadMelody(p,fresh);
+    tick("shapeLeadMelody");
+    std::vector<HeadNote> heads;
+    leadHook(p,fresh,&heads);
+    tick("leadHook");
+    verseFromHook(p,fresh);
+    tick("verseFromHook");
+    leadMotifs(p,fresh);
+    tick("leadMotifs");
+    bandInterplay(p,fresh);
+    tick("bandInterplay");
+    repeatVariations(p,fresh);
+    tick("repeatVariations");
+    singerAnswers(p,fresh);
+    tick("singerAnswers");
+    vocalSpace(p,fresh);
+    tick("vocalSpace");
+    ensembleVoicing(p,fresh);
+    tick("ensembleVoicing");
+    leadAnswer(p,fresh);
+    tick("leadAnswer");
+    leadContour(p,fresh);
+    tick("leadContour");
+    if(!isElectronicGenre(p.settings.genre))trimHoldovers(p,fresh);
+    tick("trimHoldovers");
+    bassOnChordTones(p,articulate);
+    tick("bassOnChordTones");
+    slashBass(p,articulate);
+    tick("slashBass");
+    finalVoicing(p,fresh);
+    tick("finalVoicing");
+    ensemblePlan(p,fresh);
+    tick("ensemblePlan");
     liftUnderDrop(p,fresh);
+    tick("liftUnderDrop");
     keysEcho(p,fresh);
+    tick("keysEcho");
     leadContour(p,fresh,true);   /* the later passes moved the line: it sings by step again */
+    tick("leadContour");
     leadCounterpoint(p,fresh);
+    tick("leadCounterpoint");
     climaxPlan(p,fresh);
+    tick("climaxPlan");
     phraseComp(p,fresh);
+    tick("phraseComp");
     leadRole(p,fresh);   // the lead's verse role first: the comp then makes room for the line that will sound
+    tick("leadRole");
     compSpace(p,fresh);
+    tick("compSpace");
     tradeAttacks(p,fresh);
+    tick("tradeAttacks");
     bandRoles(p,fresh);   // the guitar leaves the piano's attacks as the piano will play them (after compSpace)
+    tick("bandRoles");
     registerArc(p,fresh);   // on the written line, before it is performed: NEW FEEL never moves the climax
+    tick("registerArc");
     leadClearsPiano(p,fresh);
+    tick("leadClearsPiano");
     electronicHook(p,fresh);
+    tick("electronicHook");
     leadPhrasing(p,fresh);   // on the written line, before it is performed
+    tick("leadPhrasing");
     for(int k=0;k<4;++k){const int ti=bandTracks[k];if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
         for(size_t ci=0;ci<clips.size();++ci)if(!clips[ci].locked&&clips[ci].loopLength<=0&&fresh(ti,(int)ci)){
             if(ti==leadTrack)developSustainedLead(clips[ci],p,int(ci));
@@ -6032,16 +6101,24 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
             livePerformance(clips[ci],p,ti,p.clipLength(ti,(int)ci),p.clipStart(ti,(int)ci));
             if(ti==0 && hands)connectPianoReply(clips[ci],p,int(ci));
         }}
+    tick("performance");
     hookReturn(p,fresh);
+    tick("hookReturn");
     hookAnswer(p,fresh);
+    tick("hookAnswer");
     leadColours(p,fresh);
+    tick("leadColours");
     // THE ORDER IS A CONTRACT: the last word on the drop's entries and silences belongs to dropDramaturgy, which decided
     // them, after every pass that writes the hook (hookReturn, hookAnswer, leadColours); the last word on the hook's call
     // belongs to headGuard. Only Latin's anticipations come later: in that idiom the push over the beat is the hook's own.
     dropDramaturgy(p,fresh);
+    tick("dropDramaturgy");
     headGuard(p,fresh,heads);
+    tick("headGuard");
     latinAnticipation(p,fresh);
+    tick("latinAnticipation");
     bandDeclash(p,fresh);
+    tick("bandDeclash");
     // the verse breathes in two-bar pairs in the arrangement too: the answering bar of the keys, pad and guitar plays a
     // touch softer. Last, on the played velocities: no decision above reads it, so every scope agrees
     for(int ti:{0,2,3}){if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;
