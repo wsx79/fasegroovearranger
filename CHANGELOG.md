@@ -1,5 +1,14 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- A wholly composed signature: the hook's opening answer (the bar every recall brings back) grows from the head, one form per song (a sequence a third up or a step down, the inversion, the retrograde), and closes on a chord tone; the inner development takes another form. Recall unchanged (head 0.93, answer 0.84).
+- A written electronic hook, not a sampled one: the riff's answer bar is composed from its first (a sequence a third up or a step down, one choice per song, the last note on a chord tone); the engine's second bar stays the development between the heads. The first drop carries the composed answer too. Techno and Electro recall 1.00.
+- The bend follows the played note: scoop and vibrato move onto the performed onset after the performance, the recalls and the pushes (they used to stay on the written onset); a bend whose note is gone leaves.
+- Guide tones in the drop too: long arrivals on the root or fifth move to the 3rd/7th outside the hook's two bars (drop guide tones from 39% to 42%).
+- A fuller drop in true attacks (a chord counts once): the drop fills first (held keys and guitar chords struck again on the off-beat 8th), then the verse thins; Techno and Electro too. The verse's drums breathe: closed-hat and shaker 16ths and soft snare ghosts (not where a clap doubles the snare) thin when the verse's rhythm section is busier than the drop's. Drop/verse in attacks ≥0.99 in every genre (the test asks ≥0.98 of every song).
+- Latin clave from the pattern: the mask is what the rim repeats in half the two-bar cycles, not every stroke (fills and extras no longer widen it).
+
 ## 0.88.0
 
 - Steady kick velocity: on the beat the kick no longer follows the energy curve or the engines' variations; it only changes in buildups (rolls and crescendos) and on off-beat hits.

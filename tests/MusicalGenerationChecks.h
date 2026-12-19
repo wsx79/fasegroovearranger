@@ -25,16 +25,19 @@ inline void verify(){
     }
     // the drop is the song's peak in every song of every genre, not on average: per bar, the played energy of the
     // drops (every attack weighted by its velocity, FX aside) stays above the verses'
-    for(int g=0;g<numGenres;++g)for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);
+    for(int g=0;g<numGenres;++g){double genreRatio=0;int genreSongs=0;for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);
         auto energy=[&](Section type){double sum=0,bars=0;for(size_t s=0;s<song.sections.size();++s){if(song.sections[s].type!=type)continue;bars+=song.sections[s].bars;
             for(int ti=0;ti<(int)song.tracks.size();++ti){if(ti==16||song.tracks[(size_t)ti].mute)continue;for(const auto& n:song.tracks[(size_t)ti].clips[s].notes)sum+=n.velocity/127.;}}return bars>0?sum/bars:0.;};
         const double verse=energy(Section::main),drop=energy(Section::drop);
         if(verse>0&&drop>0)check(drop>=1.03*verse,"every song's drop carries more played energy per bar than its verses, in every genre");
-        // and in density, not only in loudness: the drop plays about as many attacks a bar as the verses, or more
-        auto attacks=[&](Section type){double sum=0,bars=0;for(size_t s=0;s<song.sections.size();++s){if(song.sections[s].type!=type)continue;bars+=song.sections[s].bars;
-            for(int ti=0;ti<(int)song.tracks.size();++ti){if(ti==16||song.tracks[(size_t)ti].mute)continue;sum+=(double)song.tracks[(size_t)ti].clips[s].notes.size();}}return bars>0?sum/bars:0.;};
+        // and in density, not only in loudness: the drop strikes as many attacks a bar as the verses, or more (an attack:
+        // a part's onset on the 16th grid, every voice of a chord together)
+        auto attacks=[&](Section type){double sum=0,bars=0;for(size_t s=0;s<song.sections.size();++s){if(song.sections[s].type!=type)continue;bars+=song.sections[s].bars;const double s0=song.sectionStart((int)s),s1=s0+song.sections[s].bars*4.;
+            for(int ti=0;ti<(int)song.tracks.size();++ti){if(ti==16||song.tracks[(size_t)ti].mute)continue;std::set<long> on;const auto& t=song.tracks[(size_t)ti];
+                for(size_t ci=0;ci<t.clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes){const double b=at+n.start;if(b>=s0-1e-6&&b<s1-1e-6)on.insert(std::lround(b*4));}}sum+=(double)on.size();}}return bars>0?sum/bars:0.;};
         const double va=attacks(Section::main),da=attacks(Section::drop);
-        if(va>0&&da>0)check(da>=.94*va,"every song's drop plays about as many attacks a bar as its verses, in every genre");}
+        if(va>0&&da>0){check(da>=.95*va,"every song's drop strikes about as many attacks a bar as its verses, in every genre");genreRatio+=da/va;++genreSongs;}}
+        if(genreSongs)check(genreRatio/genreSongs>=1.,"on average each genre's drops strike more attacks a bar than its verses");}
     // ONE RECALL POLICY, measured after the whole pipeline on every song of the samples: at each recall (the head of
     // every sixteen bars of a drop) the answer bar keeps the song's contour (intervals' direction and 16th rhythm of its
     // first notes) in nearly every recall, in every genre (Techno and Electro through their two-bar riff)
@@ -54,8 +57,9 @@ inline void verify(){
     {int near=0,all=0;
      for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(latinHouseGenre,seed);const int rim=4+(int)fgd::Lane::rim;
         for(int s=0;s<(int)song.sections.size();++s){const auto type=song.sections[(size_t)s].type;if(type!=Section::drop&&type!=Section::main)continue;
-            const double s0=song.sectionStart(s),s1=s0+song.sections[(size_t)s].bars*4.;std::set<long> clave;
-            for(size_t ci=0;ci<song.tracks[(size_t)rim].clips.size();++ci){const double at=song.clipStart(rim,(int)ci);for(const auto& n:song.tracks[(size_t)rim].clips[ci].notes){const double b=at+n.start;if(b>=s0&&b<s1)clave.insert((std::lround((b-s0)*4)%32+32)%32);}}
+            const double s0=song.sectionStart(s),s1=s0+song.sections[(size_t)s].bars*4.;std::set<long> clave,struck;std::map<long,int> count;   // the clave: what the rim repeats in half the two-bar cycles
+            for(size_t ci=0;ci<song.tracks[(size_t)rim].clips.size();++ci){const double at=song.clipStart(rim,(int)ci);for(const auto& n:song.tracks[(size_t)rim].clips[ci].notes){const double b=at+n.start;if(b>=s0&&b<s1)struck.insert(std::lround((b-s0)*4));}}
+            for(long q:struck)++count[(q%32+32)%32];for(const auto& [k,c]:count)if(c*2>=std::max(1,song.sections[(size_t)s].bars/2))clave.insert(k);
             if(clave.empty())continue;
             for(size_t ci=0;ci<song.tracks[leadTrack].clips.size();++ci){const double at=song.clipStart(leadTrack,(int)ci);for(const auto& n:song.tracks[leadTrack].clips[ci].notes){const double b=at+n.start;if(b<s0||b>=s1)continue;
                 const long st=(std::lround((b-s0)*4)%32+32)%32;++all;if(!clave.count(st)&&(clave.count((st+1)%32)||clave.count((st+31)%32)))++near;}}}}

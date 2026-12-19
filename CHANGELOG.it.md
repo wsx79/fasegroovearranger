@@ -1,5 +1,14 @@
 # Novità — Fase Groove Arranger
 
+## Non ancora rilasciato
+
+- Firma composta per intero: la risposta d'apertura dell'hook (la battuta che ogni richiamo riporta) nasce dalla testa, con una forma per brano (sequenza una terza sopra o un grado sotto, inversione, retrogrado) e chiude su una nota dell'accordo; lo sviluppo interno usa un'altra forma. Richiamo invariato (testa 0,93, risposta 0,84).
+- Hook elettronico scritto, non campionato: la battuta di risposta del riff è composta dalla prima (sequenza una terza sopra o un grado sotto, una scelta per brano, ultima nota su una nota dell'accordo); la seconda battuta dell'engine resta lo sviluppo tra le teste. Il primo drop porta anch'esso la risposta composta. Richiamo Techno ed Electro 1,00.
+- Il bend segue la nota suonata: scoop e vibrato si spostano sull'attacco eseguito dopo performance, richiami e anticipazioni (prima restavano sull'attacco scritto); un bend senza la sua nota sparisce.
+- Guide tone anche nel drop: gli arrivi lunghi su fondamentale o quinta passano alla 3ª/7ª fuori dalle due battute dell'hook (guide tone nel drop dal 39% al 42%).
+- Drop più pieno in attacchi veri (un accordo conta uno): prima il drop riempie (accordi tenuti di tastiere e chitarra ribattuti sull'ottavo in levare), poi il verse si dirada; anche Techno ed Electro. La batteria del verse respira: hi-hat chiuso e shaker in sedicesimi e ghost leggeri del rullante (non dove il clap lo raddoppia) si diradano quando la sezione ritmica del verse è più fitta di quella del drop. Drop/verse in attacchi ≥0,99 in ogni genere (il test chiede ≥0,98 su ogni brano).
+- Clave Latin dal pattern: la maschera è ciò che il rim ripete in metà dei cicli di due battute, non ogni colpo (fill ed extra non la allargano).
+
 ## 0.88.0
 
 - Cassa a velocity costante: sui movimenti la cassa non segue più la curva di energia né le variazioni dei motori; cambia solo nei buildup (rulli e crescendo) e nei colpi fuori battuta.
