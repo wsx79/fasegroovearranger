@@ -36,7 +36,7 @@ inline void verify(){
             for(int ti=0;ti<(int)song.tracks.size();++ti){if(ti==16||song.tracks[(size_t)ti].mute)continue;std::set<long> on;const auto& t=song.tracks[(size_t)ti];
                 for(size_t ci=0;ci<t.clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes){const double b=at+n.start;if(b>=s0-1e-6&&b<s1-1e-6)on.insert(std::lround(b*4));}}sum+=(double)on.size();}}return bars>0?sum/bars:0.;};
         const double va=attacks(Section::main),da=attacks(Section::drop);
-        if(va>0&&da>0){check(da>=.95*va,"every song's drop strikes about as many attacks a bar as its verses, in every genre");genreRatio+=da/va;++genreSongs;}}
+        if(va>0&&da>0){check(da>=va,"every song's drop strikes at least as many attacks a bar as its verses, in every genre");genreRatio+=da/va;++genreSongs;}}
         if(genreSongs)check(genreRatio/genreSongs>=1.,"on average each genre's drops strike more attacks a bar than its verses");}
     // ONE RECALL POLICY, measured after the whole pipeline on every song of the samples: at each recall (the head of
     // every sixteen bars of a drop) the answer bar keeps the song's contour (intervals' direction and 16th rhythm of its
@@ -53,6 +53,21 @@ inline void verify(){
             int top=0;for(const auto& [k,c]:mine)top=std::max(top,c);best+=top;}
         if(n>=6){sum+=double(best)/n;++genres;}}
      check(genres>0&&sum/genres>=.85,"the hook's answer bar returns with its contour at nearly every recall, in every genre");}
+    // THE SIGNATURE IN FULL, after the whole pipeline: both bars of every recall (head and answer, the first five notes of
+    // each), by their exact intervals and 16th onsets, equal the song's most common statement in most recalls; Latin,
+    // Techno and Electro included
+    {double sum=0,lowest=1;int genres=0;
+     for(int g=0;g<numGenres;++g){int n=0,best=0;
+        for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);std::vector<std::pair<double,int>> line;
+            for(size_t ci=0;ci<song.tracks[leadTrack].clips.size();++ci){const double at=song.clipStart(leadTrack,(int)ci);for(const auto& x:song.tracks[leadTrack].clips[ci].notes)line.push_back({at+x.start,x.pitch});}
+            std::sort(line.begin(),line.end());std::map<std::pair<std::vector<int>,std::vector<int>>,int> mine;
+            for(int s=0;s<(int)song.sections.size();++s){if(song.sections[(size_t)s].type!=Section::drop)continue;
+                for(int ph=0;ph*8<song.sections[(size_t)s].bars;ph+=2){const double w=song.sectionStart(s)+ph*32.;std::pair<std::vector<int>,std::vector<int>> sig;
+                    for(int bar=0;bar<2;++bar){int prev=-1,k=0;for(const auto& [b,q]:line){if(b<w+bar*4-.1||b>=w+bar*4+4-.1||k>=5)continue;if(prev>=0)sig.first.push_back(q-prev);sig.second.push_back((int)std::lround((b-w)*4));prev=q;++k;}}
+                    if(sig.second.size()>=5){++mine[sig];++n;}}}
+            int top=0;for(const auto& [k,c]:mine)top=std::max(top,c);best+=top;}
+        if(n>=6){const double r=double(best)/n;sum+=r;lowest=std::min(lowest,r);++genres;}}
+     check(genres>0&&sum/genres>=.82&&lowest>=.65,"the hook's two-bar signature returns with its exact pitches and rhythm at most recalls, in every genre");}
     // LATIN: the melody sits on the clave; few lead attacks stay a 16th beside a clave stroke
     {int near=0,all=0;
      for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(latinHouseGenre,seed);const int rim=4+(int)fgd::Lane::rim;
@@ -64,6 +79,17 @@ inline void verify(){
             for(size_t ci=0;ci<song.tracks[leadTrack].clips.size();++ci){const double at=song.clipStart(leadTrack,(int)ci);for(const auto& n:song.tracks[leadTrack].clips[ci].notes){const double b=at+n.start;if(b<s0||b>=s1)continue;
                 const long st=(std::lround((b-s0)*4)%32+32)%32;++all;if(!clave.count(st)&&(clave.count((st+1)%32)||clave.count((st+31)%32)))++near;}}}}
      check(all>0&&near*10<=all,"Latin lead attacks rarely rub a 16th against the clave");}
+    // and against the son clave itself, independent of the arranger's mask: the five strokes of 3-2 or 2-3 (whichever the rim
+    // plays more), a lead attack a 16th beside one with the stroke itself left empty rubs; at most one in ten
+    {int rub=0,all=0;static constexpr int threeTwo[5]{0,6,12,20,24},twoThree[5]{4,8,16,22,28};
+     for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(latinHouseGenre,seed);const int rim=4+(int)fgd::Lane::rim;
+        for(int s=0;s<(int)song.sections.size();++s){const auto type=song.sections[(size_t)s].type;if(type!=Section::drop&&type!=Section::main)continue;
+            const double s0=song.sectionStart(s),s1=s0+song.sections[(size_t)s].bars*4.;int a=0,b=0;
+            for(size_t ci=0;ci<song.tracks[(size_t)rim].clips.size();++ci){const double at=song.clipStart(rim,(int)ci);for(const auto& n:song.tracks[(size_t)rim].clips[ci].notes){const double x=at+n.start;if(x<s0||x>=s1)continue;const long st=(std::lround((x-s0)*4)%32+32)%32;for(int k=0;k<5;++k){a+=st==threeTwo[k];b+=st==twoThree[k];}}}
+            std::set<long> clave;for(int k=0;k<5;++k)clave.insert(a>=b?threeTwo[k]:twoThree[k]);std::set<long> hit;
+            for(size_t ci=0;ci<song.tracks[leadTrack].clips.size();++ci){const double at=song.clipStart(leadTrack,(int)ci);for(const auto& n:song.tracks[leadTrack].clips[ci].notes){const double x=at+n.start;if(x<s0||x>=s1)continue;const double q=(x-s0)*4;if(std::abs(q-std::round(q))<=.2)hit.insert(std::lround(q));}}
+            for(long q:hit){++all;const long st=(q%32+32)%32;if(clave.count(st))continue;for(int d:{-1,1})if(clave.count(((st+d)%32+32)%32)&&!hit.count(q+d)){++rub;break;}}}}
+     check(all>0&&rub*10<=all,"Latin lead attacks rarely rub a 16th against the son clave (3-2 or 2-3)");}
     for(auto g:{Genre::afroHouse,Genre::latinHouse,Genre::deepHouse,Genre::chill,Genre::techno,Genre::electroHouse}){
         auto song=newProject(int(g));
         generate(song,Scope::song,0,0,34150631u);

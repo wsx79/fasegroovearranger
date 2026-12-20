@@ -1,10 +1,20 @@
 # Novità — Fase Groove Arranger
 
-## Non ancora rilasciato
+## 0.90.0
 
 - Righe di genere nei motori: Piano, Guitar, Lead e Drums scrivono groove, riff e beat propri per Latin House (montuno, tumbao, triadi in ottava), Techno (stab asciutti in levare, arpeggio ipnotico, cassa dritta con hi-hat in sedicesimi e rim al posto del clap) ed Electro House (stab e power chord in 3-3-2, clap e rullante su 2 e 4, open hat in levare). Prima Techno ed Electro usavano la riga Dance Stabs e Latin la riga Afro; preset di libreria e tabelle dell'arranger restano per famiglia.
 - Guide tone sui cambi d'accordo: una nota forte dell'hook che cade su fondamentale o quinta proprio dove cambia l'accordo passa alla 3ª o alla 7ª entro un tono (nel drop dal 32% al 50% delle note sui cambi, nel verse invariato al 50%).
 - Figure dell'hook con salto memorabile riscritte: partono e arrivano sulla terza (sesta in su e discesa per grado, sesta ribattuta, pulsazione sulla sesta, sesta che atterra sulla decima) invece di fondamentale e quinta.
+- Drop "chiuso" in ogni brano: il drop batte almeno tanti attacchi a battuta quanto le strofe in tutti i brani misurati (prima 0,99 nel peggiore). In ogni drop la chitarra risponde a un accordo corto con lo stesso accordo un ottavo dopo, e la maggior parte degli accordi tenuti si ribatte in levare (deciso sedicesimo per sedicesimo, così rigenerare una sola traccia o sezione dà lo stesso risultato); mai attraverso un cambio d'accordo e mai come terza parte melodica sullo stesso sedicesimo.
+- Firma ancorata: nei ritorni dell'hook la risposta non si corregge più nota per nota sull'accordo; si sposta la prima nota, le altre mantengono gli intervalli. Recall esatto della risposta da 0,85 a 0,88 (contorno da 0,93 a 0,96). Nuovo test: testa e risposta tornano con altezze e ritmo esatti nella maggior parte dei richiami, in ogni genere (Latin, Techno ed Electro compresi).
+- Bend per identità: lo scoop segue la nota lunga della stessa altezza per cui è stato scritto (entro mezzo beat), non solo la più vicina; verificato che i clip conservati dal cache tengono la propria corsia di bend.
+- Techno ed Electro: la call del riff prende il profilo dal pool (pulse per Techno, stab per Electro) sul ritmo del motore; la risposta ha quattro forme per brano (sequenza su o giù, inversione, retrogrado).
+- Interlock Afro/Latin: anche rullante e charleston chiuso contano nella sezione ritmica (tetto dichiarato, minimo due parti).
+- Pool dell'hook: una seconda figura di salto per famiglia (salto discendente, sempre su note guida). Linea contro il basso reale: sul cambio d'accordo del drop una nota del lead all'ottava col basso passa alla terza. Nel lift il piano tiene il pedale di dominante col basso.
+- Voce subordinata invece che spenta: il ritorno dell'hook, l'anticipazione Latin e l'anteprima del buildup suonano nelle battute che la voce lascia libere (l'anteprima più piano).
+- Respiro della band sulla forma: a ogni confine di otto battute in strofa e drop, tastiere e chitarra lasciano l'accordo tenuto un ottavo prima.
+- Buildup variati per seed: la rullata (tre curve) e l'ingresso dei sedicesimi di charleston cambiano da brano a brano.
+- Clave: la maschera usa i cinque colpi della son clave (3-2 o 2-3, come la suona il rim) e nelle sezioni corte si legge sull'intero brano; il lead può spostare anche le note brevi sul colpo. Nuovo test indipendente sulla son clave (al massimo uno su dieci attacchi stona di un sedicesimo). Le ghost di conga nel lift Latin non cadono a un sedicesimo da un colpo di clave.
 
 ## 0.89.0
 

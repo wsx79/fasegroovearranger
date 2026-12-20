@@ -1,10 +1,20 @@
 # Changelog — Fase Groove Arranger
 
-## Unreleased
+## 0.90.0
 
 - Genre rows in the engines: Piano, Guitar, Lead and Drums write their own grooves, riffs and beats for Latin House (montuno, tumbao, octave triads), Techno (dry offbeat stabs, a hypnotic arp, a straight four with rolling 16th hats and a rim instead of the clap) and Electro House (stabs and power hits in 3-3-2, clap and snare on 2 and 4, offbeat open hat). Techno and Electro used the Dance Stabs row and Latin the Afro row; library presets and the arranger's tables stay by family.
 - Guide tones on the chord changes: a strong hook note on the root or fifth right where the chord changes moves to the 3rd or 7th within a tone (drop: from 32% to 50% of the notes on changes; verse unchanged at 50%).
 - The memorable-leap hook figures rewritten: they start and land on the third (a sixth up then down by step, a repeated sixth, the pulse on the sixth, a sixth landing on the tenth) instead of the root and fifth.
+- A closed drop in every song: the drop strikes at least as many attacks a bar as the verses in every song measured (the worst was 0.99). In every drop the guitar answers a short chord with the same chord an 8th later, and most held chords are re-struck on the offbeat (decided 16th by 16th, so regenerating one track or section gives the same result); never across a chord change, never as a third melodic part on the same 16th.
+- An anchored signature: at the hook's recalls the answer is no longer corrected note by note onto the chord; its first note moves and the others keep their intervals. Exact answer recall went from 0.85 to 0.88 (contour from 0.93 to 0.96). New test: head and answer return with exact pitches and rhythm at most recalls, in every genre (Latin, Techno and Electro included).
+- Bends by identity: a scoop follows the long note of the same pitch it was written for (within half a beat), not just the nearest one; clips kept by the cache were checked to keep their own bend lane.
+- Techno and Electro: the riff's call takes its contour from the pool (pulse for Techno, stab for Electro) over the engine's rhythm; the answer has four forms per song (sequence up or down, inversion, retrograde).
+- Afro/Latin interlock: the snare and the closed hat count in the rhythm section too (declared ceiling, never fewer than two parts).
+- Hook pools: a second leap figure per family (a falling leap, always on guide tones). Line against the real bass: on a drop chord change, a lead note an octave from the bass moves to the third. In the lift the piano holds the dominant pedal with the bass.
+- Vocals subordinate instead of switched off: the hook's return, the Latin anticipation and the buildup preview play in the bars the voice leaves free (the preview softer).
+- The band breathes at the form: at every eight-bar boundary in verses and drops, keys and guitar release the held chord an 8th early.
+- Buildups vary per seed: the snare roll (three curves) and where the closed-hat 16ths come in change from song to song.
+- Clave: the mask uses the son clave's five strokes (3-2 or 2-3, as the rim plays it) and short sections read it over the whole song; the lead can move short notes onto the stroke too. New independent son-clave test (at most one attack in ten rubs a 16th). Conga ghosts in the Latin lift never land a 16th from a clave stroke.
 
 ## 0.89.0
 
