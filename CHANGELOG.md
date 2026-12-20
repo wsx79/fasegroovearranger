@@ -1,5 +1,20 @@
 # Changelog — Fase Groove Arranger
 
+## 0.91.0
+
+- Genre rows everywhere: besides the engines, progression presets, bass lines, progression tables and swing now have their own rows for Techno, Electro House and Latin House (they used to inherit Dance Stabs and Afro). New presets "Phrygian Deep", "Late Night", "Latin Harmonic" and bass lines "Deep House Root", "Speed Garage Octaves", "Garage Skip".
+- Latin House: a mambo bell is written in the cowbell of verse and drop (two-bar 8th pattern, last bar free); it is rewritten only when the clip is empty or already ours.
+- New sister-row distinguishability test (Dance Stabs/Techno/Electro and Afro/Latin): drops are told apart by their attack profile in 90% of the measured cases (27/30).
+- Drop proportional to the style: Deep and Chill breathe (not thickened, drop ≥ 0.97 of the verse, declared in the test), Jackin', Garage, Disco and electronic styles re-strike little, the others more. Guitar and string answers never run past the next note; no song-wide budget, so regenerating one track or section stays stable.
+- Iterative verse thinning: at most a third per step, three steps, the target recomputed each time (a drop close to the verse could cause an outsized cut).
+- Signature at origin: the hook answer is anchored to its first writing and guide tones are a declared part of the signature (written at origin, not corrected on returns).
+- Interlock: the ceiling (two melodic parts on the same 16th, three in Afro/Latin) is documented in the guide; a floor of one part is not adopted because it would change the guitar when only the keys are regenerated.
+- Electronic call written in rhythm too: Techno and Electro use their own rhythm cells (pulse and stab) with written accents (first note, beat, 8th) and four contours per genre.
+- Band breath every 8 bars: a chord held across the boundary is closed half a beat early and re-struck on the boundary.
+- Vocals: with a vocal track present, keys, guitar and strings play softer (-8) in sung bars of verse and drop.
+- Comping measured: new test, keys or guitar strike in at least 9 bars out of 10 of every verse and drop (average 0.99, minimum 0.93).
+- Not done yet: phrase-written comping (only measured for now), band transitions between sections, vocal dramaturgy. Kick per genre is deliberately not implemented (constant velocity).
+
 ## 0.90.0
 
 - Genre rows in the engines: Piano, Guitar, Lead and Drums write their own grooves, riffs and beats for Latin House (montuno, tumbao, octave triads), Techno (dry offbeat stabs, a hypnotic arp, a straight four with rolling 16th hats and a rim instead of the clap) and Electro House (stabs and power hits in 3-3-2, clap and snare on 2 and 4, offbeat open hat). Techno and Electro used the Dance Stabs row and Latin the Afro row; library presets and the arranger's tables stay by family.

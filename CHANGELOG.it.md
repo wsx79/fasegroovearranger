@@ -1,5 +1,20 @@
 # Novità — Fase Groove Arranger
 
+## 0.91.0
+
+- Righe di genere ovunque: oltre ai motori, anche preset di progressione, linee di basso, tabelle di progressioni e swing hanno righe proprie per Techno, Electro House e Latin House (prima ereditavano Dance Stabs e Afro). Nuovi preset "Phrygian Deep", "Late Night", "Latin Harmonic" e basso "Deep House Root", "Speed Garage Octaves", "Garage Skip".
+- Latin House: campana mambo scritta nel cowbell di verse e drop (pattern a due battute in ottavi, ultima battuta libera); riscritta solo se la clip è vuota o già nostra.
+- Nuovo test di distinguibilità tra righe sorelle (Dance Stabs/Techno/Electro e Afro/Latin): i drop si riconoscono dal profilo degli attacchi nel 90% dei casi misurati (27/30).
+- Drop proporzionato allo stile: Deep e Chill respirano (non vengono infittiti, drop ≥ 0,97 del verse, dichiarato nel test), Jackin', Garage, Disco ed elettronici ribattono poco, gli altri di più. Le risposte della chitarra e degli archi non si allungano oltre la nota successiva; nessun budget globale, quindi rigenerare una traccia o una sezione resta stabile.
+- Diradamento del verse iterativo: al massimo un terzo per passo, tre passi, con l'obiettivo ricalcolato ogni volta (prima un drop vicino al verse poteva dare un taglio sproporzionato).
+- Firma all'origine: la risposta dell'hook è ancorata alla sua prima scrittura e i guide tone fanno parte dichiarata della firma (scritti all'origine, non corretti nei ritorni).
+- Incastro: il tetto (due parti melodiche sullo stesso sedicesimo, tre in Afro/Latin) è documentato nella guida; il pavimento a una parte non è adottato perché cambierebbe la chitarra quando si rigenerano solo le tastiere.
+- Call elettronica scritta anche nel ritmo: Techno ed Electro usano celle ritmiche proprie (pulse e stab) con accenti scritti (prima nota, battere, ottavo) e quattro contorni per genere.
+- Respiro della band ogni 8 battute: un accordo tenuto attraverso il confine si chiude mezzo movimento prima e si ribatte sul confine.
+- Voci: con la traccia vocale presente, tastiere, chitarra e archi suonano più piano (-8) nelle battute cantate di verse e drop.
+- Comping misurato: nuovo test, tastiere o chitarra attaccano in almeno 9 battute su 10 di ogni verse e drop (media 0,99, minimo 0,93).
+- Non ancora fatto: comping scritto per frasi (ora solo misurato), transizioni della band tra sezioni, drammaturgia delle voci. La cassa per genere non è implementata per scelta (velocity costante).
+
 ## 0.90.0
 
 - Righe di genere nei motori: Piano, Guitar, Lead e Drums scrivono groove, riff e beat propri per Latin House (montuno, tumbao, triadi in ottava), Techno (stab asciutti in levare, arpeggio ipnotico, cassa dritta con hi-hat in sedicesimi e rim al posto del clap) ed Electro House (stab e power chord in 3-3-2, clap e rullante su 2 e 4, open hat in levare). Prima Techno ed Electro usavano la riga Dance Stabs e Latin la riga Afro; preset di libreria e tabelle dell'arranger restano per famiglia.

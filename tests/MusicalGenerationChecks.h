@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include <map>
+#include <set>
 #include <chrono>
 #include "SampleSongs.h"
 namespace musicalchecks {
@@ -36,7 +37,7 @@ inline void verify(){
             for(int ti=0;ti<(int)song.tracks.size();++ti){if(ti==16||song.tracks[(size_t)ti].mute)continue;std::set<long> on;const auto& t=song.tracks[(size_t)ti];
                 for(size_t ci=0;ci<t.clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes){const double b=at+n.start;if(b>=s0-1e-6&&b<s1-1e-6)on.insert(std::lround(b*4));}}sum+=(double)on.size();}}return bars>0?sum/bars:0.;};
         const double va=attacks(Section::main),da=attacks(Section::drop);
-        if(va>0&&da>0){check(da>=va,"every song's drop strikes at least as many attacks a bar as its verses, in every genre");genreRatio+=da/va;++genreSongs;}}
+        if(va>0&&da>0){const bool breathes=g==int(Genre::deepHouse)||g==int(Genre::chill);check(da>=(breathes?.97:1.)*va,"every song's drop strikes at least as many attacks a bar as its verses, in every genre (Deep and Chill: about as many, their drops breathe)");genreRatio+=da/va;++genreSongs;}}
         if(genreSongs)check(genreRatio/genreSongs>=1.,"on average each genre's drops strike more attacks a bar than its verses");}
     // ONE RECALL POLICY, measured after the whole pipeline on every song of the samples: at each recall (the head of
     // every sixteen bars of a drop) the answer bar keeps the song's contour (intervals' direction and 16th rhythm of its
@@ -68,6 +69,31 @@ inline void verify(){
             int top=0;for(const auto& [k,c]:mine)top=std::max(top,c);best+=top;}
         if(n>=6){const double r=double(best)/n;sum+=r;lowest=std::min(lowest,r);++genres;}}
      check(genres>0&&sum/genres>=.82&&lowest>=.65,"the hook's two-bar signature returns with its exact pitches and rhythm at most recalls, in every genre");}
+    // SISTER ROWS SOUND APART, by their material alone (no tempo, no swing): Dance Stabs, Techno and Electro, and Afro and
+    // Latin. Each song's drop onset profile of every generated part (the rim over the two-bar clave) with its scale and
+    // chord count; leave one out, nearest genre centroid: five songs in six land in their own genre
+    {int ok=0,all=0;const std::vector<std::vector<int>> groups{{(int)Genre::danceStabs,technoGenre,electroHouseGenre},{afroHouseGenre,latinHouseGenre}};
+     auto feature=[](const Project& p){std::vector<double> f;
+        for(int ti:{0,1,leadTrack,4,5,6,7,8,9,10,11,12,13,14,15}){const int width=ti==7?32:16;std::vector<double> h((size_t)width,0);double bars=0;
+            for(size_t s=0;s<p.sections.size();++s){if(p.sections[s].type!=Section::drop)continue;bars+=p.sections[s].bars;const double s0=p.sectionStart((int)s),s1=s0+p.sections[s].bars*4.;
+                for(size_t ci=0;ci<p.tracks[(size_t)ti].clips.size();++ci){const double at=p.clipStart(ti,(int)ci);for(const auto& n:p.tracks[(size_t)ti].clips[ci].notes){const double b=at+n.start;if(b>=s0&&b<s1)h[(size_t)(std::lround((b-s0)*4)%width)]+=1;}}}
+            for(double x:h)f.push_back(bars>0?x/bars:0.);}
+        for(int k=0;k<8;++k)f.push_back(p.settings.scale==k?2.:0.);
+        std::set<int> roots;for(int k=0;k<p.settings.chordCount&&k<(int)p.settings.degrees.size();++k)roots.insert(p.settings.degrees[(size_t)k]);f.push_back(roots.size()*.5);return f;};
+     for(const auto& group:groups){std::vector<std::vector<std::vector<double>>> songs(group.size());
+        for(size_t i=0;i<group.size();++i)for(unsigned seed=1;seed<=6;++seed)songs[i].push_back(feature(samples::song(group[i],seed)));
+        for(size_t i=0;i<group.size();++i)for(size_t k=0;k<songs[i].size();++k){double best=1e18;size_t bestGenre=0;
+            for(size_t j=0;j<group.size();++j){std::vector<double> c(songs[j][0].size(),0.);int n=0;for(size_t m=0;m<songs[j].size();++m){if(j==i&&m==k)continue;for(size_t d=0;d<c.size();++d)c[d]+=songs[j][m][d];++n;}
+                double dist=0;for(size_t d=0;d<c.size();++d){const double x=c[d]/n-songs[i][k][d];dist+=x*x;}if(dist<best){best=dist;bestGenre=j;}}
+            ++all;if(bestGenre==i)++ok;}}
+     check(all>0&&ok*6>=all*5,"sister genre rows (Dance Stabs, Techno, Electro; Afro, Latin) are told apart by their material");}
+    // THE COMP COVERS THE FORM: after every pass that thins, trades or breathes, the keys or the guitar still strike in
+    // nine bars in ten of every verse and drop, in every song of every genre (the comp is never thinned into gaps)
+    for(int g=0;g<numGenres;++g)for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);int bars=0,covered=0;
+        for(size_t s=0;s<song.sections.size();++s){const auto type=song.sections[s].type;if(type!=Section::drop&&type!=Section::main)continue;const double s0=song.sectionStart((int)s),s1=s0+song.sections[s].bars*4.;std::set<int> hit;
+            for(int ti:{0,3}){if(song.tracks[(size_t)ti].mute)continue;for(size_t ci=0;ci<song.tracks[(size_t)ti].clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:song.tracks[(size_t)ti].clips[ci].notes){const double b=at+n.start;if(b>=s0&&b<s1)hit.insert((int)std::floor((b-s0)/4.));}}}
+            bars+=song.sections[s].bars;covered+=(int)hit.size();}
+        if(bars>0)check(covered*10>=bars*9,"the comp strikes in nine bars in ten of every verse and drop");}
     // LATIN: the melody sits on the clave; few lead attacks stay a 16th beside a clave stroke
     {int near=0,all=0;
      for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(latinHouseGenre,seed);const int rim=4+(int)fgd::Lane::rim;

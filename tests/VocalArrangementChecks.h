@@ -118,7 +118,7 @@ inline void verifyReviewFixes(){
 // A section that does not start on the chord cycle (6 bars after an 8-bar one, 4 one-bar chords): the
 // band's engines count the progression from the section start, as the ruler and chordAtBeat do.
 inline void verifyLibraryNames(){
-    bool all=fga::genrePresetNames().size()==13&&fga::genreBassLineNames().size()==13;
+    bool all=fga::genrePresetNames().size()==16&&fga::genreBassLineNames().size()==16;
     for(const char* n:fga::genrePresetNames())all=all&&fga::progressionPresetNamed(n)>=0;
     for(const char* n:fga::afroPresetNames())all=all&&fga::progressionPresetNamed(n)>=0;
     for(const char* n:fga::genreBassLineNames())all=all&&fga::bassLineNamed(n)>=0;
