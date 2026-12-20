@@ -4988,6 +4988,27 @@ static void anticipateChanges(Project& p,Scope scope,int track,int section,int l
         for(auto& n:c.notes)if(n.start+n.length>push)n.length=std::max(1./16.,push-n.start);
         for(auto n:chord){n.start=push;n.length=.45;n.velocity=std::max(1,n.velocity-8);c.notes.push_back(n);}
         tidyNotes(c,len);c.bandResult=engineOutput(c.notes);}}
+    // THE BAND CROSSES THE SECTION LINE TOGETHER: into a verse or a drop from a verse, a drop or a breakdown (no drop gap,
+    // no pre-drop silence) the bass leads in on the last 8th of the section it leaves: in the stab and chopped styles with
+    // the next section's root (with the keys' push), in the others with that chord's fifth (the pickup a player walks in
+    // on); the new section still lands on its one. Not where the pickup would rub a semitone against the chord it leaves.
+    // Afro and Latin keep the tumbao (it already anticipates). Decided from the form, the harmony and the seed only.
+    if(!isAfroLatinGenre(p.settings.genre)){const auto family=grammar(p.settings.genre).family;auto& t=p.tracks[1];
+     if(!t.locked&&!t.mute&&t.instrument!="sample"&&!t.freeTimeline&&t.engine.pattern<0)
+     for(int si=0;si+1<(int)p.sections.size()&&si+1<(int)t.clips.size();++si){const auto& sec=p.sections[(size_t)si];const auto nt=p.sections[(size_t)si+1].type;
+        if((sec.type!=Section::main&&sec.type!=Section::drop&&sec.type!=Section::breakdown)||(nt!=Section::main&&nt!=Section::drop)||sec.dropGap>0||sec.preDropSilence||sec.bars<4)continue;
+        const double line=p.sectionStart(si+1);if(std::abs(p.clipStart(1,si+1)-line)>.001||std::abs(p.clipStart(1,si)+p.clipLength(1,si)-line)>.001)continue;
+        if(mix(p.settings.seed^(0x3c6ef372U+(std::uint32_t)si*0xa54ff53aU))%100>=80)continue;
+        auto& c=t.clips[(size_t)si];if(c.locked||c.loopLength>0||c.audioOffset>=0||!editableTake(p,scope,track,section,1,si,lastClip))continue;
+        const auto& next=t.clips[(size_t)si+1].notes;const Note* one=nullptr;for(const auto& n:next)if(n.start<.09&&(!one||n.pitch<one->pitch))one=&n;if(!one)continue;
+        const auto after=chordAtBeat(activeHarmony(p,si+1),line+.01),before=chordAtBeat(activeHarmony(p,si),line-.05);
+        const bool root=family==HookFamily::stab||family==HookFamily::chopped;
+        int q=one->pitch;if(!root){q=one->pitch-5;if(q<28)q+=12;}
+        {const int pc=((q%12)+12)%12;bool rub=false;for(int tone:{0,before.third,before.fifth,before.seventh}){if(tone<0)continue;const int d=((pc-before.rootPc-tone)%12+24)%12;rub=rub||d==1||d==11;}if(rub)continue;}
+        (void)after;const double len=p.clipLength(1,si),push=len-.5;
+        c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=push-.07;}),c.notes.end());
+        for(auto& n:c.notes)if(n.start+n.length>push)n.length=std::max(1./16.,push-n.start);
+        c.notes.push_back({push,.4,q,std::max(1,one->velocity-6),0});tidyNotes(c,len);}}
 }
 // Develop the recurring third-beat unison, leaving the kick and first bass
 // attack intact. Techno pushes into the kick, Electro answers just after it.
@@ -6007,8 +6028,9 @@ static void phraseComp(Project& p,const std::function<bool(int,int)>& fresh){
     for(int ti:{0,3}){if(ti==3&&(!grammar(p.settings.genre).guitarComp||isAfroLatinGenre(p.settings.genre)))continue;   // the guitar too, where the style comps on it (in Afro and Latin its figure is the groove: whole)
     auto& t=p.tracks[(size_t)ti];if(t.locked||t.instrument=="sample"||t.freeTimeline||t.engine.pattern>=0)continue;   // a pattern you chose is yours
     for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<6||!fresh(ti,(int)ci))continue;
-        const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].type!=Section::main)continue;
-        const int span=plan.at(si).span;if(span<2)continue;const double s0=p.sectionStart(si)-at;bool changed=false;
+        const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0)continue;const auto type=p.sections[(size_t)si].type;if(type!=Section::main&&type!=Section::drop)continue;
+        // the drop is written in phrases too (four bars): its closing bar rhymes the opening bar's comp, never thinner
+        const bool drop=type==Section::drop;const int span=drop?4:plan.at(si).span;if(span<2)continue;const double s0=p.sectionStart(si)-at;bool changed=false;
         for(double ph=s0;ph+span*4.<=len+1e-6;ph+=span*4.){const double last=ph+(span-1)*4.;
             struct A{double o,l;int v;};std::vector<A> first;std::set<long> seen;
             for(const auto& n:c.notes)if(n.start>=ph+1-1./32.&&n.start<ph+3-1./32.){const long k=std::lround((n.start-ph)*(ti==3?8:24));   /* a strum is one attack */if(seen.insert(k).second)first.push_back({n.start-ph,n.length,n.velocity});}
@@ -6020,6 +6042,8 @@ static void phraseComp(Project& p,const std::function<bool(int,int)>& fresh){
             std::vector<int> chord;double head=1e9;for(const auto& n:c.notes)if(n.start>=last+1-1./32.&&n.start<last+4-1./32.)head=std::min(head,n.start);
             for(const auto& n:c.notes)if(std::abs(n.start-head)<1./24.)chord.push_back(n.pitch);
             if(first.size()<2||chord.size()<2)continue;
+            if(drop){std::set<long> own;for(const auto& n:c.notes)if(n.start>=last+1-1./32.&&n.start<last+3-1./32.)own.insert(std::lround((n.start-last)*(ti==3?8:24)));
+                if(first.size()<own.size())continue;}
             if(family==HookFamily::sung||family==HookFamily::pulse){   // a held style rhymes the rhythm, never thickens the verse
                 std::set<long> own;size_t notes=0;for(const auto& n:c.notes)if(n.start>=last+1-1./32.&&n.start<last+3-1./32.){own.insert(std::lround((n.start-last)*(ti==3?8:24)));++notes;}
                 if(first.size()>own.size()||first.size()*chord.size()>notes)continue;}
@@ -6370,12 +6394,17 @@ static void bandBreath(Project& p,const std::function<bool(int,int)>& fresh){
                     // fresh attack, the way a player lifts and comes back in
                     if(a<B-1.+1e-6&&e>B+.25){Note again=n;again.start=B-at;again.length=e-B;again.velocity=std::max(1,n.velocity-4);n.length=B-.5-a-1./64.;restruck.push_back(again);break;}}}
             if(!restruck.empty()){c.notes.insert(c.notes.end(),restruck.begin(),restruck.end());std::stable_sort(c.notes.begin(),c.notes.end(),[](const Note& x,const Note& y){return x.start<y.start;});}}}
-    // UNDER A SINGER THE BAND STEPS BACK: in the bars the voice sings, the keys, guitar and pad play a little softer (the
-    // dynamic subordinate to the voice, not only the lead switched off); the free bars keep the band's own level
-    if(p.settings.vocalsPresent)for(int ti:{0,2,3}){if(ti>=(int)p.tracks.size())continue;auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||t.freeTimeline||t.instrument=="sample")continue;
+    // UNDER A SINGER THE BAND STEPS BACK, AND THE STEP FOLLOWS THE SONG: in the bars the voice sings, the keys, guitar
+    // and pad play softer (the dynamic subordinate to the voice, not only the lead switched off). The first verse leaves
+    // the voice the most room (-10), later verses less (-7), the drop the least (-5: the chorus rides on the full band);
+    // the free bar right after a sung phrase answers the singer a touch louder (+4). Read from the form and the vocal
+    // bars only, so every scope agrees.
+    if(p.settings.vocalsPresent){const auto plan=identity(p);for(int ti:{0,2,3}){if(ti>=(int)p.tracks.size())continue;auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||t.freeTimeline||t.instrument=="sample")continue;
         for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||!fresh(ti,(int)ci))continue;const double at=p.clipStart(ti,(int)ci);
             for(auto& n:c.notes){const double b=at+n.start;const int si=p.sectionAtBeat(b+.01);if(si<0)continue;const auto type=p.sections[(size_t)si].type;if(type!=Section::main&&type!=Section::drop)continue;
-                if(sungBar(p,(int)std::floor((b-p.sectionStart(si))/4.+1e-6),(int)std::floor(b/4.+1e-6)))n.velocity=std::max(1,n.velocity-8);}}}}
+                const int bar=(int)std::floor((b-p.sectionStart(si))/4.+1e-6),song=(int)std::floor(b/4.+1e-6);
+                if(sungBar(p,bar,song)){const int depth=type==Section::drop?5:plan.at(si).occurrence==0?10:7;n.velocity=std::max(1,n.velocity-depth);}
+                else if(bar>0&&sungBar(p,bar-1,song-1))n.velocity=std::min(127,n.velocity+4);}}}}}
 static void buildupPreview(Project& p,const std::function<bool(int,int)>& fresh);
 static void verseDrumRoom(Project& p,Scope scope,int track,int section,int lastClip,bool ghosts);
 // THE INTERLOCK: who plays each offbeat 16th, decided for the band in two-bar windows (verse, chorus and break).

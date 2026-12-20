@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## 0.92.0
+
+- Comping scritto per frasi anche nel drop: in ogni frase di quattro battute la battuta di chiusura riprende il ritmo d'accompagnamento della battuta d'apertura (mai più rada). Frasi del drop in rima sulle tastiere dal 7% al 17%; nel verse invariato.
+- Transizioni della band: dove verse, drop o breakdown entrano direttamente in un verse o in un drop, il basso porta la band oltre il confine sull'ultimo ottavo. Negli stili stab e chopped suona la fondamentale della sezione nuova (insieme alla spinta delle tastiere), negli altri la sua quinta. Il pickup viene saltato dove sfregherebbe di semitono contro l'accordo che si lascia. Afro e Latin restano sul tumbao. Ora c'è su 61 transizioni idonee su 80 (nuovo test: almeno la metà).
+- Drammaturgia delle voci: nelle battute cantate la band si abbassa di più nel primo verse (-10), meno nei verse successivi (-7) e poco nel drop (-5, il ritornello poggia sulla band piena). Nella battuta libera subito dopo una frase cantata la band risponde un po' più forte (+4).
+
 ## 0.91.0
 
 - Righe di genere ovunque: oltre ai motori, anche preset di progressione, linee di basso, tabelle di progressioni e swing hanno righe proprie per Techno, Electro House e Latin House (prima ereditavano Dance Stabs e Afro). Nuovi preset "Phrygian Deep", "Late Night", "Latin Harmonic" e basso "Deep House Root", "Speed Garage Octaves", "Garage Skip".

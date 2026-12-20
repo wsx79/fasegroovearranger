@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## 0.92.0
+
+- Phrase-written comping in the drop too: in every four-bar phrase the closing bar takes up the comp rhythm of the opening bar (never thinner). Drop phrases rhyming on the keys went from 7% to 17%; the verse is unchanged.
+- Band transitions: where a verse, a drop or a breakdown runs straight into a verse or a drop, the bass leads the band across the line on the last 8th. In the stab and chopped styles it plays the new section's root (together with the keys' push), in the others its fifth. The pickup is skipped where it would rub a semitone against the chord being left. Afro and Latin stay on the tumbao. It now happens on 61 of 80 eligible transitions (new test: at least half).
+- Vocal dramaturgy: in sung bars the band steps back most in the first verse (-10), less in later verses (-7) and only a little in the drop (-5, the chorus rides on the full band). In the free bar right after a sung phrase the band answers a little louder (+4).
+
 ## 0.91.0
 
 - Genre rows everywhere: besides the engines, progression presets, bass lines, progression tables and swing now have their own rows for Techno, Electro House and Latin House (they used to inherit Dance Stabs and Afro). New presets "Phrygian Deep", "Late Night", "Latin Harmonic" and bass lines "Deep House Root", "Speed Garage Octaves", "Garage Skip".

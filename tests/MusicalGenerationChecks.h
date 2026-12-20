@@ -87,6 +87,14 @@ inline void verify(){
                 double dist=0;for(size_t d=0;d<c.size();++d){const double x=c[d]/n-songs[i][k][d];dist+=x*x;}if(dist<best){best=dist;bestGenre=j;}}
             ++all;if(bestGenre==i)++ok;}}
      check(all>0&&ok*6>=all*5,"sister genre rows (Dance Stabs, Techno, Electro; Afro, Latin) are told apart by their material");}
+    // THE BAND CROSSES THE SECTION LINE: outside Afro and Latin (the tumbao already anticipates), where a verse, a drop or a
+    // breakdown runs straight into a verse or a drop, the bass leads in on the last 8th in most of the lines
+    {int lines=0,led=0;for(int g=0;g<numGenres;++g){if(g==afroHouseGenre||g==latinHouseGenre||g==technoGenre||g==electroHouseGenre)continue;for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);
+        for(int si=0;si+1<(int)song.sections.size();++si){const auto& sec=song.sections[(size_t)si];const auto nt=song.sections[(size_t)si+1].type;
+            if((nt!=Section::main&&nt!=Section::drop)||(sec.type!=Section::main&&sec.type!=Section::drop&&sec.type!=Section::breakdown)||sec.dropGap>0||sec.preDropSilence||sec.bars<4)continue;
+            const double line=song.sectionStart(si+1);bool hit=false;for(size_t ci=0;ci<song.tracks[1].clips.size();++ci){const double at=song.clipStart(1,(int)ci);for(const auto& n:song.tracks[1].clips[ci].notes){const double b=at+n.start;hit=hit||(b>line-.6&&b<line-.4);}}
+            ++lines;led+=hit;}}}
+     check(lines>0&&led*2>=lines,"the bass leads the band across most section lines");}
     // THE COMP COVERS THE FORM: after every pass that thins, trades or breathes, the keys or the guitar still strike in
     // nine bars in ten of every verse and drop, in every song of every genre (the comp is never thinned into gaps)
     for(int g=0;g<numGenres;++g)for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);int bars=0,covered=0;
