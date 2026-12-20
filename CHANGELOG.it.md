@@ -1,5 +1,13 @@
 # Novità — Fase Groove Arranger
 
+## 0.93.0
+
+- Comping del verse scritto per frasi: alla fine di tutti i passaggi che diradano, scambiano o fanno spazio, l'ultima battuta di ogni frase del verse (lunghezza dal piano del brano) riprende il ritmo d'accompagnamento della prima, su tastiere e chitarra. Toglie solo attacchi interi (mai una voce), solo se resta almeno un attacco in comune, e il quarto movimento resta libero perché porta alla frase dopo. Rima misurata dal 47% al 52% degli attacchi; negli stili tenuti (sung, pulse) le tastiere restano a phraseComp, Afro e Latin sul montuno.
+- Transizioni di tutta la band:
+  - verso un breakdown da verse o drop: tastiere, chitarra e pad si fermano insieme sugli ultimi due movimenti; il basso si ferma con loro negli stili che fanno lo stop. Negli stili tenuti (sung, pulse) l'accordo del terzo movimento suona fino al confine. Ora la band tace o tiene in 101 casi su 129 (prima 4), con un nuovo test;
+  - verso un verse o un drop: il pad respira sull'ultimo ottavo e la chitarra lascia quell'ottavo alla spinta delle tastiere e al pickup del basso, poi la sezione nuova attacca insieme sull'uno.
+  - Afro e Latin mantengono il groove attraverso il confine.
+
 ## 0.92.0
 
 - Comping scritto per frasi anche nel drop: in ogni frase di quattro battute la battuta di chiusura riprende il ritmo d'accompagnamento della battuta d'apertura (mai più rada). Frasi del drop in rima sulle tastiere dal 7% al 17%; nel verse invariato.

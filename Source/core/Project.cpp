@@ -5009,6 +5009,46 @@ static void anticipateChanges(Project& p,Scope scope,int track,int section,int l
         c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=push-.07;}),c.notes.end());
         for(auto& n:c.notes)if(n.start+n.length>push)n.length=std::max(1./16.,push-n.start);
         c.notes.push_back({push,.4,q,std::max(1,one->velocity-6),0});tidyNotes(c,len);}}
+    // THE WHOLE BAND MOVES AT THE SECTION LINE (the bass's part is written with the harmony, in anticipateChanges):
+    // - into a breakdown from a verse or a drop: the keys, the guitar and the pad stop together on the last two beats
+    //   (the break before the floor opens); in the held styles (sung, pulse) the bar's chord on beat three is held into
+    //   the line instead, when one chord sounds there;
+    // - into a verse or a drop from a verse, a drop or a breakdown (no drop gap, no silence): the pad breathes on the last
+    //   8th (its chord ends half a beat before the line) and the guitar leaves that 8th to the keys' push and the bass's
+    //   pickup; the new section lands on its one, together.
+    // Afro and Latin keep the groove running through the line. Decided from the form and the harmony only: every scope agrees.
+    if(!isAfroLatinGenre(p.settings.genre)){const auto family=grammar(p.settings.genre).family;const bool hold=family==HookFamily::sung||family==HookFamily::pulse;
+     for(int si=0;si+1<(int)p.sections.size();++si){const auto& sec=p.sections[(size_t)si];const auto nt=p.sections[(size_t)si+1].type;if(sec.dropGap>0||sec.preDropSilence||sec.bars<4)continue;
+        const double line=p.sectionStart(si+1);
+        const bool toBreak=nt==Section::breakdown&&(sec.type==Section::main||sec.type==Section::drop);
+        const bool toFloor=(nt==Section::main||nt==Section::drop)&&(sec.type==Section::main||sec.type==Section::drop||sec.type==Section::breakdown);
+        if(!toBreak&&!toFloor)continue;
+        bool oneChord=false;if(toBreak&&hold){const auto h=activeHarmony(p,si);const auto a=chordAtBeat(h,line-1.99),b=chordAtBeat(h,line-.05);oneChord=a.rootPc==b.rootPc&&a.third==b.third&&a.fifth==b.fifth&&a.seventh==b.seventh;}
+        for(int ti:{0,2,3}){if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked||p.tracks[(size_t)ti].mute)continue;if(toFloor&&ti==0)continue;auto& clips=p.tracks[(size_t)ti].clips;
+            for(size_t ci=0;ci<clips.size();++ci){auto& c=clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;const double start=p.clipStart(ti,(int)ci);
+                {const int k=ti==2?0:ti==3?1:3;if(ci<written[(size_t)k].size()&&written[(size_t)k][ci]==c.notes)continue;}   // given back as it was: already moved
+                const double from=line-(toBreak?2.:.5);if(start>=line||start+p.clipLength(ti,(int)ci)<=from)continue;const double edge=from-start,end=line-start;
+                if(toFloor&&ti==2){for(auto& n:c.notes)if(n.start<edge&&n.start+n.length>edge)n.length=std::max(1./16.,edge-n.start);}
+                else if(toBreak&&hold&&oneChord){   // held: no new attack after beat three, the chord sounding there rings to the line
+                    c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=edge+1./32.&&n.start<end;}),c.notes.end());
+                    double chord=-1e9;for(const auto& n:c.notes)if(n.start<edge+1./32.&&n.start>edge-1.)chord=std::max(chord,n.start);   // the last attack before the hold: only that chord rings
+                    if(chord>-1e8){for(auto& n:c.notes)if(n.start>=chord-1./24.&&n.start<edge+1./32.)n.length=std::max(n.length,end-1./64.-n.start);
+                        for(auto& n:c.notes)if(n.start<chord-1./24.&&n.start+n.length>chord-1./24.)n.length=std::max(1./16.,chord-1./24.-n.start);}
+                    else for(auto& n:c.notes)if(n.start<edge&&n.start+n.length>edge)n.length=std::max(1./16.,edge-n.start);}   // no chord on beat three: the stop
+                else{   // the stop: nothing struck from the edge to the line, nothing held into it
+                    c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=edge-1./32.&&n.start<end;}),c.notes.end());
+                    for(auto& n:c.notes)if(n.start<edge&&n.start+n.length>edge)n.length=std::max(1./16.,edge-n.start);}
+                tidyNotes(c,p.clipLength(ti,(int)ci));c.bandResult=engineOutput(c.notes);}}}}
+    // the bass stops with the band on the break into a breakdown (the last two beats), in the styles that stop
+    if(!isAfroLatinGenre(p.settings.genre)){const auto family=grammar(p.settings.genre).family;auto& t=p.tracks[1];
+     if(family!=HookFamily::sung&&family!=HookFamily::pulse&&!t.locked&&!t.mute&&t.instrument!="sample"&&!t.freeTimeline&&t.engine.pattern<0)
+     for(int si=0;si+1<(int)p.sections.size()&&si<(int)t.clips.size();++si){const auto& sec=p.sections[(size_t)si];
+        if(p.sections[(size_t)si+1].type!=Section::breakdown||(sec.type!=Section::main&&sec.type!=Section::drop)||sec.dropGap>0||sec.preDropSilence||sec.bars<4)continue;
+        const double line=p.sectionStart(si+1);if(std::abs(p.clipStart(1,si)+p.clipLength(1,si)-line)>.001)continue;
+        auto& c=t.clips[(size_t)si];if(c.locked||c.loopLength>0||c.audioOffset>=0||!editableTake(p,scope,track,section,1,si,lastClip))continue;
+        const double len=p.clipLength(1,si),edge=len-2.;
+        c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=edge-1./32.;}),c.notes.end());
+        for(auto& n:c.notes)if(n.start+n.length>edge)n.length=std::max(1./16.,edge-n.start);}}
 }
 // Develop the recurring third-beat unison, leaving the kick and first bass
 // attack intact. Techno pushes into the kick, Electro answers just after it.
@@ -6470,6 +6510,24 @@ static void tradeAttacks(Project& p,const std::function<bool(int,int)>& fresh){
     }
 }
 
+// THE VERSE COMP IS WRITTEN IN PHRASES: after every pass that thins, trades or makes room, the closing bar of each verse
+// phrase (the plan's span) rhymes the opening bar's comp: its attacks on beats one to three that the opening bar does not
+// play leave (whole attacks, never a voice; beat four stays the bar's own, it leads into the next phrase). Only ever
+// removes, and only when an attack in common stays: no new collision, the bar is never left empty. Afro and Latin keep
+// the montuno and the guitar figure whole. Read from the clip itself, so every scope agrees.
+static void verseRhyme(Project& p,const std::function<bool(int,int)>& fresh){
+    if(isAfroLatinGenre(p.settings.genre)||p.tracks.size()<4)return;const auto plan=identity(p);const auto family=grammar(p.settings.genre).family;
+    for(int ti:{0,3}){if(ti==0&&(family==HookFamily::sung||family==HookFamily::pulse))continue;   // the held keys already rhyme in phraseComp: their sparse chords keep the take's own variety
+        auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||t.instrument=="sample"||t.freeTimeline||t.engine.pattern>=0)continue;
+        for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||!fresh(ti,(int)ci))continue;
+            const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].type!=Section::main)continue;
+            const int span=plan.at(si).span;if(span<2)continue;const double s0=p.sectionStart(si)-at,s1=s0+p.sections[(size_t)si].bars*4.;
+            const auto key=[](double x){return std::lround(x*4.);};   // the 16th the attack sits on
+            for(double ph=s0;ph+span*4.<=std::min(len,s1)+1e-6;ph+=span*4.){const double last=ph+(span-1)*4.;
+                std::set<long> open,close;for(const auto& n:c.notes){if(n.start>=ph-1./32.&&n.start<ph+3-1./32.)open.insert(key(n.start-ph));if(n.start>=last-1./32.&&n.start<last+3-1./32.)close.insert(key(n.start-last));}
+                if(open.empty())continue;bool common=false;for(long k:close)common=common||open.count(k);if(!common)continue;
+                c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=last-1./32.&&n.start<last+3-1./32.&&!open.count(key(n.start-last));}),c.notes.end());}}}
+}
 static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,const std::function<bool(int,int)>& articulate,const std::array<std::vector<std::vector<Note>>,4>* shaped=nullptr){
     // A change in the singer's rests invalidates the shaped parts together.
     std::uint64_t vocalKey=0;
@@ -6604,6 +6662,8 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     tick("bandDeclash");
     verseRoom(p,fresh);
     tick("verseRoom");
+    verseRhyme(p,fresh);
+    tick("verseRhyme");
     // the verse breathes in two-bar pairs in the arrangement too: the answering bar of the keys, pad and guitar plays a
     // touch softer. Last, on the played velocities: no decision above reads it, so every scope agrees
     for(int ti:{0,2,3}){if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].locked)continue;auto& clips=p.tracks[(size_t)ti].clips;

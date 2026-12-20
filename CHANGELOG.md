@@ -1,5 +1,13 @@
 # Changelog — Fase Groove Arranger
 
+## 0.93.0
+
+- Phrase-written verse comping: after every pass that thins, trades or makes room, the closing bar of each verse phrase (length from the song plan) takes up the opening bar's comp rhythm, on keys and guitar. It only removes whole attacks (never a voice), only when an attack in common remains, and beat four stays free because it leads into the next phrase. Measured rhyme went from 47% to 52% of attacks; in the held styles (sung, pulse) the keys stay with phraseComp, Afro and Latin on the montuno.
+- Whole-band transitions:
+  - into a breakdown from a verse or a drop: keys, guitar and pad stop together on the last two beats; the bass stops with them in the styles that use the stop. In the held styles (sung, pulse) the chord on beat three rings up to the line. The band is now silent or holding in 101 of 129 cases (4 before), with a new test;
+  - into a verse or a drop: the pad breathes on the last 8th and the guitar leaves that 8th to the keys' push and the bass pickup, then the new section lands together on the one.
+  - Afro and Latin keep the groove running through the line.
+
 ## 0.92.0
 
 - Phrase-written comping in the drop too: in every four-bar phrase the closing bar takes up the comp rhythm of the opening bar (never thinner). Drop phrases rhyming on the keys went from 7% to 17%; the verse is unchanged.

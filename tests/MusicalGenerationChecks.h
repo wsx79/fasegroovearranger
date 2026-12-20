@@ -95,6 +95,14 @@ inline void verify(){
             const double line=song.sectionStart(si+1);bool hit=false;for(size_t ci=0;ci<song.tracks[1].clips.size();++ci){const double at=song.clipStart(1,(int)ci);for(const auto& n:song.tracks[1].clips[ci].notes){const double b=at+n.start;hit=hit||(b>line-.6&&b<line-.4);}}
             ++lines;led+=hit;}}}
      check(lines>0&&led*2>=lines,"the bass leads the band across most section lines");}
+    // THE BAND BREAKS INTO A BREAKDOWN: outside Afro and Latin, a verse or a drop that runs into a breakdown ends with the
+    // keys, the pad and the guitar striking nothing new on its last two beats (a stop, or the chord of beat three held)
+    {int lines=0,quiet=0;for(int g=0;g<numGenres;++g){if(g==afroHouseGenre||g==latinHouseGenre)continue;for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);
+        for(int si=0;si+1<(int)song.sections.size();++si){const auto& sec=song.sections[(size_t)si];
+            if(song.sections[(size_t)si+1].type!=Section::breakdown||(sec.type!=Section::main&&sec.type!=Section::drop)||sec.dropGap>0||sec.preDropSilence||sec.bars<4)continue;
+            const double line=song.sectionStart(si+1);int hits=0;for(int ti:{0,2,3}){if(song.tracks[(size_t)ti].mute)continue;for(size_t ci=0;ci<song.tracks[(size_t)ti].clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:song.tracks[(size_t)ti].clips[ci].notes){const double b=at+n.start;hits+=b>=line-2+1./32.&&b<line-.01;}}}
+            ++lines;quiet+=hits==0;}}}
+     check(lines>0&&quiet*4>=lines*3,"the band breaks together into the breakdown");}
     // THE COMP COVERS THE FORM: after every pass that thins, trades or breathes, the keys or the guitar still strike in
     // nine bars in ten of every verse and drop, in every song of every genre (the comp is never thinned into gaps)
     for(int g=0;g<numGenres;++g)for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);int bars=0,covered=0;
