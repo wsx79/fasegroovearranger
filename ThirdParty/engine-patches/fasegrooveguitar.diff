@@ -7,7 +7,7 @@
 +
 --- a/Source/engine/Generators.cpp
 +++ b/Source/engine/Generators.cpp
-@@ -969,71 +969,6 @@
+@@ -1003,71 +1003,6 @@
  }
  }
  
@@ -79,7 +79,7 @@
  GuitarPattern makeVariation (const GuitarPattern& source, std::uint32_t seed)
  {
      Random r (seed * 2654435761u + 17u);
-@@ -1214,13 +1149,5 @@
+@@ -1248,13 +1183,5 @@
      }
  }
  

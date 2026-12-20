@@ -90,11 +90,11 @@
 -const char* generalMidiDrumName (int note) noexcept;
 -
  const std::vector<const char*>& grooveCategories();
- int categoryIndex (const std::string& category) noexcept;   // -1 when unknown
- 
+ /** Genre rows the generators know beyond the browser's categories (the styles a host arranger adds): 14 Techno,
+     15 Electro House (13, Latin House, is a category). They have no presets and are not in the browser; their
 --- a/Source/engine/Generators.cpp
 +++ b/Source/engine/Generators.cpp
-@@ -801,51 +801,5 @@
+@@ -839,51 +839,5 @@
      }
  }
  

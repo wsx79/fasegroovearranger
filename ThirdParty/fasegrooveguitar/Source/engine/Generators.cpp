@@ -119,7 +119,7 @@ GuitarPattern applySection (const GuitarPattern& source, Section section)
 {
     GuitarPattern p = source;
     const int len = p.length();
-    const int genre = categoryIndex (source.category);
+    const int genre = genreFamily (categoryIndex (source.category));
 
     // Keep these lanes (softened) and clear the rest.
     auto keep = [&p] (std::initializer_list<Lane> lanes)
@@ -337,6 +337,22 @@ namespace
     const Cell neoCells[] {
         { "X... .... ..x. ....", 8 }, { ".... ..X. .... ....", 6 }, { "X... .... .... ..x.", 5 }, { "..x. .... .... ....", 4 },
         { "x... ..x. .... ....", 3 } };
+    // Latin House: the montuno, anticipations off the beat in a two-bar call (a figure, not a strummed grid).
+    const Cell montunoCells[] {
+        { "..x. .x.. x..x ..x.", 8 }, { "x..x ..x. .x.x ..x.", 7 }, { ".x.x .x.. x.x. .x.x", 5 }, { "x.x. .x.x ..x. x.x.", 4 },
+        { "..x. x.x. .x.. x.x.", 3 }, { "x..x .x.x ..x. .x..", 3 } };
+    // Techno: one dry stab on an offbeat, often less; a hypnotic 16th arp where it picks.
+    const Cell technoStabs[] {
+        { "..X. .... ..X. ....", 10 }, { "...X .... ..X. ....", 6 }, { "..X. .... .... ..X.", 6 }, { ".... ..X. .... ..X.", 5 },
+        { "..X. ..x. ..X. ..x.", 4 }, { "...X ..X. ...X ....", 3 } };
+    const Cell technoArp[] {
+        { "x.xx x.xx x.xx x.xx", 8 }, { "x..x ..x. .x.. x..x", 6 }, { "x.x. .x.x x.x. .x.x", 5 }, { "xxxx xxxx xxxx xxxx", 3 } };
+    // Electro House: syncopated stabs and power hits in 3-3-2, the riff's own accents.
+    const Cell electroStabs[] {
+        { "X..X ..X. ..X. X...", 8 }, { "X... ..X. .X.. ..X.", 7 }, { "..X. .X.. X..X ....", 5 }, { "X..X ..X. X..X ..X.", 5 },
+        { ".X.. X..X ..X. .X..", 3 } };
+    const Cell electroPower[] {
+        { "X... ..X. ..X. X...", 8 }, { "X..X ..X. ..X. ....", 6 }, { "X.X. ..X. X... ..X.", 5 } };
     const Cell sparseArp[] {
         { "x... ..x. .... .x..", 6 }, { "x... .... x... ....", 5 }, { "x... ..x. ..x. ....", 4 }, { ".... ..x. .... ..x.", 3 },
         { "x... .... ..x. ....", 4 }, { ".... ..x. .... ....", 3 }, { "x... ..x. .... ....", 3 }, { ".... .... ..x. ....", 3 },
@@ -537,6 +553,9 @@ namespace
             case neoSoul:     return { { 0, 2, 0, 3, 2, 0, 0, 0, 5 }, 0.0f,  0.2f,  0.95f };
             case chill:       return { { 0, 0, 0, 4, 7, 0, 0, 0, 0 }, 0.0f,  0.12f, 0.9f };
             case dance:       return { { 0, 12, 0, 0, 0, 0, 0, 0, 0 }, 0.0f,  0.0f,  0.0f };
+            case latinHouseRow:   return { { 0, 0, 7, 5, 0, 0, 0, 0, 0 }, 0.05f, 0.5f,  0.1f };
+            case technoRow:       return { { 0, 8, 0, 5, 1, 0, 0, 0, 0 }, 0.0f,  0.0f,  0.0f };
+            case electroHouseRow: return { { 0, 8, 0, 2, 0, 5, 0, 0, 0 }, 0.0f,  0.0f,  0.05f };
             default:          return { { 2, 4, 3, 2, 1, 1, 1, 2, 1 }, 0.3f,  0.3f, 0.2f };
         }
     }
@@ -729,13 +748,15 @@ GuitarPattern randomPattern (std::uint32_t seed, float density, int genre, bool 
     // genre plays them. Bar 2 starts as bar 1 and then answers inside the same metric class.
     Random r (seed);
     density = std::clamp (density, 0.0f, 1.0f);
-    genre = std::clamp (genre, 0, (int) grooveCategories().size() - 1);
+    genre = std::clamp (genre, 0, numGenreRows - 1);
     const auto style = styleOf (genre);
+    const int row = genre;   // the genre row: its own cells below; everything else follows its family
+    genre = genreFamily (row);
     const float more = 0.35f + 1.1f * density;
 
     GuitarPattern p;
     p.name = "Random groove";
-    p.category = grooveCategories()[(size_t) genre];
+    p.category = genreRowName (row);
     for (auto& line : p.lanes)
         line.assign ((size_t) randomBeatLength, '.');
 
@@ -771,7 +792,11 @@ GuitarPattern randomPattern (std::uint32_t seed, float density, int genre, bool 
             }
             break;
         case offStab:
-            if (genre == dance)
+            if (row == technoRow)
+                paintTwoBars (p, Lane::stab, r, technoStabs);
+            else if (row == electroHouseRow)
+                paintTwoBars (p, Lane::stab, r, electroStabs);
+            else if (genre == dance)
                 paintDanceStabs (p, r);
             else if (houseStab)
                 paintOffbeatStabs (p, r, genre);
@@ -785,6 +810,8 @@ GuitarPattern randomPattern (std::uint32_t seed, float density, int genre, bool 
         case chankLine:
             if (genre == funky || genre == jackin)
                 paintTwoBars (p, Lane::chank, r, jackChank);
+            else if (row == latinHouseRow)
+                paintTwoBars (p, Lane::chank, r, montunoCells);
             else if (genre == afro)
                 paintTwoBars (p, Lane::chank, r, afroCells);
             else
@@ -793,7 +820,11 @@ GuitarPattern randomPattern (std::uint32_t seed, float density, int genre, bool 
                 setBar (Lane::stab, "X... .... .... ....");
             break;
         case arpPick:
-            if (genre == afro)
+            if (row == latinHouseRow)
+                paintTwoBars (p, Lane::arp, r, montunoCells);
+            else if (row == technoRow)
+                paintTwoBars (p, Lane::arp, r, technoArp);
+            else if (genre == afro)
                 paintTwoBars (p, Lane::arp, r, afroCells);
             else if (genre == neoSoul)
                 paintLaidBack (p, r, Lane::arp);
@@ -817,7 +848,10 @@ GuitarPattern randomPattern (std::uint32_t seed, float density, int genre, bool 
             scratchSuits = false;
             break;
         case powerDrive:
-            paintTwoBars (p, Lane::power, r, powerCells);
+            if (row == electroHouseRow)
+                paintTwoBars (p, Lane::power, r, electroPower);
+            else
+                paintTwoBars (p, Lane::power, r, powerCells);
             scratchSuits = false;
             break;
         case octaveDisco:
@@ -977,7 +1011,7 @@ GuitarPattern makeVariation (const GuitarPattern& source, std::uint32_t seed)
     if (len < 16)
         return p;
 
-    const int genre = categoryIndex (p.category);
+    const int genre = genreFamily (categoryIndex (p.category));
     const bool known = genre >= 0;
     const auto style = known ? styleOf (genre) : GenreStyle { { 2, 4, 3, 2, 1, 1, 1, 2, 1 }, 0.3f, 0.3f, 0.2f };
     const bool grid16 = gridHasSixteenths (p);
@@ -1044,7 +1078,7 @@ GuitarPattern makeSectionVariation (const GuitarPattern& source, std::uint32_t s
     Random r (seed * 747796405u + 2891336453u);
     GuitarPattern p = source;
     const int len = p.length();
-    const int genre = categoryIndex (p.category);
+    const int genre = genreFamily (categoryIndex (p.category));
     const bool known = genre >= 0;
     const auto style = known ? styleOf (genre) : GenreStyle { { 2, 4, 3, 2, 1, 1, 1, 2, 1 }, 0.3f, 0.3f, 0.2f };
     const bool grid16 = gridHasSixteenths (p);

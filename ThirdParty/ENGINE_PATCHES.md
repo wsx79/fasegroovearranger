@@ -39,6 +39,7 @@
 ## All
 
 - Shared with the plugins (no longer Arranger changes): seeded guide notes (piano, guitar), the piano's partial culling and Sub Sine voice (the Piano plugin does not list it), the drums' table sine.
+- Shared with the plugins (upstream, not patches): the genre rows past the browsers (13 Latin House, 14 Techno, 15 Electro House in Piano, Guitar and Lead; 14 and 15 in Drums, where Latin House is a category). The Arranger picks them with `engineRow`; `engineGenre` still chooses the library presets and its own tables.
 
 - Every file ends with an extra empty line.
 

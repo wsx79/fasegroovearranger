@@ -281,6 +281,10 @@ inline bool isElectronicGenre(int genre){return genre==technoGenre||genre==elect
 // guitar and lead engines and its own groove family (13) in the drum engine.
 inline int engineGenre(int genre){return isElectronicGenre(genre)?12:genre==latinHouseGenre?afroHouseGenre:normaliseGenre(genre);}
 inline int drumGenre(int genre){return genre==latinHouseGenre?13:engineGenre(genre);}
+// engineRow -> 0..15: the genre row the engines' generators write in. Past their browsers they know the styles
+// the Arranger adds (13 Latin House, 14 Techno, 15 Electro House): new grooves, riffs and beats in those styles,
+// while engineGenre keeps choosing the library presets and the Arranger's own tables.
+inline int engineRow(int genre){return genre==technoGenre?14:genre==electroHouseGenre?15:genre==latinHouseGenre?13:normaliseGenre(genre);}
 inline bool isAfroLatinGenre(int genre){return genre==afroHouseGenre||genre==latinHouseGenre;}
 std::vector<std::string> genres();
 // Automatic club-arrangement policy. These are curated working ranges, not

@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## Non ancora rilasciato
+
+- Righe di genere nei motori: Piano, Guitar, Lead e Drums scrivono groove, riff e beat propri per Latin House (montuno, tumbao, triadi in ottava), Techno (stab asciutti in levare, arpeggio ipnotico, cassa dritta con hi-hat in sedicesimi e rim al posto del clap) ed Electro House (stab e power chord in 3-3-2, clap e rullante su 2 e 4, open hat in levare). Prima Techno ed Electro usavano la riga Dance Stabs e Latin la riga Afro; preset di libreria e tabelle dell'arranger restano per famiglia.
+- Guide tone sui cambi d'accordo: una nota forte dell'hook che cade su fondamentale o quinta proprio dove cambia l'accordo passa alla 3ª o alla 7ª entro un tono (nel drop dal 32% al 50% delle note sui cambi, nel verse invariato al 50%).
+- Figure dell'hook con salto memorabile riscritte: partono e arrivano sulla terza (sesta in su e discesa per grado, sesta ribattuta, pulsazione sulla sesta, sesta che atterra sulla decima) invece di fondamentale e quinta.
+
 ## 0.89.0
 
 - Firma composta per intero: la risposta d'apertura dell'hook (la battuta che ogni richiamo riporta) nasce dalla testa, con una forma per brano (sequenza una terza sopra o un grado sotto, inversione, retrogrado) e chiude su una nota dell'accordo; lo sviluppo interno usa un'altra forma. Richiamo invariato (testa 0,93, risposta 0,84).

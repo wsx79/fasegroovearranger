@@ -121,7 +121,7 @@ DrumPattern applySection (const DrumPattern& source, Section section)
     const int len = p.length();
     auto any = [&p] (Lane l) { return std::any_of (p[l].begin(), p[l].end(), isHit); };
     // Two-step, broken beat and chill keep the kick and the hats they arrived with.
-    const int genre = categoryIndex (source.category);
+    const int genre = genreFamily (categoryIndex (source.category));
     const bool keepFeel = genre == garage || genre == neoSoul || genre == chill;
 
     switch (section)
@@ -302,6 +302,8 @@ namespace
             case chill:       return { 0.05f, 0.0f,  0.25f, 0.55f, 0.05f, 0.15f, 0.05f, 0.05f, 0.15f, Lane::rim };
             case dance:       return { 0.85f, 0.0f,  0.1f,  0.0f,  0.3f,  0.15f, 0.0f,  0.2f,  0.6f, Lane::conga };
             case latin:       return { 0.6f,  0.0f,  0.2f,  0.9f,  0.0f,  0.8f,  0.65f, 0.3f,  0.1f, Lane::cowbell };
+            case technoRow:       return { 0.7f, 0.8f, 0.1f, 0.0f, 0.0f, 0.5f, 0.0f, 0.1f, 0.0f, Lane::rim };
+            case electroHouseRow: return { 0.9f, 0.4f, 0.2f, 0.0f, 0.2f, 0.1f, 0.0f, 0.3f, 0.8f, Lane::rim };
             default:          return { 0.2f,  0.0f,  0.2f,  0.4f,  0.0f,  0.3f,  0.1f,  0.2f,  0.2f, Lane::rim };
         }
     }
@@ -317,13 +319,15 @@ DrumPattern makeRandomPattern (std::uint32_t seed, float density, int genre)
     // still makes the beat it always made.
     Random extra (seed * 0x85EBCA6Bu + 0xC2B2AE35u);
     density = std::clamp (density, 0.0f, 1.0f);
-    genre = std::clamp (genre, 0, (int) grooveCategories().size() - 1);
+    genre = std::clamp (genre, 0, numGenreRows - 1);
     const auto style = styleOf (genre);
+    const int row = genre;   // the genre row: its own layers at the end; everything else follows its family
+    genre = genreFamily (row);
     const float more = 0.35f + 1.1f * density;   // how much the optional layers come in
 
     DrumPattern p;
     p.name = "Random beat";
-    p.category = grooveCategories()[(size_t) genre];
+    p.category = genreRowName (row);
     for (auto& line : p.lanes)
         line.assign ((size_t) randomBeatLength, '.');
 
@@ -605,6 +609,40 @@ DrumPattern makeRandomPattern (std::uint32_t seed, float density, int genre)
     if (genre == jackin)
         reinforceJackinHouse (p);
 
+    // TECHNO: a straight four with a rolling 16th hat, the clap thinned to a rim or a soft clap now and then, a
+    // syncopated rim figure and no snare. ELECTRO HOUSE: the clap with a snare on 2 and 4, the offbeat open hat, a
+    // kick that pushes into the third beat now and then, a snare build at the end of bar 2.
+    if (row == technoRow)
+    {
+        Random t (seed * 0x27D4EB2Fu + 0x165667B1u);
+        p[Lane::snare].assign ((size_t) randomBeatLength, '.');
+        setBar (Lane::kick, "X... X... X... X...");
+        setBar (Lane::closedHat, pickOf ({ "x.xx x.xx x.xx x.xx", "xxxx xxxx xxxx xxxx", "..xx ..xx ..xx ..xx" }));
+        if (t.chance (0.5f))
+        {
+            p[Lane::clap].assign ((size_t) randomBeatLength, '.');
+            setBar (Lane::rim, t.chance (0.5f) ? "..x. .x.. ..x. ...x" : "...x ..x. .x.. ..x.");
+        }
+        else
+            soften (p[Lane::clap]);
+        if (t.chance (0.4f))
+            setBar (Lane::ride, "..x. ..x. ..x. ..x.");
+    }
+    else if (row == electroHouseRow)
+    {
+        Random t (seed * 0x27D4EB2Fu + 0x2545F491u);
+        setBar (Lane::kick, t.chance (0.35f) ? "X... X... X..x X..." : "X... X... X... X...");
+        setBar (Lane::clap, ".... X... .... X...");
+        setBar (Lane::snare, ".... X... .... X...");
+        setBar (Lane::openHat, "..x. ..x. ..x. ..x.");
+        for (int i : { 2, 6, 10, 14, 18, 22, 26, 30 })
+            p[Lane::closedHat][(size_t) i] = '.';
+        if (t.chance (0.6f))
+            for (int i = 24; i < 32; ++i)
+                if (p[Lane::snare][(size_t) i] == '.' && (i >= 28 || i % 2 == 0))
+                    p[Lane::snare][(size_t) i] = i >= 30 ? 'x' : 'g';
+    }
+
     normalisePattern (p, randomBeatLength);
     return p;
 }
@@ -620,7 +658,7 @@ DrumPattern makeVariation (const DrumPattern& source, std::uint32_t seed)
     const int bar = len - 16;   // the last bar plays the turnaround
     auto at = [&p, bar] (Lane lane, int step) -> char& { return p[lane][(size_t) (bar + step)]; };
     const bool fourFloor = at (Lane::kick, 0) != '.' && at (Lane::kick, 4) != '.' && at (Lane::kick, 8) != '.' && at (Lane::kick, 12) != '.';
-    const int genre = categoryIndex (p.category);
+    const int genre = genreFamily (categoryIndex (p.category));
 
     // Chill often leaves the bar alone, and never piles on a second idea.
     if (genre == chill)

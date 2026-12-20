@@ -1024,12 +1024,24 @@ const std::vector<const char*>& grooveCategories()
     return categories;
 }
 
+const char* genreRowName (int genre) noexcept
+{
+    static const char* extra[] { "Latin House", "Techno", "Electro House" };
+    if (genre >= latinHouseRow && genre < numGenreRows)
+        return extra[genre - latinHouseRow];
+    const auto& c = grooveCategories();
+    return c[(size_t) std::clamp (genre, 0, (int) c.size() - 1)];
+}
+
 int categoryIndex (const std::string& category) noexcept
 {
     const auto& c = grooveCategories();
     for (size_t i = 0; i < c.size(); ++i)
         if (category == c[i])
             return (int) i;
+    for (int g = latinHouseRow; g < numGenreRows; ++g)
+        if (category == genreRowName (g))
+            return g;
     return -1;
 }
 
@@ -1073,12 +1085,13 @@ const std::vector<int>& patternsByCategory()
 float genreSwing (int category) noexcept
 {
     // The same swing per genre as Fase Groove Drums, so the guitar sits in the drums' pocket.
-    static const float swing[] { 0.45f, 0.2f, 0.5f, 0.3f, 0.72f, 0.6f, 0.75f, 0.3f, 0.3f, 0.45f, 0.9f, 0.3f, 0.1f, 0.25f };   // the family table (Drums genreSwing), Latin House last
+    static const float swing[] { 0.45f, 0.2f, 0.5f, 0.3f, 0.72f, 0.6f, 0.75f, 0.3f, 0.3f, 0.45f, 0.9f, 0.3f, 0.1f, 0.25f, 0.05f, 0.1f };   // the family table (Drums genreSwing), then the rows Latin House, Techno, Electro House
     return category >= 0 && category < (int) std::size (swing) ? swing[category] : 0.2f;
 }
 
 const char* genreProgressionCategory (int category) noexcept
 {
+    category = genreFamily (category);
     // Funky stays in the funk list (not Italo / '90s pop). Dance stabs stay on minor power vamps.
     static const char* categories[] { "Soulful & Gospel", "Soulful & Gospel", "Deep house", "Soulful & Gospel", "Jackin' & funky",
                                       "Jackin' & funky", "Garage & UK", "Afro & Latin", "Jackin' & funky", "Disco & '90s",
@@ -1088,6 +1101,7 @@ const char* genreProgressionCategory (int category) noexcept
 
 GuitarColour guitarColourFor (int genre) noexcept
 {
+    genre = genreFamily (genre);
     switch (genre)
     {
         case 3: case 10:                 return GuitarColour::shell;      // gospel, neo-soul
@@ -1099,6 +1113,7 @@ GuitarColour guitarColourFor (int genre) noexcept
 
 int lickContourFor (int genre) noexcept
 {
+    genre = genreFamily (genre);
     switch (genre)
     {
         case 3:          return 1;   // gospel
@@ -1112,6 +1127,7 @@ int lickContourFor (int genre) noexcept
 
 int genreProgression (int category) noexcept
 {
+    category = genreFamily (category);
     static const int progression[] { 4, 2, 1, 3, 7, 15, 8, 9, 5, 10, 11, 12, 13 };
     return category >= 0 && category < (int) std::size (progression) ? progression[category] : 0;
 }

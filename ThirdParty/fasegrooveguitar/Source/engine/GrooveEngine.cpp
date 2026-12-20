@@ -351,7 +351,7 @@ FillStyle GrooveEngine::effectiveFillStyle (FillStyle style, long long bar, int 
     static constexpr FillStyle pad[]   { FillStyle::swellOut, FillStyle::arpRun, FillStyle::dropOut, FillStyle::swellOut };
     const FillStyle* choices = house;
     size_t n = std::size (house);
-    switch (genre)
+    switch (genreFamily (genre))
     {
         case 4: case 8:  choices = funk;   n = std::size (funk); break;     // jackin', funky
         case 3:          choices = gospel; n = std::size (gospel); break;

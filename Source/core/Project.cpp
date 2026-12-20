@@ -70,8 +70,8 @@ sgk::GrooveSettings pianoSettings(const Settings& s, std::uint32_t seed) {
     p.humanizeSeed=seed; p.riffSeed=seed; p.strum=.15f;
     // The groove family shapes the opening, preserving the generated answer. A saved library preset or hand-edited grid still replaces this below.
     const float density=(float)std::clamp(s.density,0.0,1.0);
-    p.riffGenre=engineGenre(s.genre);
-    auto pattern=sgk::makeRandomPattern(seed,density,engineGenre(s.genre));
+    p.riffGenre=engineRow(s.genre);
+    auto pattern=sgk::makeRandomPattern(seed,density,engineRow(s.genre));
     if(s.genre==int(Genre::pianoHouse)||s.genre==int(Genre::ninetiesHouse)||s.genre==int(Genre::danceStabs)){
         static const char* const attacks[][3]{
             {"x..x..x.","..x.x..x","x...x.x."},
@@ -3375,13 +3375,13 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh,std::v
     if(!seed)return;
     // seven figures per family, each drawn an 8th later or not, a degree higher or not, and mirrored or not: 56 hooks
     const auto v=mix(seed^0x2545f491U);
-    // ONE SONG IN FOUR TAKES THE FAMILY'S MEMORABLE LEAP (up a fifth and down by step; a fourth cut and repeated; the pulse
-    // on a fourth; the anthem's fifth): the others keep their pool, chosen as before
+    // ONE SONG IN FOUR TAKES THE FAMILY'S MEMORABLE LEAP (a sixth up from the third, then down by step; the sixth cut and
+    // repeated; the pulse on that sixth; the anthem's sixth landing on the tenth): they start and land on the guide tones: the others keep their pool, chosen as before
     static const std::vector<H> leaps[4]{
-        {{.75,.25,0},{1,1.5,4},{2.5,.5,3},{3,1,2},{4.5,.5,3},{5,.5,2},{5.5,2,1}},
-        {{0,.25,0},{.5,.25,3},{1,.5,2},{1.75,.25,3},{2.5,.75,1},{4,.25,0},{4.5,.25,3},{5,.5,4},{6,1.5,2}},
-        {{0,.5,0},{.75,.5,3},{1.5,.5,2},{2,1.5,3},{4,.5,0},{4.75,.5,3},{5.5,.5,2},{6,1.5,1}},
-        {{.5,.5,0},{1,.75,4},{2,.5,3},{2.75,1.25,1},{4.5,.5,0},{5,.75,4},{6,1.5,2}}};
+        {{.75,.25,2},{1,1.5,5},{2.5,.5,4},{3,1,3},{4.5,.5,4},{5,.5,3},{5.5,2,2}},
+        {{0,.25,2},{.5,.25,5},{1,.5,4},{1.75,.25,5},{2.5,.75,3},{4,.25,2},{4.5,.25,5},{5,.5,4},{6,1.5,3}},
+        {{0,.5,2},{.75,.5,5},{1.5,.5,4},{2,1.5,5},{4,.5,2},{4.75,.5,5},{5.5,.5,4},{6,1.5,3}},
+        {{.5,.5,2},{1,.75,5},{2,.5,4},{2.75,1.25,7},{4.5,.5,2},{5,.75,5},{6,1.5,7}}};
     std::vector<H> hook=((v>>20)&3)==0?leaps[int(plan.family)]:hooks[(size_t)(v%hooks.size())];
     // The pool figure IS the signature: its head keeps its own intervals, rhythm and accents (no shape overwrite).
     switch(plan.gesture){
@@ -3448,7 +3448,11 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh,std::v
                 ?std::max(0,2*top-degree):std::min(top,degree);
             int q=scale[(size_t)index];
             if(strong){auto chordTone=[&](int x){const int r=((x-ch.rootPc)%12+12)%12;return r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12);};
-                for(int d=0;d<=4;++d){if(q-d>=lo&&chordTone(q-d)){q-=d;break;}if(q+d<=hi&&chordTone(q+d)){q+=d;break;}}}
+                for(int d=0;d<=4;++d){if(q-d>=lo&&chordTone(q-d)){q-=d;break;}if(q+d<=hi&&chordTone(q+d)){q+=d;break;}}
+                // on the change, the guide tone: a root or fifth where the chord changes moves to the 3rd or 7th within a tone
+                const auto before=chordAtBeat(hh,at+beat-.25);
+                if(std::fmod(beat+1e-6,16.)>.1&&(before.rootPc!=ch.rootPc||before.third!=ch.third)){const int r=((q-ch.rootPc)%12+12)%12;   // (a phrase's first note is the recall's anchor: it keeps its pitch)
+                    if(r==0||r==ch.fifth%12)for(int d:{1,-1,2,-2}){const int x=q+d,rx=((x-ch.rootPc)%12+12)%12;if(x>=lo&&x<=hi&&(rx==ch.third%12||(ch.seventh>0&&rx==ch.seventh%12))){q=x;break;}}}}
             return q;};
         auto strongAt=[](double at,double len){return len>=1.||std::abs(at-std::round(at))<.05;};
         auto headPitch=[&](int anchor,int anchorTone,int tone,double beat,bool strong){
@@ -3462,7 +3466,13 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh,std::v
             int q=scale[(size_t)index];
             if(strong){auto chordTone=[&](int x){const int r=((x-ch.rootPc)%12+12)%12;return r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12);};
                 // avoid note: a semitone above a chord tone on a strong beat; it steps to the nearest chord tone
-                if(!chordTone(q)&&chordTone(q-1)){for(int d=1;d<=2;++d){if(index-d>=0&&chordTone(scale[(size_t)(index-d)])){q=scale[(size_t)(index-d)];break;}if(index+d<(int)scale.size()&&chordTone(scale[(size_t)(index+d)])){q=scale[(size_t)(index+d)];break;}}}}
+                if(!chordTone(q)&&chordTone(q-1)){for(int d=1;d<=2;++d){if(index-d>=0&&chordTone(scale[(size_t)(index-d)])){q=scale[(size_t)(index-d)];break;}if(index+d<(int)scale.size()&&chordTone(scale[(size_t)(index+d)])){q=scale[(size_t)(index+d)];break;}}}
+                // ON THE CHANGE, THE GUIDE TONE: a strong note where the chord changes that lands on its root or fifth takes
+                // the 3rd or 7th a scale step away (the line names the new chord; the head's shape moves by one step at most)
+                const auto before=chordAtBeat(hh,at+beat-.25);
+                if(std::fmod(beat+1e-6,16.)>.1&&(before.rootPc!=ch.rootPc||before.third!=ch.third)){auto guide=[&](int x){const int r=((x-ch.rootPc)%12+12)%12;return r==ch.third%12||(ch.seventh>0&&r==ch.seventh%12);};
+                    const int r=((q-ch.rootPc)%12+12)%12;const int at0=(int)(std::find(scale.begin(),scale.end(),q)-scale.begin());
+                    if((r==0||r==ch.fifth%12)&&at0<(int)scale.size()){for(int d:{1,-1}){const int k=at0+d;if(k>=0&&k<(int)scale.size()&&guide(scale[(size_t)k])){q=scale[(size_t)k];break;}}}}}
             return q;};
         int statementId=0;
         std::vector<Note> out;const int peak=[&]{int m=0;for(const auto& h:hook)m=std::max(m,h.tone);return m;}();
@@ -6623,7 +6633,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
         const bool harmonyLocked=std::any_of(p.tracks.begin(),p.tracks.end(),[](const Track& t){
             return isHarmonicTrack(t.kind)&& std::any_of(t.clips.begin(),t.clips.end(),[&](const Clip& c){return (t.locked||c.locked)&&!c.notes.empty();});
         });
-        if(!harmonyLocked){newSongHarmony(p,seed);const auto feel=sgk::genreRiffFeel(engineGenre(p.settings.genre),seed);if(p.settings.genre==latinHouseGenre){static constexpr int latinFeel[][2]{{7,0},{7,1},{0,1},{8,1}};const auto& f=latinFeel[mix(seed+977U)%4];p.settings.voicing=f[0];p.settings.extension=f[1];}   // montuno: octave triads and close 7ths, not the Afro quartal stacks
+        if(!harmonyLocked){newSongHarmony(p,seed);const auto feel=sgk::genreRiffFeel(engineRow(p.settings.genre),seed);if(p.settings.genre==latinHouseGenre){static constexpr int latinFeel[][2]{{7,0},{7,1},{0,1},{8,1}};const auto& f=latinFeel[mix(seed+977U)%4];p.settings.voicing=f[0];p.settings.extension=f[1];}   // montuno: octave triads and close 7ths, not the Afro quartal stacks
         else if(!isElectronicGenre(p.settings.genre)){p.settings.voicing=feel.voicing;p.settings.extension=feel.extension;}}   // a new song, a new piano colour
         auto shape=[](const Project& q){std::vector<int> v;for(const auto& x:q.sections)v.push_back((int)x.type);return v;};const auto userForm=shape(p);   /* the order of section types */
         varySongTempo(p,seed);renewForm(p);varyForm(p,seed);fitFormToTarget(p);
@@ -6753,7 +6763,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
                     clip.notes=harmonicNotes(bed,[](const sgk::NoteEvent& e){return e.part==sgk::Part::strings;});
                 }
             } else if(ti==3) {
-                fgg::GuitarSettings gs; gs.pattern=e.pattern>=0&&e.pattern<(int)fgg::guitarPatterns().size()?e.pattern:fgg::randomPatternIndex(); gs.randomGenre=engineGenre(s.genre);
+                fgg::GuitarSettings gs; gs.pattern=e.pattern>=0&&e.pattern<(int)fgg::guitarPatterns().size()?e.pattern:fgg::randomPatternIndex(); gs.randomGenre=engineRow(s.genre);
                 if(s.genre==(int)Genre::jackinHouse&&e.pattern<0&&!clip.motifSeed){
                     const auto& patterns=fgg::guitarPatterns();
                     for(size_t i=0;i<patterns.size();++i)if(patterns[i].name=="Chicago Chank"){gs.pattern=(int)i;break;}
@@ -6779,7 +6789,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
                 fgl::LeadSettings ls;
                 ls.globalOctave=e.globalOctave;ls.key=ps.keyRoot;ls.scale=(int)ps.scale;ls.stepsPerChord=ps.stepsPerChord;
                 ls.pattern=e.pattern>=0&&e.pattern<(int)fgl::leadPatterns().size()?e.pattern:fgl::randomPatternIndex();
-                ls.randomGenre=engineGenre(s.genre);ls.riffSeed=e.riffSeed?e.riffSeed:(clip.motifSeed?clip.motifSeed:mix(s.seed+2227U));
+                ls.randomGenre=engineRow(s.genre);ls.riffSeed=e.riffSeed?e.riffSeed:(clip.motifSeed?clip.motifSeed:mix(s.seed+2227U));
                 ls.density=ps.riffDensity;ls.swing=ps.swing;ls.humanize=ps.humanize;ls.humanizeSeed=clip.seed;
                 ls.tempo=s.bpm;ls.numChords=ps.progressionLength;ls.fillEveryBars=mixing?0:e.fillEvery;ls.variationEvery=mixing?0:e.variationEvery;
                 ls.fillStyle=(fgl::FillStyle)(e.fillStyle<0?(int)fgl::FillStyle::mix:std::min(e.fillStyle,fgl::numFillStyles-1));
@@ -6790,7 +6800,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
                 auto all=fgl::GrooveEngine::renderArrangement(ls,{{(fgl::Section)playType,harmonicBars,clip.seed,-1}});
                 clip.notes=harmonicNotes(all,[](const fgl::NoteEvent& event){return !event.isController()&&event.lane<fgl::numLanes;});
             } else {
-                fgd::DrumSettings ds; ds.pattern=e.pattern>=0&&e.pattern<(int)fgd::drumPatterns().size()?e.pattern:fgd::randomPatternIndex(); ds.randomGenre=drumGenre(s.genre);
+                fgd::DrumSettings ds; ds.pattern=e.pattern>=0&&e.pattern<(int)fgd::drumPatterns().size()?e.pattern:fgd::randomPatternIndex(); ds.randomGenre=engineRow(s.genre);
                 // One kit seed for all drum stems keeps kick, backbeat and hats coherent.
                 ds.riffSeed=e.riffSeed?e.riffSeed:(clip.motifSeed?clip.motifSeed:mix(s.seed+313U)); ds.sectionVariation=mix(clip.seed+(std::uint32_t)si*977U);
                 // the outro carries the groove of the section before it (the engine's variation for it could leave out the hats

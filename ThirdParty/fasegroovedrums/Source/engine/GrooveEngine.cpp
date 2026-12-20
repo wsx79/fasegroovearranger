@@ -380,7 +380,7 @@ void GrooveEngine::prepare (Prepared& r, const DrumSettings& s)
     for (size_t k = 0; k < r.variations.size(); ++k)
         r.variations[k] = makeVariation (r.pattern, seed + (std::uint32_t) k * 104729u);
     r.strongVariation = makeVariation (makeVariation (r.pattern, seed + 7u), seed + 13u);
-    r.genre = categoryIndex (r.pattern.category);
+    r.genre = genreFamily (categoryIndex (r.pattern.category));
     const auto& kick = r.pattern[Lane::kick];
     r.fourFloor = kick.size() >= 16 && isHit (kick[0]) && isHit (kick[4]) && isHit (kick[8]) && isHit (kick[12]);
 }

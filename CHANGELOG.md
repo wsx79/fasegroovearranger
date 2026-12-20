@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## Unreleased
+
+- Genre rows in the engines: Piano, Guitar, Lead and Drums write their own grooves, riffs and beats for Latin House (montuno, tumbao, octave triads), Techno (dry offbeat stabs, a hypnotic arp, a straight four with rolling 16th hats and a rim instead of the clap) and Electro House (stabs and power hits in 3-3-2, clap and snare on 2 and 4, offbeat open hat). Techno and Electro used the Dance Stabs row and Latin the Afro row; library presets and the arranger's tables stay by family.
+- Guide tones on the chord changes: a strong hook note on the root or fifth right where the chord changes moves to the 3rd or 7th within a tone (drop: from 32% to 50% of the notes on changes; verse unchanged at 50%).
+- The memorable-leap hook figures rewritten: they start and land on the third (a sixth up then down by step, a repeated sixth, the pulse on the sixth, a sixth landing on the tenth) instead of the root and fifth.
+
 ## 0.89.0
 
 - A wholly composed signature: the hook's opening answer (the bar every recall brings back) grows from the head, one form per song (a sequence a third up or a step down, the inversion, the retrograde), and closes on a chord tone; the inner development takes another form. Recall unchanged (head 0.93, answer 0.84).

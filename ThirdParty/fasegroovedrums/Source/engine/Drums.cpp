@@ -425,12 +425,23 @@ const std::vector<const char*>& grooveCategories()
     return categories;
 }
 
+const char* genreRowName (int genre) noexcept
+{
+    if (genre == technoRow) return "Techno";
+    if (genre == electroHouseRow) return "Electro House";
+    const auto& c = grooveCategories();
+    return c[(size_t) std::clamp (genre, 0, (int) c.size() - 1)];
+}
+
 int categoryIndex (const std::string& category) noexcept
 {
     const auto& c = grooveCategories();
     for (size_t i = 0; i < c.size(); ++i)
         if (category == c[i])
             return (int) i;
+    for (int g : { technoRow, electroHouseRow })
+        if (category == genreRowName (g))
+            return g;
     return -1;
 }
 
@@ -441,7 +452,7 @@ const std::vector<std::vector<int>>& presetsByGenre()
         std::vector<std::vector<int>> lists (grooveCategories().size());
         const auto& presets = drumPatterns();
         for (size_t i = 0; i < presets.size(); ++i)
-            if (const int genre = categoryIndex (presets[i].category); genre >= 0)
+            if (const int genre = categoryIndex (presets[i].category); genre >= 0 && genre < (int) grooveCategories().size())
                 lists[(size_t) genre].push_back ((int) i);
         return lists;
     }();
@@ -454,7 +465,7 @@ float genreSwing (int category) noexcept
     // at 62%; soulful and disco play almost straight.
     // Afro house shuffles its 16ths lightly (0.30, 55%: one grid for the whole band, about 12 ms at 122 BPM);
     // Latin house stays almost straight. The family's one table: Piano and Guitar use the same values.
-    static const float swing[] { 0.45f, 0.2f, 0.5f, 0.3f, 0.72f, 0.6f, 0.75f, 0.3f, 0.3f, 0.45f, 0.9f, 0.3f, 0.1f, 0.25f };
+    static const float swing[] { 0.45f, 0.2f, 0.5f, 0.3f, 0.72f, 0.6f, 0.75f, 0.3f, 0.3f, 0.45f, 0.9f, 0.3f, 0.1f, 0.25f, 0.05f, 0.1f };   // then the rows Techno, Electro House
     return category >= 0 && category < (int) std::size (swing) ? swing[category] : 0.2f;
 }
 

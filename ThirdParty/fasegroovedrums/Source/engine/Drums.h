@@ -64,6 +64,12 @@ const std::vector<DrumPattern>& drumPatterns();
 
 /** Genre headings of the groove menu, in display order. */
 const std::vector<const char*>& grooveCategories();
+/** Genre rows the generators know beyond the browser's categories (the styles a host arranger adds): 14 Techno,
+    15 Electro House (13, Latin House, is a category). They have no presets and are not in the browser; their
+    sections and variations follow the Dance Stabs rules, their beats are their own. */
+constexpr int technoRow = 14, electroHouseRow = 15, numGenreRows = 16;
+const char* genreRowName (int genre) noexcept;
+inline int genreFamily (int genre) noexcept { return (genre == technoRow || genre == electroHouseRow) ? 12 : genre; }
 int categoryIndex (const std::string& category) noexcept;   // -1 when unknown
 
 /** The drumPatterns() indices of each grooveCategories() genre, in menu order (worked out once). */
