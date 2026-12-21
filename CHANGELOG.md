@@ -3,12 +3,22 @@
 ## 0.96.0
 
 - The song's character: every song has one intention, drawn from the seed among those that suit its genre (driving, aggressive, relaxed, syncopated, minimal, elegant), and the whole band reads it from the first bar to the last:
-  - the writing: around the song's rhythm cell the bass, keys and guitar let go of the ornaments outside it, strike the inner beats early together, or strike its empty 16ths again. The design repeats every two bars, so it is a figure and not an accident. In Piano House, Piano Jack and Garage a minimal song strikes 9.7 attacks a bar, a driving or syncopated one 14.3;
+  - the writing: around the song's rhythm cell the bass, keys and guitar let go of the ornaments outside it, strike the inner beats early together, or strike its empty 16ths again. The design repeats every two bars, so it is a figure and not an accident. In Piano House, Piano Jack and Garage a minimal song strikes 9.8 attacks a bar, a driving or syncopated one 14.4;
   - the accents: every instrument, drums included, leans on the same 16ths, more where the song is tenser;
   - lengths, tension, how often the changes are pushed and the gesture into a breakdown (the stop or the held chord) follow the character; relaxed and elegant songs play keys, guitar and bass slightly behind the beat;
   - unchanged: the kick, the snare on two and four, the jack hi-hat, a groove you chose, the Afro and Latin montuno and guitar figure, the written dialogue between keys and bass in Soulful and Disco.
 - Keys and guitar: no more double strokes, the same chord struck twice a few milliseconds apart, heard as a click (mostly in Piano House and Piano Jack): from 2294 to 0 over 96 songs.
 - APPLY and NEW FEEL: the guitar decides where to rest reading the keys' pushes the same way before and after they are written; an overlapping note no longer makes the part be written again. GENERATE and APPLY are identical on 128 songs out of 128.
+- The pianist: two hands, not one block, in the verses and drops of every genre except the electronic ones and the montuno:
+  - the hands part: on an off-beat that would repeat the same chord, the right hand plays alone while the thumb keeps ringing, or the left hand alone with its two low voices. The beats, the song's accents and every new chord stay whole;
+  - an inner voice moves: when the chord comes back, a middle voice leans on its neighbour (sixth, ninth, fourth) and the next chord takes it back. In breakdowns the long chords do it halfway through;
+  - the left hand leads into the next bar with a single note, seldom in the first verse and often in the last drop;
+  - the top note sings and the middle voices make room for it;
+  - the same chord struck again unchanged inside a bar goes from 24% to 15% of the attacks on average. In Techno and Electro the stab is still a loop, but every four bars its last hit is inverted.
+- The rhythmic intention grows with the song: the first verse states the cell almost bare, the last drop plays it whole, with more pushes and restrikes from bass, keys and guitar.
+- The last drop is the biggest: with two drops or more, the last one opens a layer that was not playing there (the ride on the off-beats; a tambourine or shaker in the softer genres) and the pad doubles its top voice an octave up. The first and the last drop used to be almost the same. The kick does not change.
+- The hook is auditioned: the song writes four and keeps the one that scores best on criteria declared per family (an answer on the same rhythm, a single peak, a singable range, a leap turned back, a breath, an ending on a stable note). The two-note pickup that opens the drop now comes back at the eight-bar returns too: the hook re-enters from its own attack in 28 long drops out of 74, it was 19.
+- The drop's motifs through the rest of the song: piano and guitar trade them in the verses, breakdowns develop them, returning drops start again from the hook. The bass replies in Deep House are better shaped, and rolled chords stay rolled.
 
 ## 0.95.0
 

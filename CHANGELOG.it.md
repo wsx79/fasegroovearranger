@@ -3,12 +3,22 @@
 ## 0.96.0
 
 - Il carattere del brano: ogni canzone ha un'intenzione sola, pescata dal seed tra quelle adatte al genere (trascinante, aggressiva, rilassata, sincopata, minimale, elegante), e la legge tutta la band dalla prima all'ultima battuta:
-  - la scrittura: attorno alla cella ritmica del brano basso, tastiere e chitarra lasciano andare gli ornamenti fuori cella, anticipano insieme i movimenti interni alla battuta o ribattono i sedicesimi vuoti. Il disegno si ripete ogni due battute, quindi è una figura e non un caso. In Piano House, Piano Jack e Garage un brano minimale suona 9,7 attacchi a battuta, uno trascinante o sincopato 14,3;
+  - la scrittura: attorno alla cella ritmica del brano basso, tastiere e chitarra lasciano andare gli ornamenti fuori cella, anticipano insieme i movimenti interni alla battuta o ribattono i sedicesimi vuoti. Il disegno si ripete ogni due battute, quindi è una figura e non un caso. In Piano House, Piano Jack e Garage un brano minimale suona 9,8 attacchi a battuta, uno trascinante o sincopato 14,4;
   - gli accenti: tutti gli strumenti, batteria compresa, si appoggiano sugli stessi sedicesimi, di più dove il brano è più teso;
   - durate, tensione, frequenza degli anticipi e gesto verso il breakdown (stop o accordo tenuto) seguono il carattere; i brani rilassati ed eleganti suonano tastiere, chitarra e basso appena dietro il tempo;
   - restano com'erano: la cassa, il rullante sul due e sul quattro, il charleston del jack, un groove scelto da te, il montuno e la figura di chitarra di Afro e Latin, il dialogo scritto tra tastiere e basso di Soulful e Disco.
 - Tastiere e chitarra: eliminati i doppi colpi, cioè lo stesso accordo battuto due volte a pochi millisecondi, che si sentiva come un clic (soprattutto in Piano House e Piano Jack): da 2294 a 0 su 96 brani.
 - APPLY e NEW FEEL: la chitarra decide dove tacere leggendo gli anticipi delle tastiere allo stesso modo prima e dopo che sono scritti; una nota sovrapposta non fa più riscrivere la parte. GENERATE e APPLY identici su 128 brani su 128.
+- Il pianista: due mani, non un blocco unico, nelle strofe e nei drop di tutti i generi tranne quelli elettronici e il montuno:
+  - le mani si separano: su un levare che ripeterebbe lo stesso accordo suona solo la destra mentre il pollice resta tenuto, oppure solo la sinistra con le due voci basse. I movimenti, gli accenti del brano e ogni accordo nuovo restano interi;
+  - una voce interna si muove: quando l'accordo torna, una voce di mezzo si appoggia sulla nota vicina (sesta, nona, quarta) e l'accordo dopo la riprende. Nei breakdown lo fanno gli accordi lunghi, a metà della durata;
+  - la mano sinistra porta alla battuta dopo con una nota sola, di rado nella prima strofa e spesso nell'ultimo drop;
+  - la nota più alta canta e le voci di mezzo le lasciano spazio;
+  - lo stesso accordo ribattuto identico dentro la battuta scende in media dal 24% al 15% degli attacchi. In Techno ed Electro lo stab resta un loop, ma ogni quattro battute l'ultimo colpo è rivoltato.
+- L'intenzione ritmica cresce col brano: la prima strofa enuncia la cella quasi nuda, l'ultimo drop la suona intera, con più anticipi e più ribattute di basso, tastiere e chitarra.
+- L'ultimo drop è il più grande: con due drop o più, l'ultimo apre uno strato che lì non suonava (il ride in levare; tamburello o shaker nei generi più morbidi) e il pad raddoppia la voce alta un'ottava sopra. Prima il primo e l'ultimo drop erano quasi uguali. La cassa non cambia.
+- L'hook passa un'audizione: il brano ne scrive quattro e tiene quello con il punteggio migliore su criteri dichiarati per famiglia (risposta sullo stesso ritmo, un solo punto alto, estensione cantabile, salto compensato, respiro, chiusura su una nota stabile). La rincorsa di due note che apre il drop torna anche alle riprese ogni otto battute: l'hook rientra dal suo attacco in 28 drop lunghi su 74, prima in 19.
+- I motivi del drop nel resto del brano: pianoforte e chitarra se li scambiano nelle strofe, i breakdown li sviluppano, i drop che tornano ripartono dall'hook. Le risposte del basso in Deep House sono più curate e gli accordi arpeggiati restano arpeggiati.
 
 ## 0.95.0
 

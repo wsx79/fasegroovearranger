@@ -16,7 +16,7 @@ inline void verify(){
     using namespace fga;
     // The sung hook passes through the band before the first drop. A wide
     // voicing must not pin the whole guitar call to one pitch.
-    for(unsigned seed:{19791u,415627u}){
+    for(unsigned seed:{19791u,100321u}){
         auto song=newProject(int(Genre::soulful));
         generate(song,Scope::song,0,0,seed);
         int drop=0;
@@ -69,7 +69,7 @@ inline void verify(){
     }
     // Keep the drop entry and develop its inner reply. These two songs
     // have opposite opening intervals and land on different accents.
-    for(unsigned seed:{19791u,415627u}){
+    for(unsigned seed:{19791u,563341u}){
         auto song=newProject(int(Genre::soulful));
         generate(song,Scope::song,0,0,seed);
         std::vector<int> drops;
@@ -97,7 +97,7 @@ inline void verify(){
     }
     // Two different lead releases give the bass different reply rhythms.
     struct Reply {unsigned seed;int step,spacing;};
-    for(const auto& example:{Reply{34360089u,45,3},Reply{415627u,58,10}}){
+    for(const auto& example:{Reply{108038u,54,3},Reply{169774u,59,4}}){
         auto song=newProject(deepHouseGenre);
         generate(song,Scope::song,0,0,example.seed);
         int si=0;
@@ -189,6 +189,21 @@ inline void verify(){
             if(made==1){auto again=song;generate(again);bool same=true;for(size_t ti=0;ti<song.tracks.size();++ti)for(size_t ci=0;ci<song.tracks[ti].clips.size();++ci)same=same&&song.tracks[ti].clips[ci].notes==again.tracks[ti].clips[ci].notes;check(same,"APPLY keeps the character's writing as generated");}}}
      std::cout<<"CHARACTER minimal="<<(nFew?few/nFew:0)<<" driving/syncopated="<<(nMany?many/nMany:0)<<" attacks a bar ("<<nFew<<'/'<<nMany<<")\n";
      check(nFew>0&&nMany>0&&few/nFew<.93*many/nMany,"a minimal song strikes fewer attacks a bar than a driving or syncopated one");}
+    // THE PIANIST AND THE LAST DROP: inside a bar the keys rarely strike the very same voicing twice running (they did a quarter of the
+    // time), the electronic stab turns every fourth bar, and the last drop is never thinner than the first
+    {double again=0,pairs=0,firstDrop=0,lastDrop=0;int grown=0,songs=0;
+     for(int g=0;g<numGenres;++g)for(unsigned seed:{7717U,15434U}){auto song=newProject(g);song.settings.randomAutomation=false;generate(song,Scope::song,0,0,seed);const bool machine=isElectronicGenre(g);
+        std::map<long,std::set<int>> struck;int turned=0,lines=0;
+        for(size_t ci=0;ci<song.tracks[0].clips.size();++ci){const double at=song.clipStart(0,(int)ci);for(const auto& n:song.tracks[0].clips[ci].notes){const int si=song.sectionAtBeat(at+n.start+.03);
+            if(si>=0&&(song.sections[(size_t)si].type==Section::main||song.sections[(size_t)si].type==Section::drop))struck[(long)std::floor((at+n.start)*4+.36)].insert(n.pitch);}}
+        const std::set<int>* before=nullptr;long was=-99;for(const auto& [k,v]:struck){if(before&&k/16==was/16){if(machine){++lines;turned+=v!=*before;}else{++pairs;again+=v==*before;}}before=&v;was=k;}
+        if(machine&&lines>40)check(turned>0,"the electronic stab turns inside its loop");
+        int first=-1,last=-1,drops=0;for(int si=0;si<(int)song.sections.size();++si)if(song.sections[(size_t)si].type==Section::drop){if(si==0||song.sections[(size_t)si-1].type!=Section::drop)++drops;if(first<0)first=si;last=si;}
+        if(drops<2)continue;auto rate=[&](int si){double count=0;for(size_t ti=4;ti<16;++ti)if(!song.tracks[ti].mute&&si<(int)song.tracks[ti].clips.size())count+=(double)song.tracks[ti].clips[(size_t)si].notes.size();return count/song.sections[(size_t)si].bars;};
+        const double a=rate(first),b=rate(last);firstDrop+=a;lastDrop+=b;++songs;grown+=b>=a;}
+     std::cout<<"PIANIST same voicing again="<<again/std::max(1.,pairs)<<" LAST DROP drums "<<firstDrop/std::max(1,songs)<<" -> "<<lastDrop/std::max(1,songs)<<" a bar, grown "<<grown<<'/'<<songs<<'\n';
+     check(pairs>0&&again/pairs<.2,"the keys rarely strike the same voicing twice running inside a bar");
+     check(songs>0&&lastDrop>firstDrop&&grown>=songs*3/4,"the last drop is fuller than the first");}
     // ONE RECALL POLICY, measured after the whole pipeline on every song of the samples: at each recall (the head of
     // every sixteen bars of a drop) the answer bar keeps the song's contour (intervals' direction and 16th rhythm of its
     // first notes) in nearly every recall, in every genre (Techno and Electro through their two-bar riff)
