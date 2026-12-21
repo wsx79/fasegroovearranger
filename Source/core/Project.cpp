@@ -302,7 +302,7 @@ sgk::GrooveSettings pianoEngineSettings(const Project& p,int track,std::uint32_t
     return ps;
 }
 void setPianoPattern(EngineOptions& e,const sgk::GroovePattern& pattern){
-    e.pattern=sgk::userPatternIndex();
+    e.pattern=sgk::userPatternIndex();e.patternAuto=false;
     for(size_t i=0;i<32;++i){e.userRight[i]=pattern.rightHand.empty()?'.':pattern.rightHand[i%pattern.rightHand.size()];e.userLeft[i]=pattern.leftHand.empty()?'.':pattern.leftHand[i%pattern.leftHand.size()];}
 }
 void applyPianoIntention(Project& p,int track,int intention,bool keepRhythm,bool keepHarmony,std::uint32_t seed)
@@ -5063,7 +5063,7 @@ static void bandTransitions(Project& p,Scope scope,int track,int section,int las
     if(isAfroLatinGenre(p.settings.genre)||(int)p.tracks.size()<4)return;
     const auto family=grammar(p.settings.genre).family;const bool held=family==HookFamily::sung||family==HookFamily::pulse;
     const bool rootPickup=family==HookFamily::stab||family==HookFamily::chopped||isElectronicGenre(p.settings.genre);
-    const auto usable=[&](int ti){if(ti>=(int)p.tracks.size())return false;const auto& t=p.tracks[(size_t)ti];return !t.locked&&!t.mute&&t.instrument!="sample"&&!t.freeTimeline&&t.engine.pattern<0;};
+    const auto usable=[&](int ti){if(ti>=(int)p.tracks.size())return false;const auto& t=p.tracks[(size_t)ti];return !t.locked&&!t.mute&&t.instrument!="sample"&&!t.freeTimeline&&(t.engine.pattern<0||t.engine.patternAuto);};
     const auto given=[&](int ti,size_t ci,const Clip& c){const int k=ti==2?0:ti==3?1:ti==leadTrack?2:ti==0?3:-1;return k>=0&&ci<written[(size_t)k].size()&&written[(size_t)k][ci]==c.notes;};
     enum Gesture{stop,stab,shortStop,hold};
     for(int si=0;si+1<(int)p.sections.size();++si){const auto& sec=p.sections[(size_t)si];const auto nt=p.sections[(size_t)si+1].type;
@@ -5090,9 +5090,8 @@ static void bandTransitions(Project& p,Scope scope,int track,int section,int las
         else floorWay=r<50?0:r<75?1:2;
         if(toFloor&&floorWay==2)continue;   // straight through: the line is the bass's alone
         const double rest=toBreak?(g==shortStop?1.:2.):.5;
-        // the bass stops with the band (not in the hold, and not in the held styles: their keys answer the bass's line, so
-        // a regenerated keys take must read the same bass the song pass read)
-        if(toBreak&&g!=hold&&!held&&usable(1)&&si<(int)p.tracks[1].clips.size()&&std::abs(p.clipStart(1,si)+p.clipLength(1,si)-line)<.001){auto& c=p.tracks[1].clips[(size_t)si];
+        // the bass stops with the band (not in the hold)
+        if(toBreak&&g!=hold&&usable(1)&&si<(int)p.tracks[1].clips.size()&&std::abs(p.clipStart(1,si)+p.clipLength(1,si)-line)<.001){auto& c=p.tracks[1].clips[(size_t)si];
             if(!c.locked&&c.loopLength<=0&&c.audioOffset<0&&editableTake(p,scope,track,section,1,si,lastClip)){const double edge=p.clipLength(1,si)-rest;
                 c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=edge-1./32.;}),c.notes.end());
                 for(auto& n:c.notes)if(n.start+n.length>edge)n.length=std::max(1./16.,edge-n.start);}}
@@ -5789,7 +5788,13 @@ static void verseRoom(Project& p,const std::function<bool(int,int)>& fresh){
         // and answer nothing; the dense grooves (Jackin', Garage, Disco, the electronic ones) push a few; the others most
         const auto genre=(Genre)normaliseGenre(p.settings.genre);
         const bool breathes=genre==Genre::deepHouse||genre==Genre::chill;
-        const unsigned heldShare=breathes?0U:(genre==Genre::jackinHouse||genre==Genre::pianoJack||genre==Genre::ukGarage||genre==Genre::discoHouse||isElectronicGenre(p.settings.genre))?450U:850U;(void)dropBars;
+        const unsigned baseShare=breathes?0U:(genre==Genre::jackinHouse||genre==Genre::pianoJack||genre==Genre::ukGarage||genre==Genre::discoHouse||isElectronicGenre(p.settings.genre))?450U:850U;(void)dropBars;
+        // PROPORTIONED TO THE PLANNED GAP: the plan writes how full each verse plays (its density); the fuller the verses are
+        // planned, the smaller the gap to the drop and the more of its held chords the drop pushes (a sparse verse needs
+        // less). Read from the plan only, never from the parts as they stand: every scope decides alike
+        double planned=0;int verses=0;{const auto& id=identity(p);for(int k=0;k<(int)p.sections.size();++k)if(p.sections[(size_t)k].type==Section::main){planned+=id.at(k).density;++verses;}}
+        const double factor=verses?std::clamp(.7+1.5*(planned/verses-.75),.7,1.15):1.;
+        const unsigned heldShare=(unsigned)std::min(1000.,std::round(baseShare*factor));
         std::map<long,int> melodic;   // melodic parts attacking each absolute 16th
         for(int ti:{0,2,3,leadTrack}){if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].mute)continue;const auto& t=p.tracks[(size_t)ti];
             for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(ti,(int)ci);std::set<long> on;for(const auto& n:t.clips[ci].notes)on.insert(std::lround((at+n.start)*4));for(long k:on)++melodic[k];}}
@@ -6139,7 +6144,7 @@ static void phraseComp(Project& p,const std::function<bool(int,int)>& fresh){
     const auto family=grammar(p.settings.genre).family;
     if(isElectronicGenre(p.settings.genre)||isAfroLatinGenre(p.settings.genre)||p.tracks.size()<4)return;const auto plan=identity(p);   // Afro and Latin: the montuno and the guitar figure are the groove, whole
     for(int ti:{0,3}){if(ti==3&&(!grammar(p.settings.genre).guitarComp||isAfroLatinGenre(p.settings.genre)))continue;   // the guitar too, where the style comps on it (in Afro and Latin its figure is the groove: whole)
-    auto& t=p.tracks[(size_t)ti];if(t.locked||t.instrument=="sample"||t.freeTimeline||t.engine.pattern>=0)continue;   // a pattern you chose is yours
+    auto& t=p.tracks[(size_t)ti];if(t.locked||t.instrument=="sample"||t.freeTimeline||(t.engine.pattern>=0&&!t.engine.patternAuto))continue;   // a pattern you chose is yours (a groove the generator picked is shaped like its own riff)
     for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<6||!fresh(ti,(int)ci))continue;
         const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0)continue;const auto type=p.sections[(size_t)si].type;if(type!=Section::main&&type!=Section::drop)continue;
         // the drop is written in phrases too (four bars): its closing bar rhymes the opening bar's comp, never thinner
@@ -6192,9 +6197,11 @@ static void electronicHook(Project& p,const std::function<bool(int,int)>& fresh)
      const bool techno=p.settings.genre==technoGenre;const auto pick=mix(identity(p).seed^0x5be0cd19U);
      const int* contour=techno?pulse[pick&3]:stab[pick&3];
      {const char* cell=techno?pulseCells[(pick>>4)&3]:stabCells[(pick>>4)&3];int lo=127,hi=0;for(const auto& n:riff)if(n.start<4.-1./32.){lo=std::min(lo,n.pitch);hi=std::max(hi,n.pitch);}
+      // the accent profile is the song's too: the downbeat call, the off-beat lift, the flat machine, the swelling cell
+      static constexpr int accents[4][4]{{112,104,94,86},{108,96,106,88},{106,102,98,94},{100,104,96,110}};const int* accent=accents[(pick>>8)&3];
       std::vector<Note> call;bool firstNote=true;
       for(int k=0;k<16;++k){if(cell[k]!='x')continue;int len=1;while(k+len<16&&cell[k+len]=='.')++len;Note n;n.start=k*.25;n.length=std::min(len*.25,techno?.22:.4)-1./64.;n.pitch=(lo+hi)/2;
-         n.velocity=firstNote?112:k%4==0?104:k%2==0?94:86;firstNote=false;n.lane=0;call.push_back(n);}
+         n.velocity=firstNote?accent[0]:k%4==0?accent[1]:k%2==0?accent[2]:accent[3];firstNote=false;n.lane=0;call.push_back(n);}
       if(lo<=hi&&call.size()>=3){riff.erase(std::remove_if(riff.begin(),riff.end(),[](const Note& n){return n.start<4.-1./32.;}),riff.end());riff.insert(riff.begin(),call.begin(),call.end());}}
      int lo=127,hi=0;for(const auto& n:riff)if(n.start<4.-1./32.){lo=std::min(lo,n.pitch);hi=std::max(hi,n.pitch);}const int centre=(lo+hi)/2;
      int idx=0;for(auto& n:riff){if(n.start>=4.-1./32.)continue;const auto ch=chordAtBeat(home,origin+n.start+.01);const int tone=contour[idx++%8];
@@ -6592,7 +6599,7 @@ static void verseRhyme(Project& p,const std::function<bool(int,int)>& fresh){
     if(isAfroLatinGenre(p.settings.genre)||p.tracks.size()<4)return;const auto plan=identity(p);const auto family=grammar(p.settings.genre).family;
     for(int ti:{0,3}){if(ti==0&&(family==HookFamily::sung||family==HookFamily::pulse))continue;   // the held keys already rhyme in phraseComp: their sparse chords keep the take's own variety
         if(ti==3&&!grammar(p.settings.genre).guitarComp)continue;   // a guitar that does not comp (a riff, a line) is not rhymed as a comp
-        auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||t.instrument=="sample"||t.freeTimeline||t.engine.pattern>=0)continue;
+        auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||t.instrument=="sample"||t.freeTimeline||(t.engine.pattern>=0&&!t.engine.patternAuto))continue;
         for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||!fresh(ti,(int)ci))continue;
             const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].type!=Section::main)continue;
             const int span=plan.at(si).span;if(span<2)continue;const double s0=p.sectionStart(si)-at,s1=s0+p.sections[(size_t)si].bars*4.;
@@ -7035,7 +7042,7 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
                         const auto before=attacks(sgk::GrooveEngine::basePattern(pianoEngineSettings(p,0,clip.seed,clip.motifSeed)).rightHand);
                         accept=[before,attacks](int candidate){if(candidate<0||candidate>=(int)sgk::groovePatterns().size())return false;const auto now=attacks(sgk::groovePatterns()[(size_t)candidate].rightHand);
                             std::vector<int> d;std::set_symmetric_difference(before.begin(),before.end(),now.begin(),now.end(),std::back_inserter(d));return d.size()>=6;};}
-                    e.pattern=(scope==Scope::song||(scope==Scope::track&&!isDrumTrack(ti)))&&(ti==0||ti==3||isDrumTrack(ti))?curatedGroove(ti,s.genre,mix(seed+(isDrumTrack(ti)?0x51ed27U:(std::uint32_t)ti*0x9e37U)),e.pattern,accept):-1;}
+                    e.pattern=(scope==Scope::song||(scope==Scope::track&&!isDrumTrack(ti)))&&(ti==0||ti==3||isDrumTrack(ti))?curatedGroove(ti,s.genre,mix(seed+(isDrumTrack(ti)?0x51ed27U:(std::uint32_t)ti*0x9e37U)),e.pattern,accept):-1;e.patternAuto=e.pattern>=0;}
                 e.riffSeed=0;
                 if(scope==Scope::song)e.density=-1;
                 prepared=true;

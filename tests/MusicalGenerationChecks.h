@@ -103,7 +103,7 @@ inline void verify(){
     {int lines=0,quiet=0;for(int g=0;g<numGenres;++g){if(g==afroHouseGenre||g==latinHouseGenre)continue;for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);
         for(int si=0;si+1<(int)song.sections.size();++si){const auto& sec=song.sections[(size_t)si];
             if(song.sections[(size_t)si+1].type!=Section::breakdown||(sec.type!=Section::main&&sec.type!=Section::drop)||sec.dropGap>0||sec.preDropSilence||sec.bars<4)continue;
-            const double line=song.sectionStart(si+1);int hits=0;for(int ti:{0,2,3}){if(song.tracks[(size_t)ti].mute||song.tracks[(size_t)ti].engine.pattern>=0)continue;   // a chosen groove keeps its part
+            const double line=song.sectionStart(si+1);int hits=0;for(int ti:{0,2,3}){if(song.tracks[(size_t)ti].mute||(song.tracks[(size_t)ti].engine.pattern>=0&&!song.tracks[(size_t)ti].engine.patternAuto))continue;   // a groove you chose keeps its part
                 for(size_t ci=0;ci<song.tracks[(size_t)ti].clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:song.tracks[(size_t)ti].clips[ci].notes){const double b=at+n.start;hits+=b>=line-1+1./32.&&b<line-.01&&!(ti==0&&std::abs(b-(line-.5))<.05);}}}   // the keys' one stab on the last 8th is the break's own
             ++lines;quiet+=hits==0;}}}
      check(lines>0&&quiet*4>=lines*3,"the band breaks together into the breakdown");}

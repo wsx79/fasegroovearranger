@@ -18,7 +18,7 @@ int noteValue(const juce::var& v,int lo,int hi){if(!(v.isInt()||v.isInt64()||v.i
 bool clipNumber(const juce::var& o,const char* key,double fallback,double& out){const auto v=o.getProperty(key,fallback);if(!(v.isDouble()||v.isInt()||v.isInt64())||!std::isfinite((double)v))return false;out=(double)v;return true;}
 std::string str(const juce::var& o,const char* key,const char* fallback=""){return o.getProperty(key,fallback).toString().toStdString();}
 juce::var engineJson(const EngineOptions& e){auto o=object();
-    set(o,"pattern",e.pattern);
+    set(o,"pattern",e.pattern);set(o,"patternAuto",e.patternAuto);
     set(o,"riffSeed",(juce::int64)e.riffSeed);set(o,"humanizeSeed",(juce::int64)e.humanizeSeed);set(o,"pumpRate",e.pumpRate);set(o,"pumpSource",e.pumpSource);set(o,"pedalCC",e.pedalCC);
     set(o,"velocity",e.velocity);
     set(o,"grooveBars",e.grooveBars);
@@ -77,7 +77,7 @@ void readEngine(const juce::var& o,EngineOptions& e){
     if(auto* a=o["userLeft"].getArray())for(size_t i=0;i<e.userLeft.size()&&i<(size_t)a->size();++i)e.userLeft[i]=boundedInteger((*a)[(int)i]);
     if(auto* a=o["userVelRight"].getArray())for(size_t i=0;i<e.userVelRight.size()&&i<(size_t)a->size();++i)e.userVelRight[i]=boundedInteger((*a)[(int)i]);
     if(auto* a=o["userVelLeft"].getArray())for(size_t i=0;i<e.userVelLeft.size()&&i<(size_t)a->size();++i)e.userVelLeft[i]=boundedInteger((*a)[(int)i]);
-    e.pattern=(int)num(o,"pattern",e.pattern);
+    e.pattern=(int)num(o,"pattern",e.pattern);e.patternAuto=(bool)o.getProperty("patternAuto",false);
     e.velocity=(int)num(o,"velocity",e.velocity);
     e.grooveBars=(int)num(o,"grooveBars",e.grooveBars);
     e.fillEvery=(int)num(o,"fillEvery",e.fillEvery);

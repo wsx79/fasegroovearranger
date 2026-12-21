@@ -555,7 +555,7 @@ bool MainComponent::writeGroovePreview(const juce::File& folder){
     auto render=[&](int genre,int pattern,std::uint32_t seed,bool drumsOnly,int bars,const juce::String& name){
         audio.stop();project=newProject(genre);project.settings.seed=seed;project.settings.bpm=genre==afroHouseGenre?121:124;
         project.sections={{Section::main,bars,"Preview"}};project.normalise();
-        for(int t=4;t<=16;++t)project.tracks[(size_t)t].engine.pattern=pattern;
+        for(int t=4;t<=16;++t){project.tracks[(size_t)t].engine.pattern=pattern;project.tracks[(size_t)t].engine.patternAuto=false;}
         generate(project,Scope::song,0,0,0);
         for(int t=0;t<(int)project.tracks.size();++t)project.tracks[(size_t)t].mute=drumsOnly&&!isDrumTrack(t);
         audio.publish(project);

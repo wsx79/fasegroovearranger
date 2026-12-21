@@ -1,5 +1,14 @@
 # Novità — Fase Groove Arranger
 
+## 0.95.0
+
+- Groove scelto da te o scelto in automatico: il progetto ora distingue i due casi (e lo salva). Un groove che il generatore ha preso dalla libreria viene modellato come il resto della band (transizioni, rima del verse, comping di frase); un groove che hai scelto tu dal pannello, dai menu o dagli step resta intatto.
+- Il basso si ferma con la band anche negli stili tenuti: il dialogo con le tastiere era stato attribuito al gesto, ma la causa vera erano i riempimenti di fine sezione, già esclusi nella 0.94.
+- Il riempimento del drop è proporzionato al piano: quanto il verse viene alleggerito dipende dalla densità pianificata dei verse del brano (fattore da 0,7 a 1,15), calcolata solo dal piano, quindi stabile anche quando rigeneri una sola traccia o sezione.
+- La call elettronica (Techno, Electro) ha un profilo di accenti per brano: sul battere, sul levare, piatto da macchina o a crescere, scelto dal seed.
+- Pavimento dell'incastro su una sola parte: rivalutato e lasciato fuori, perché dipenderebbe dallo stato delle altre tracce e cambierebbe quando rigeneri solo una parte.
+- La velocity della cassa resta com'è in tutti i generi.
+
 ## 0.94.0
 
 - Transizioni con variazione:

@@ -99,6 +99,7 @@ struct EngineOptions {
     std::array<char,32> userRight {},userLeft {};
     std::array<unsigned char,32> userVelRight {},userVelLeft {};
     int pattern = -1, velocity = 100, grooveBars = 2, fillEvery = 8, fillStyle = -1, variationEvery = 8;
+    bool patternAuto = false;   // the pattern is a library groove the generator picked (not one you chose): the arrangement may shape it
     double swing = -1, humanize = -1, density = -1, gate = .55, strum = .15, accent = .85, tone = .5;
     double reverb = .12, chorus = 0, pump = 0, pumpRelease = .2;
     int centre = 64, movement = 1, strumDirection = 0, topLine = 0, approach = 0, evolveBars = 0, humanizeStyle = 0, bassFeel = 0;

@@ -1,5 +1,14 @@
 # Changelog — Fase Groove Arranger
 
+## 0.95.0
+
+- A groove you chose versus one picked automatically: the project now tells the two apart (and saves it). A groove the generator took from the library is shaped like the rest of the band (transitions, verse rhyme, phrase comping); a groove you chose from the panel, the menus or the steps stays untouched.
+- The bass stops with the band in the held styles too: the clash with the keys had been blamed on the gesture, but the real cause was the end-of-section fills, already excluded in 0.94.
+- The drop fill follows the plan: how much the verse is thinned depends on the planned density of the song's verses (factor 0.7 to 1.15), computed from the plan only, so it stays stable when you regenerate one track or section.
+- The electronic call (Techno, Electro) gets an accent profile per song: on the downbeat, on the off-beat, flat machine or swelling, picked by the seed.
+- Interlock floor on a single part: re-evaluated and left out, because it would depend on the other tracks' state and change when you regenerate only one part.
+- The kick velocity stays as it is in every genre.
+
 ## 0.94.0
 
 - Transitions with variation:
