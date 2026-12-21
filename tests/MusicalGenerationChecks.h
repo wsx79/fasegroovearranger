@@ -67,6 +67,34 @@ inline void verify(){
         generate(song);
         check(midiFile(song)==before,"band exchange stable on Apply");
     }
+    // Keep the drop entry and develop its inner reply. These two songs
+    // have opposite opening intervals and land on different accents.
+    for(unsigned seed:{19791u,415627u}){
+        auto song=newProject(int(Genre::soulful));
+        generate(song,Scope::song,0,0,seed);
+        std::vector<int> drops;
+        for(int i=0;i<int(song.sections.size());++i)
+            if(song.sections[i].type==Section::drop)drops.push_back(i);
+        check(drops.size()==2,"return fixture has two drops");
+        auto bar=[&](int section,int index){
+            Signature notes;
+            for(const auto& n:song.tracks[leadTrack].clips[section].notes){
+                const int step=int(std::lround(4*n.start))-16*index;
+                if(step>=0&&step<16)notes.emplace_back(step,n.pitch);
+            }
+            return notes;
+        };
+        const auto head=bar(drops.front(),0);
+        const auto answer=bar(drops.back(),6);
+        check(head==bar(drops.back(),0),"the opening call survives the return");
+        check(answer.size()>=2&&head.size()>=2&&answer.front().first>head.front().first,
+              "return leaves room between the bridge and its reply");
+        check((head[1].second-head[0].second)*(answer[1].second-answer[0].second)>0,
+              "the developed reply carries the opening direction");
+        const auto lead=song.tracks[leadTrack].clips;
+        generate(song,Scope::track,leadTrack,0,0);
+        check(lead==song.tracks[leadTrack].clips,"return stays stable on lead Apply");
+    }
     // Two different lead releases give the bass different reply rhythms.
     struct Reply {unsigned seed;int step,spacing;};
     for(const auto& example:{Reply{34360089u,45,3},Reply{415627u,58,10}}){

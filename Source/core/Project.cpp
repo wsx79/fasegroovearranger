@@ -3597,13 +3597,68 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh,std::v
                     accents.insert(int(std::lround((start+note.start)*4)));
             }
         }
+        // Carry the opening interval into the second half of a returning
+        // eight. The answer's last accent becomes the pickup of the next
+        // call. Keep the two-bar signature and the written cadence intact.
+        const bool returning=laterDrop&&!p.settings.vocalsPresent&&!p.settings.guitarLead
+            &&!t.freeTimeline&&c.span<=0&&c.audioOffset<0&&!isAfroLatinGenre(p.settings.genre);
+        auto developCall=[&](std::vector<H>& line,const std::vector<H>& reply,
+                             unsigned turn,int cycle,bool finalPhrase){
+            if(line.size()<2||reply.empty())return;
+            const auto original=line;
+            const bool legato=plan.family==HookFamily::sung;
+            const bool cuts=plan.family==HookFamily::chopped;
+            // Keep the hypnotic ostinato. Its development is already in
+            // the answer, not the rhythm of the call.
+            if(style.hypnotic)return;
+            const bool stretch=legato&&(cycle+line.size()+plan.peak)%2==0;
+            const double lastAccent=reply.back().at-4.;
+            const double breath=legato?.75:cuts?.25:.5;
+            const double earliest=std::max(0.,lastAccent+std::min(reply.back().len,2.)+breath-4.);
+            const double interval=original[1].at-original.front().at;
+            // Resolve the reply by stepping back toward the head. Search
+            // the style's own cells for a place to land after that breath.
+            const auto& cell=style.cells[(turn>>8)%style.cells.size()];
+            double entry=-1;
+            for(int step=0;step<16;++step){
+                const double beat=step*.25;
+                if(cell[step]!='x'||beat<earliest||beat+interval>3.5)continue;
+                if(entry<0)entry=beat;
+                if(std::abs(beat-original.front().at)>.2){entry=beat;break;}
+            }
+            if(entry<0)return;
+            line.clear();
+            const int direction=original[1].tone-original.front().tone;
+            const int shift=std::clamp(reply.back().tone-original.front().tone,-1,1);
+            const int start=std::clamp(original.front().tone+shift,0,6);
+            const int next=std::clamp(start+direction,0,6);
+            const double gap=stretch&&entry+interval*1.5<=3.5?interval*1.5:interval;
+            line.push_back({entry,legato?gap:std::min(gap,original.front().len),start});
+            line.push_back({entry+gap,std::min(4.-entry-gap,legato?1.5:original[1].len),next});
+            // Either let the held note hang, or turn the fragment back
+            // into the cadence. Cuts reiterate the attack before resolving.
+            if(stretch&&!finalPhrase)return;
+            for(int step=15;step>=0;--step){
+                const double landing=step*.25;
+                if(cell[step]!='x'||landing<entry+gap+(cuts?.5:.75))continue;
+                const int target=direction==0?original.back().tone:start;
+                line.back().len=std::min(line.back().len,landing-line.back().at);
+                if(cuts&&landing-entry-gap>=.75){
+                    line.back().len=std::min(line.back().len,landing-.25-line.back().at);
+                    line.push_back({landing-.25,.2,next});
+                }
+                line.push_back({landing,std::min(4.-landing,legato?1.5:.5),target});
+                break;
+            }
+        };
         for(double phrase=from;phrase<length-1e-6&&phrase<last;phrase+=32){
             // Preserve the eight-bar exposition. Develop its answer, not the
             // opening call. Hypnotic lines keep their pulse for longer.
             const int cycle=(int)((phrase-from)/32);
             const auto turn=mix(c.seed+unsigned(cycle)*0x9e3779b9U);
             const bool finalPhrase=phrase+32>=last;
-            const bool develop=cycle>0&&(!style.hypnotic||cycle%2==0||finalPhrase);
+            const bool develop=(cycle>0&&(!style.hypnotic||cycle%2==0||finalPhrase))
+                ||(returning&&!style.hypnotic);
             auto bridge=change;
             auto cadence=closing;
             if(develop){
@@ -3624,7 +3679,8 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh,std::v
                                   :headTone(bridge.size()-1-j);
                 }
                 if(!accents.empty()){
-                    const double entry=phrase+(laterDrop?0.:16.);
+                    // These genres always place the bridge in pair three.
+                    const double entry=phrase+16.;
                     // Compare played pitches: moving a passing note onto a
                     // beat can snap it to the chord and erase the contour.
                     auto profile=[&](const auto& line){
@@ -3633,7 +3689,7 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh,std::v
                             const double beat=entry+note.at;
                             if(beat>=last || beat>=length)return std::make_pair(100,0);
                             hits+=int(accents.count(int(std::lround(beat*4))));
-                            const int q=pitchOf(note.tone+(laterDrop?0:2),beat,strongAt(note.at,note.len));
+                            const int q=pitchOf(note.tone+(plan.peak==1?2:0),beat,strongAt(note.at,note.len));
                             low=std::min(low,q);
                             high=std::max(high,q);
                         }
@@ -3781,6 +3837,8 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh,std::v
                         break;
                     }
                 }
+                if(returning&&r==3&&phrase+28.<=std::min(length,last))
+                    developCall(statement,bridge,turn,cycle,finalPhrase);
                 // Keep the head of the second statement. A responding
                 // piano takes the space before the full statement returns.
                 if(handoff && r==1 && statement.size()>2 && !guitarReply)
