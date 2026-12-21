@@ -371,6 +371,10 @@ void applyPianoIntention(Project&,int track,int intention,bool keepRhythm,bool k
 bool transferClip(Project&, int track, int from, int to, bool copy);
 void tidyNotes(Clip&, double beats);
 double songDropTarget(const Project&);   // the song plan's drop target: attacks a bar of the drops against the verses
+// the song's character (0 driving, 1 aggressive, 2 relaxed, 3 syncopated, 4 minimal, 5 elegant), drawn from its seed and genre,
+// and the 16ths of the bar its band leans on (bit 0 is the downbeat)
+int songCharacterIndex(const Project&);
+unsigned songAccentCell(const Project&);
 int sectionPhraseSpan(const Project&,int section);   // the song plan's phrase length of a section, in bars
 void applyArticulation(Project&,int track,int clip);   // the track's VST articulation profile on one clip
 bool setTrackArticulation(Project&,int track,int profile);

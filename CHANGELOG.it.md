@@ -1,5 +1,15 @@
 # Novità — Fase Groove Arranger
 
+## 0.96.0
+
+- Il carattere del brano: ogni canzone ha un'intenzione sola, pescata dal seed tra quelle adatte al genere (trascinante, aggressiva, rilassata, sincopata, minimale, elegante), e la legge tutta la band dalla prima all'ultima battuta:
+  - la scrittura: attorno alla cella ritmica del brano basso, tastiere e chitarra lasciano andare gli ornamenti fuori cella, anticipano insieme i movimenti interni alla battuta o ribattono i sedicesimi vuoti. Il disegno si ripete ogni due battute, quindi è una figura e non un caso. In Piano House, Piano Jack e Garage un brano minimale suona 9,7 attacchi a battuta, uno trascinante o sincopato 14,3;
+  - gli accenti: tutti gli strumenti, batteria compresa, si appoggiano sugli stessi sedicesimi, di più dove il brano è più teso;
+  - durate, tensione, frequenza degli anticipi e gesto verso il breakdown (stop o accordo tenuto) seguono il carattere; i brani rilassati ed eleganti suonano tastiere, chitarra e basso appena dietro il tempo;
+  - restano com'erano: la cassa, il rullante sul due e sul quattro, il charleston del jack, un groove scelto da te, il montuno e la figura di chitarra di Afro e Latin, il dialogo scritto tra tastiere e basso di Soulful e Disco.
+- Tastiere e chitarra: eliminati i doppi colpi, cioè lo stesso accordo battuto due volte a pochi millisecondi, che si sentiva come un clic (soprattutto in Piano House e Piano Jack): da 2294 a 0 su 96 brani.
+- APPLY e NEW FEEL: la chitarra decide dove tacere leggendo gli anticipi delle tastiere allo stesso modo prima e dopo che sono scritti; una nota sovrapposta non fa più riscrivere la parte. GENERATE e APPLY identici su 128 brani su 128.
+
 ## 0.95.0
 
 - Groove scelto da te o scelto in automatico: il progetto ora distingue i due casi (e lo salva). Un groove che il generatore ha preso dalla libreria viene modellato come il resto della band (transizioni, rima del verse, comping di frase); un groove che hai scelto tu dal pannello, dai menu o dagli step resta intatto.

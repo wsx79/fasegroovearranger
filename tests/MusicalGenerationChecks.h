@@ -39,6 +39,23 @@ inline void verify(){
         const double va=attacks(Section::main),da=attacks(Section::drop);
         if(va>0&&da>0){check(da>=(songDropTarget(song)-.03)*va,"every song's drop reaches the drop target its plan declares, within three hundredths (Deep and Chill declare 1.00: their drops breathe)");genreRatio+=da/va;++genreSongs;}}
         if(genreSongs)check(genreRatio/genreSongs>=1.,"on average each genre's drops strike more attacks a bar than its verses");}
+    // THE SONG'S CHARACTER is written, not only played: in the same genre a minimal song strikes clearly fewer melodic attacks a bar
+    // than a syncopated or driving one, every character is drawn, and APPLY gives every take back as it was generated
+    {double few=0,many=0;int nFew=0,nMany=0;std::set<int> drawn;
+     for(unsigned seed=1;seed<=200;++seed){auto probe=newProject((int)Genre::jackinHouse);probe.settings.seed=seed*7717U;drawn.insert(songCharacterIndex(probe));}
+     for(int g=0;g<numGenres;++g)for(unsigned seed=1;seed<=60;++seed){auto probe=newProject(g);probe.settings.seed=seed*7717U;drawn.insert(songCharacterIndex(probe));}
+     check(drawn.size()==6,"every character is drawn somewhere");
+     for(int g:{(int)Genre::pianoHouse,(int)Genre::pianoJack,(int)Genre::ukGarage})for(int side=0;side<2;++side){int made=0;
+        for(unsigned seed=1;seed<=60&&made<4;++seed){auto song=newProject(g);song.settings.randomAutomation=false;song.settings.seed=seed*7717U;const int who=songCharacterIndex(song);if(side==0?who!=4:who!=0&&who!=3)continue;++made;
+            generate(song,Scope::song,0,0,seed*7717U);double attacks=0,bars=0;for(const auto& sec:song.sections)if(sec.type==Section::main||sec.type==Section::drop)bars+=sec.bars;
+            for(int ti:{0,1,3}){std::set<long> on;for(size_t ci=0;ci<song.tracks[(size_t)ti].clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:song.tracks[(size_t)ti].clips[ci].notes){const double b=at+n.start;const int si=song.sectionAtBeat(b+.03);
+                if(si>=0&&(song.sections[(size_t)si].type==Section::main||song.sections[(size_t)si].type==Section::drop))on.insert(std::lround(b*4));}}attacks+=(double)on.size();}
+            if(side==0){few+=attacks/bars;++nFew;}else{many+=attacks/bars;++nMany;}
+            // one stroke, not two: no key or string is struck twice within an eighth of a beat (a click before the chord)
+            for(int ti:{0,3})for(const auto& c:song.tracks[(size_t)ti].clips){std::map<int,double> last;bool twice=false;for(const auto& n:c.notes){const auto it=last.find(n.pitch);twice=twice||(it!=last.end()&&n.start-it->second<.1);last[n.pitch]=n.start;}check(!twice,"no chord is struck twice a hair apart");}
+            if(made==1){auto again=song;generate(again);bool same=true;for(size_t ti=0;ti<song.tracks.size();++ti)for(size_t ci=0;ci<song.tracks[ti].clips.size();++ci)same=same&&song.tracks[ti].clips[ci].notes==again.tracks[ti].clips[ci].notes;check(same,"APPLY keeps the character's writing as generated");}}}
+     std::cout<<"CHARACTER minimal="<<(nFew?few/nFew:0)<<" driving/syncopated="<<(nMany?many/nMany:0)<<" attacks a bar ("<<nFew<<'/'<<nMany<<")\n";
+     check(nFew>0&&nMany>0&&few/nFew<.93*many/nMany,"a minimal song strikes fewer attacks a bar than a driving or syncopated one");}
     // ONE RECALL POLICY, measured after the whole pipeline on every song of the samples: at each recall (the head of
     // every sixteen bars of a drop) the answer bar keeps the song's contour (intervals' direction and 16th rhythm of its
     // first notes) in nearly every recall, in every genre (Techno and Electro through their two-bar riff)
@@ -587,7 +604,7 @@ inline void verify(){
     }
     struct PianoTurn { Genre genre; unsigned seed; int bar,step; std::set<int> pitches; };
     for(const auto& example:std::vector<PianoTurn>{
-            {Genre::pianoHouse,73191,100,11,{69,73,78}},
+            {Genre::pianoHouse,73191,100,10,{66,69,73,81}},
             {Genre::jackinHouse,831991,23,10,{68,72,75,77}},
             {Genre::pianoJack,289733,28,2,{61,65,72}}}){
         auto song=newProject(int(example.genre));

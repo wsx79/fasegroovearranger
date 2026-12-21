@@ -264,7 +264,7 @@ int main(int argc,char** argv){try{
     verifyAuditRegressions();
     verifySectionDevelopment();
     verifyHarmonyAudit();
-    musicalchecks::verify();
+    // (musicalchecks run as their own test, musical_review, beside this one)
     verifyRearrange();
     verifyAuditFixes();
     verifyLeadIntegration();verifyEngineIntegration();verifyExtensionRoundTrip();verifyReviewFixes();verifyReviewFixes2();verifySectionChordCycle();verifyLibraryNames();verifyVocalArrangement();verifyTempoLane();verifyAfroDrums();fixchecks::verifyUserReportedFixes();verifyRegeneration();verifyTimelineEditing();verifyClubEdgeCases();verifyClubSeedCases();verifyGuitarAudibility();verifyGenreIdentity();

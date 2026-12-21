@@ -1,5 +1,15 @@
 # Changelog — Fase Groove Arranger
 
+## 0.96.0
+
+- The song's character: every song has one intention, drawn from the seed among those that suit its genre (driving, aggressive, relaxed, syncopated, minimal, elegant), and the whole band reads it from the first bar to the last:
+  - the writing: around the song's rhythm cell the bass, keys and guitar let go of the ornaments outside it, strike the inner beats early together, or strike its empty 16ths again. The design repeats every two bars, so it is a figure and not an accident. In Piano House, Piano Jack and Garage a minimal song strikes 9.7 attacks a bar, a driving or syncopated one 14.3;
+  - the accents: every instrument, drums included, leans on the same 16ths, more where the song is tenser;
+  - lengths, tension, how often the changes are pushed and the gesture into a breakdown (the stop or the held chord) follow the character; relaxed and elegant songs play keys, guitar and bass slightly behind the beat;
+  - unchanged: the kick, the snare on two and four, the jack hi-hat, a groove you chose, the Afro and Latin montuno and guitar figure, the written dialogue between keys and bass in Soulful and Disco.
+- Keys and guitar: no more double strokes, the same chord struck twice a few milliseconds apart, heard as a click (mostly in Piano House and Piano Jack): from 2294 to 0 over 96 songs.
+- APPLY and NEW FEEL: the guitar decides where to rest reading the keys' pushes the same way before and after they are written; an overlapping note no longer makes the part be written again. GENERATE and APPLY are identical on 128 songs out of 128.
+
 ## 0.95.0
 
 - A groove you chose versus one picked automatically: the project now tells the two apart (and saves it). A groove the generator took from the library is shaped like the rest of the band (transitions, verse rhyme, phrase comping); a groove you chose from the panel, the menus or the steps stays untouched.
