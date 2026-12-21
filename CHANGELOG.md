@@ -1,5 +1,22 @@
 # Changelog — Fase Groove Arranger
 
+## 0.94.0
+
+- Transitions with variation:
+  - into a breakdown the band picks one gesture per line from the seed: a stop on the last two beats, a stop with one short keys stab on the last 8th, a short stop (the last beat), or the chord of beat three held to the line (favoured in the held styles, only when one chord sounds there). The bass (outside the held styles, where the keys answer its line) and the lead stop with the band, but the lead keeps a pickup into the next section. The drums keep their part (the kick is never touched);
+  - into a verse or a drop: half the lines the pad and the guitar breathe, a quarter the whole band breathes (keys too where they do not push), a quarter runs straight through;
+  - Techno and Electro now included (they were excluded before).
+  - Transitions run in the global-feel APPLY too, and the section-end fills no longer step into the band's gesture.
+  - A part playing a chosen groove (yours or a library one) keeps its part.
+  - Test: no new attack on the last beat before a breakdown in all 116 measured transitions.
+- Verse rhyme: only on a guitar that comps, never in sung bars (the band is already lighter there). New test: where the opening and closing bar share an attack, the closing bar takes up the opening in 77% of phrases (threshold 70%). The plan's phrase length can now be read from outside the engine.
+- Latin bell: four figures, one per song, and the order of the two bars follows the clave direction read from the rim (3-2 or 2-3).
+- Last tables on the old row: Techno and Electro no longer use the generic random progression but their own vamps (Techno hypnotic on one or two bass notes, Electro four-chord minor turns); own harmonic entries for Techno, Electro and Latin. Declared: the plugins' groove libraries have no Techno, Electro or Latin categories, so those genres never take another genre's groove. The sister-row test now uses notes only (attacks of every part, bass and lead intervals, no scale or chords): 25 of 30, threshold 4 in 5.
+- Drop by construction: the drop target is declared in the song plan (1.03 over the verse; Deep and Chill 1.00 because they breathe) and the test reads it from there. Verse thinning is verified after every step, up to six steps, until the target is met (Chill minimum from 0.982 to 0.98, within the 0.03 tolerance). Not adopted: fill proportional to the gap, because it would depend on other tracks' state and make a partial regeneration differ.
+- Signature born whole: the answer gives each note the cell accent nearest to the figure's time (no longer by index); the first note of head and answer keeps the figure's degree and only moves if it is an avoid note on a strong beat. Exact signature 0.92, shape 0.96, full recall 0.86.
+- Bends: new test, APPLY and regenerating the keys give the lead's bend lane back unchanged, and every scoop belongs to a long lead note.
+- Not adopted: an interlock floor of one part (it would change the guitar when only the keys are regenerated; the ceiling is declared in the guide). Kick per genre: no, by choice (constant velocity).
+
 ## 0.93.0
 
 - Phrase-written verse comping: after every pass that thins, trades or makes room, the closing bar of each verse phrase (length from the song plan) takes up the opening bar's comp rhythm, on keys and guitar. It only removes whole attacks (never a voice), only when an attack in common remains, and beat four stays free because it leads into the next phrase. Measured rhyme went from 47% to 52% of attacks; in the held styles (sung, pulse) the keys stay with phraseComp, Afro and Latin on the montuno.

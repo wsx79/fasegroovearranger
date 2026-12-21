@@ -1,5 +1,22 @@
 # Novità — Fase Groove Arranger
 
+## 0.94.0
+
+- Transizioni con variazione:
+  - verso un breakdown la band sceglie un gesto per confine dal seed: stop sugli ultimi due movimenti, stop con uno stab corto delle tastiere sull'ultimo ottavo, stop corto (ultimo movimento), oppure l'accordo del terzo movimento tenuto fino al confine (preferito negli stili tenuti, solo se c'è un solo accordo). Il basso (fuori dagli stili tenuti, dove le tastiere dialogano con lui) e il lead si fermano con la band, ma il lead tiene un pickup che porta alla sezione dopo. La batteria resta com'è (la cassa non si tocca);
+  - verso un verse o un drop: metà delle volte respirano il pad e la chitarra, un quarto respira tutta la band (tastiere comprese dove non spingono), un quarto passa dritto;
+  - ora anche Techno ed Electro, che prima erano esclusi.
+  - Le transizioni girano anche nell'APPLY del feel globale, e i riempimenti di fine sezione non entrano più nel gesto della band.
+  - Una parte con un groove scelto (tuo o di libreria) mantiene la sua parte.
+  - Test: nessun attacco nuovo sull'ultimo movimento prima di un breakdown in tutte le 116 transizioni misurate.
+- Rima del verse: solo sulla chitarra che fa comping, mai nelle battute cantate (lì la band è già alleggerita). Nuovo test: dove apertura e chiusura hanno un attacco in comune, la chiusura riprende l'apertura nel 77% delle frasi (soglia 70%). La lunghezza di frase del piano ora si legge anche fuori dal motore.
+- Campana Latin: quattro figure, una per brano, e l'ordine delle due battute segue il verso della clave letto dal rim (3-2 o 2-3).
+- Ultime tabelle sulla vecchia riga: Techno ed Electro non usano più la progressione casuale generica ma vamp propri (Techno ipnotici su una o due note di basso, Electro giri minori di quattro accordi); ingressi armonici propri per Techno, Electro e Latin. Dichiarato: le librerie di groove dei plugin non hanno categorie Techno, Electro e Latin, quindi quei generi non prendono mai il groove di un altro genere. Il test delle righe sorelle ora usa solo le note (attacchi di tutte le parti, intervalli di basso e lead, niente scala né accordi): 25 su 30, soglia 4 su 5.
+- Drop per costruzione: l'obiettivo del drop è dichiarato nel piano del brano (1,03 sul verse; Deep e Chill 1,00 perché respirano) e il test lo legge da lì. Il diradamento del verse si verifica dopo ogni passo, fino a sei passi, finché l'obiettivo non è raggiunto (Chill minimo da 0,982 a 0,98 entro la tolleranza di 0,03). Non adottato: il riempimento proporzionale allo stacco, perché dipenderebbe dallo stato delle altre tracce e renderebbe diversa una rigenerazione parziale.
+- Firma nata intera: la risposta prende per ogni nota l'accento della cella più vicino al tempo della figura (non più per indice); la prima nota di testa e risposta mantiene il grado della figura e si sposta solo se è una nota da evitare su un tempo forte. Firma esatta 0,92, forma 0,96, recall completo 0,86.
+- Bend: nuovo test, APPLY e la rigenerazione delle tastiere restituiscono la lane dei bend del lead identica, e ogni scoop appartiene a una nota lunga del lead.
+- Non adottato: il pavimento dell'incastro a una parte (cambierebbe la chitarra quando si rigenerano solo le tastiere; il tetto è dichiarato nella guida). Cassa per genere: no, per scelta (velocity costante).
+
 ## 0.93.0
 
 - Comping del verse scritto per frasi: alla fine di tutti i passaggi che diradano, scambiano o fanno spazio, l'ultima battuta di ogni frase del verse (lunghezza dal piano del brano) riprende il ritmo d'accompagnamento della prima, su tastiere e chitarra. Toglie solo attacchi interi (mai una voce), solo se resta almeno un attacco in comune, e il quarto movimento resta libero perché porta alla frase dopo. Rima misurata dal 47% al 52% degli attacchi; negli stili tenuti (sung, pulse) le tastiere restano a phraseComp, Afro e Latin sul montuno.

@@ -37,7 +37,7 @@ inline void verify(){
             for(int ti=0;ti<(int)song.tracks.size();++ti){if(ti==16||song.tracks[(size_t)ti].mute)continue;std::set<long> on;const auto& t=song.tracks[(size_t)ti];
                 for(size_t ci=0;ci<t.clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes){const double b=at+n.start;if(b>=s0-1e-6&&b<s1-1e-6)on.insert(std::lround(b*4));}}sum+=(double)on.size();}}return bars>0?sum/bars:0.;};
         const double va=attacks(Section::main),da=attacks(Section::drop);
-        if(va>0&&da>0){const bool breathes=g==int(Genre::deepHouse)||g==int(Genre::chill);check(da>=(breathes?.97:1.)*va,"every song's drop strikes at least as many attacks a bar as its verses, in every genre (Deep and Chill: about as many, their drops breathe)");genreRatio+=da/va;++genreSongs;}}
+        if(va>0&&da>0){check(da>=(songDropTarget(song)-.03)*va,"every song's drop reaches the drop target its plan declares, within three hundredths (Deep and Chill declare 1.00: their drops breathe)");genreRatio+=da/va;++genreSongs;}}
         if(genreSongs)check(genreRatio/genreSongs>=1.,"on average each genre's drops strike more attacks a bar than its verses");}
     // ONE RECALL POLICY, measured after the whole pipeline on every song of the samples: at each recall (the head of
     // every sixteen bars of a drop) the answer bar keeps the song's contour (intervals' direction and 16th rhythm of its
@@ -69,24 +69,26 @@ inline void verify(){
             int top=0;for(const auto& [k,c]:mine)top=std::max(top,c);best+=top;}
         if(n>=6){const double r=double(best)/n;sum+=r;lowest=std::min(lowest,r);++genres;}}
      check(genres>0&&sum/genres>=.82&&lowest>=.65,"the hook's two-bar signature returns with its exact pitches and rhythm at most recalls, in every genre");}
-    // SISTER ROWS SOUND APART, by their material alone (no tempo, no swing): Dance Stabs, Techno and Electro, and Afro and
-    // Latin. Each song's drop onset profile of every generated part (the rim over the two-bar clave) with its scale and
-    // chord count; leave one out, nearest genre centroid: five songs in six land in their own genre
+    // SISTER ROWS SOUND APART, by their notes alone (no tempo, no swing, no scale or chord settings): Dance Stabs, Techno and
+    // Electro, and Afro and Latin. Each song's drop onset profile of every generated part (the rim over the two-bar clave)
+    // and the interval profile of the bass and the lead; leave one out, nearest genre centroid: four songs in five land in their own genre
     {int ok=0,all=0;const std::vector<std::vector<int>> groups{{(int)Genre::danceStabs,technoGenre,electroHouseGenre},{afroHouseGenre,latinHouseGenre}};
      auto feature=[](const Project& p){std::vector<double> f;
-        for(int ti:{0,1,leadTrack,4,5,6,7,8,9,10,11,12,13,14,15}){const int width=ti==7?32:16;std::vector<double> h((size_t)width,0);double bars=0;
+        for(int ti:{0,1,2,3,leadTrack,4,5,6,7,8,9,10,11,12,13,14,15}){const int width=ti==7?32:16;std::vector<double> h((size_t)width,0);double bars=0;
             for(size_t s=0;s<p.sections.size();++s){if(p.sections[s].type!=Section::drop)continue;bars+=p.sections[s].bars;const double s0=p.sectionStart((int)s),s1=s0+p.sections[s].bars*4.;
                 for(size_t ci=0;ci<p.tracks[(size_t)ti].clips.size();++ci){const double at=p.clipStart(ti,(int)ci);for(const auto& n:p.tracks[(size_t)ti].clips[ci].notes){const double b=at+n.start;if(b>=s0&&b<s1)h[(size_t)(std::lround((b-s0)*4)%width)]+=1;}}}
             for(double x:h)f.push_back(bars>0?x/bars:0.);}
-        for(int k=0;k<8;++k)f.push_back(p.settings.scale==k?2.:0.);
-        std::set<int> roots;for(int k=0;k<p.settings.chordCount&&k<(int)p.settings.degrees.size();++k)roots.insert(p.settings.degrees[(size_t)k]);f.push_back(roots.size()*.5);return f;};
+        for(int ti:{1,leadTrack}){std::vector<double> iv(12,0);double n=0;for(size_t s=0;s<p.sections.size();++s){if(p.sections[s].type!=Section::drop)continue;const double s0=p.sectionStart((int)s),s1=s0+p.sections[s].bars*4.;int prev=-1;
+            for(size_t ci=0;ci<p.tracks[(size_t)ti].clips.size();++ci){const double at=p.clipStart(ti,(int)ci);for(const auto& x:p.tracks[(size_t)ti].clips[ci].notes){const double b=at+x.start;if(b<s0||b>=s1)continue;if(prev>=0){iv[(size_t)std::min(11,std::abs(x.pitch-prev))]+=1;n+=1;}prev=x.pitch;}}}
+            for(double x:iv)f.push_back(n>0?2*x/n:0.);}
+        return f;};
      for(const auto& group:groups){std::vector<std::vector<std::vector<double>>> songs(group.size());
         for(size_t i=0;i<group.size();++i)for(unsigned seed=1;seed<=6;++seed)songs[i].push_back(feature(samples::song(group[i],seed)));
         for(size_t i=0;i<group.size();++i)for(size_t k=0;k<songs[i].size();++k){double best=1e18;size_t bestGenre=0;
             for(size_t j=0;j<group.size();++j){std::vector<double> c(songs[j][0].size(),0.);int n=0;for(size_t m=0;m<songs[j].size();++m){if(j==i&&m==k)continue;for(size_t d=0;d<c.size();++d)c[d]+=songs[j][m][d];++n;}
                 double dist=0;for(size_t d=0;d<c.size();++d){const double x=c[d]/n-songs[i][k][d];dist+=x*x;}if(dist<best){best=dist;bestGenre=j;}}
             ++all;if(bestGenre==i)++ok;}}
-     check(all>0&&ok*6>=all*5,"sister genre rows (Dance Stabs, Techno, Electro; Afro, Latin) are told apart by their material");}
+     check(all>0&&ok*5>=all*4,"sister genre rows (Dance Stabs, Techno, Electro; Afro, Latin) are told apart by their material");}
     // THE BAND CROSSES THE SECTION LINE: outside Afro and Latin (the tumbao already anticipates), where a verse, a drop or a
     // breakdown runs straight into a verse or a drop, the bass leads in on the last 8th in most of the lines
     {int lines=0,led=0;for(int g=0;g<numGenres;++g){if(g==afroHouseGenre||g==latinHouseGenre||g==technoGenre||g==electroHouseGenre)continue;for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);
@@ -96,13 +98,33 @@ inline void verify(){
             ++lines;led+=hit;}}}
      check(lines>0&&led*2>=lines,"the bass leads the band across most section lines");}
     // THE BAND BREAKS INTO A BREAKDOWN: outside Afro and Latin, a verse or a drop that runs into a breakdown ends with the
-    // keys, the pad and the guitar striking nothing new on its last two beats (a stop, or the chord of beat three held)
+    // keys, the pad and the guitar striking nothing new on its last beat (a stop of two beats or one, a stop with the keys'
+    // stab on the last 8th, or the chord of beat three held); a part playing a chosen groove keeps it
     {int lines=0,quiet=0;for(int g=0;g<numGenres;++g){if(g==afroHouseGenre||g==latinHouseGenre)continue;for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);
         for(int si=0;si+1<(int)song.sections.size();++si){const auto& sec=song.sections[(size_t)si];
             if(song.sections[(size_t)si+1].type!=Section::breakdown||(sec.type!=Section::main&&sec.type!=Section::drop)||sec.dropGap>0||sec.preDropSilence||sec.bars<4)continue;
-            const double line=song.sectionStart(si+1);int hits=0;for(int ti:{0,2,3}){if(song.tracks[(size_t)ti].mute)continue;for(size_t ci=0;ci<song.tracks[(size_t)ti].clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:song.tracks[(size_t)ti].clips[ci].notes){const double b=at+n.start;hits+=b>=line-2+1./32.&&b<line-.01;}}}
+            const double line=song.sectionStart(si+1);int hits=0;for(int ti:{0,2,3}){if(song.tracks[(size_t)ti].mute||song.tracks[(size_t)ti].engine.pattern>=0)continue;   // a chosen groove keeps its part
+                for(size_t ci=0;ci<song.tracks[(size_t)ti].clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:song.tracks[(size_t)ti].clips[ci].notes){const double b=at+n.start;hits+=b>=line-1+1./32.&&b<line-.01&&!(ti==0&&std::abs(b-(line-.5))<.05);}}}   // the keys' one stab on the last 8th is the break's own
             ++lines;quiet+=hits==0;}}}
      check(lines>0&&quiet*4>=lines*3,"the band breaks together into the breakdown");}
+    // THE VERSE COMP RHYMES: where the opening and the closing bar of a verse phrase (the plan's span) share an attack, the
+    // closing bar's attacks on beats one to three are the opening bar's in most phrases (Afro and Latin: the montuno)
+    {int all=0,rhymed=0;for(int g=0;g<numGenres;++g){if(g==afroHouseGenre||g==latinHouseGenre)continue;for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);
+        for(int si=0;si<(int)song.sections.size();++si){if(song.sections[(size_t)si].type!=Section::main)continue;const int span=sectionPhraseSpan(song,si);if(span<2)continue;const double s0=song.sectionStart(si);
+            for(int b=0;b+span<=song.sections[(size_t)si].bars;b+=span)for(int ti:{0,3}){if(song.tracks[(size_t)ti].mute)continue;std::set<long> open,close;
+                for(size_t ci=0;ci<song.tracks[(size_t)ti].clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:song.tracks[(size_t)ti].clips[ci].notes){const double r=at+n.start-s0-b*4.,q=r-(span-1)*4.;
+                    if(r>=0&&r<3-1./32.)open.insert(std::lround(r*4));if(q>=0&&q<3-1./32.)close.insert(std::lround(q*4));}}
+                if(open.empty()||close.empty()||std::none_of(close.begin(),close.end(),[&](long k){return open.count(k)>0;}))continue;
+                ++all;rhymed+=std::all_of(close.begin(),close.end(),[&](long k){return open.count(k)>0;});}}}}
+     check(all>0&&rhymed*10>=all*7,"the verse comp's closing bar rhymes its opening bar");}
+    // THE BEND LANE IS PART OF THE TAKE: APPLY and regenerating another track give the lead's bend lane back unchanged,
+    // and every scoop the lane writes sits at the start of a long lead note of the take (its note, not a neighbour)
+    for(int g:{0,1,4,9,13,15}){auto song=samples::song(g,2);auto again=song;generate(again);auto keys=song;generate(keys,Scope::track,0,0,4242);
+        int scoops=0,owned=0;for(size_t ci=0;ci<song.tracks[(size_t)leadTrack].clips.size();++ci){const auto& c=song.tracks[(size_t)leadTrack].clips[ci];
+            check(again.tracks[(size_t)leadTrack].clips[ci].expression[2]==c.expression[2],"APPLY keeps the lead's bend lane");
+            check(keys.tracks[(size_t)leadTrack].clips[ci].expression[2]==c.expression[2],"regenerating the keys keeps the lead's bend lane");
+            for(const auto& q:c.expression[2].points){if(std::abs(q.value-.40)>1e-9)continue;++scoops;owned+=std::any_of(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.length>=.75-1e-6&&std::abs(n.start-q.beat)<.2;});}}
+        check(owned==scoops,"every bend scoop belongs to a long lead note");}
     // THE COMP COVERS THE FORM: after every pass that thins, trades or breathes, the keys or the guitar still strike in
     // nine bars in ten of every verse and drop, in every song of every genre (the comp is never thinned into gaps)
     for(int g=0;g<numGenres;++g)for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);int bars=0,covered=0;

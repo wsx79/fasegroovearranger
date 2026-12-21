@@ -369,6 +369,8 @@ void applyPianoIntention(Project&,int track,int intention,bool keepRhythm,bool k
 // Section-aligned clip gestures retain the fixed instrument routing.
 bool transferClip(Project&, int track, int from, int to, bool copy);
 void tidyNotes(Clip&, double beats);
+double songDropTarget(const Project&);   // the song plan's drop target: attacks a bar of the drops against the verses
+int sectionPhraseSpan(const Project&,int section);   // the song plan's phrase length of a section, in bars
 void applyArticulation(Project&,int track,int clip);   // the track's VST articulation profile on one clip
 bool setTrackArticulation(Project&,int track,int profile);
 void transpose(Clip&, int semitones);
