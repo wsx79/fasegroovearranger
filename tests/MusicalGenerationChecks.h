@@ -14,6 +14,83 @@ inline Signature signature(const fga::Clip& clip){
 }
 inline void verify(){
     using namespace fga;
+    // The sung hook passes through the band before the first drop. A wide
+    // voicing must not pin the whole guitar call to one pitch.
+    for(unsigned seed:{19791u,415627u}){
+        auto song=newProject(int(Genre::soulful));
+        generate(song,Scope::song,0,0,seed);
+        int drop=0;
+        while(drop<int(song.sections.size())&&song.sections[drop].type!=Section::drop)++drop;
+        int br=drop-1;
+        while(br>=0&&song.sections[br].type!=Section::breakdown)--br;
+        check(br>=0&&drop<int(song.sections.size()),"Soulful fixture has break and drop");
+        std::vector<int> head,call;
+        std::set<int> pitches;
+        for(auto n:song.tracks[leadTrack].clips[drop].notes)
+            if(n.start<3.96)head.push_back(int(std::lround(4*n.start)));
+        for(auto n:song.tracks[3].clips[br].notes)if(n.start>=7.96&&n.start<11.96){
+            call.push_back(int(std::lround(4*(n.start-8))));
+            pitches.insert(n.pitch);
+        }
+        check(head==call&&pitches.size()>1,"guitar anticipates the drop rhythm with moving pitches");
+        for(auto n:song.tracks[leadTrack].clips[br].notes)
+            check(n.start<7.96||n.start>=15.96,"lead leaves the band exchange clear");
+        auto before=midiFile(song);
+        generate(song);
+        check(midiFile(song)==before,"band exchange stable on Apply");
+    }
+    // Two different lead releases give the bass different reply rhythms.
+    struct Reply {unsigned seed;int step,spacing;};
+    for(const auto& example:{Reply{34360089u,45,3},Reply{415627u,58,10}}){
+        auto song=newProject(deepHouseGenre);
+        generate(song,Scope::song,0,0,example.seed);
+        int si=0;
+        while(si<int(song.sections.size()) && song.sections[si].type!=Section::drop)++si;
+        check(si<int(song.sections.size()),"Deep fixture has a drop");
+        const auto& bass=song.tracks[1].clips[si].notes;
+        const auto& lead=song.tracks[leadTrack].clips[si].notes;
+        const auto& kick=song.tracks[4].clips[si].notes;
+        bool answered=false;
+        for(size_t j=1;j<bass.size();++j){
+            const auto& n=bass[j];
+            if(std::lround(4*n.start)!=example.step)continue;
+            check(std::lround(4*(n.start-bass[j-1].start))==example.spacing,"Deep keeps the reply spacing");
+            const auto ch=chordAtBeat(activeHarmony(song,si),song.sectionStart(si)+n.start);
+            const int iv=(n.pitch-ch.rootPc+120)%12;
+            check(iv==0||iv==ch.third||iv==ch.fifth,"Deep response uses the current triad");
+            check(bass[j-1].start+bass[j-1].length<n.start,"the bass releases before its reply");
+            for(const auto& l:lead)check(l.start+l.length<=n.start||l.start>=n.start+n.length,"Deep reply stays in the lead rest");
+            for(const auto& k:kick)check(std::abs(n.start-k.start)>.1,"Deep reply avoids the kick");
+            answered=true;
+        }
+        check(answered,"the pedal answers the lead in its own rhythm");
+        const auto original=midiFile(song);
+        generate(song,Scope::clip,1,si,0);
+        check(original==midiFile(song),"Deep bass response survives clip Apply");
+    }
+    // A rolled chord crossing a quantisation boundary used to retrigger
+    // every pitch within 10-12 ms in the closing bar of the phrase.
+    for(const auto& example:{std::pair{Genre::pianoHouse,34},std::pair{Genre::soulful,36}}){
+        auto song=newProject(int(example.first));
+        generate(song,Scope::song,0,0,19791u);
+        const auto& keys=song.tracks[0].clips;
+        const double start=4.*(example.second-1);
+        std::map<int,double> previous;
+        int attacks=0;
+        double head=-1.;
+        for(int i=0;i<int(keys.size());++i)for(const auto& n:keys[i].notes){
+            const auto time=song.clipStart(0,i)+n.start;
+            if(time<start+1.-1./32. || time>=start+3.-1./32.)continue;
+            if(time-head>=1./12.){head=time;++attacks;}
+            check(!previous.count(n.pitch)||time-previous[n.pitch]>=1./12.,
+                  "a rolled voicing must not double-trigger the same key");
+            previous[n.pitch]=time;
+        }
+        check(attacks>=2 && previous.size()>=3,"keep a voiced rhythmic answer");
+        const auto saved=keys;
+        applyInstrumentChange(song,0,false);
+        check(song.tracks[0].clips==saved,"Apply preserves performed chord responses");
+    }
     {   // the songs the distribution checks below share, written once on all cores
         std::vector<samples::Key> keys;
         auto add=[&](std::vector<samples::Key> more){keys.insert(keys.end(),more.begin(),more.end());};
