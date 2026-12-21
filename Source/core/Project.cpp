@@ -3942,6 +3942,128 @@ static void bandTheme(Project& p,const std::function<bool(int,int)>& fresh){
                     i=j;
                 }
             }
+            // Compose across the handover, only when both takes are being
+            // written. Find a guitar entrance preceded by space in the lead.
+            auto* piano=part(0,si);
+            auto* guitar=part(3,si);
+            const auto* bass=part(1,si);
+            const auto* lead=part(leadTrack,si);
+            if(!piano||!guitar||!bass||!lead||!fresh(0,si)||!fresh(3,si))continue;
+            auto plays=[](const Clip& clip,double a,double b){
+                return std::any_of(clip.notes.begin(),clip.notes.end(),[&](const Note& n){
+                    return n.start<b-.04&&n.start+n.length>a+.06;
+                });
+            };
+            for(int bar=2;bar+2<sec.bars;++bar){
+                const double turn=bar*4.,begin=turn-8.;
+                if(plays(*lead,begin,turn+4.)||plays(*guitar,begin,turn)
+                   ||!plays(*guitar,turn,turn+4.)||!plays(*piano,begin,turn))continue;
+                // The bass sets up the first note. Try both sides of the
+                // pulse and prefer the one that leaves its pickups clear.
+                const bool reprise=bar>2||line.occurrence>0;
+                const auto& call=cells[0];
+                const auto& reply=cells[cells[1].size()>1?1:0];
+                auto phrase=[&](int player,const std::vector<Note>& source,double from,double until){
+                    const bool answer=player==3;
+                    std::vector<Note> result;
+                    double entry=from;
+                    int best=-1000;
+                    for(const auto& n:bass->notes){
+                        if(n.start<from-.04||n.start>=from+3.6||n.articulationKey)continue;
+                        const double offset=std::round((n.start-from)*4.)/4.;
+                        for(double lag:{.25,.5,1.}){
+                            const double start=from+offset+lag;
+                            if(start+source.back().start>=until-.24)continue;
+                            int score=-int(std::abs(offset+lag-(reprise?.5:1.5))*2);
+                            for(const auto& hit:source){
+                                const double pos=start+hit.start;
+                                if(plays(*bass,pos-.08,pos+.16))score-=2;
+                                if(plays(*piano,pos-.05,pos+.12))score-=answer?4:1;
+                            }
+                            if(score>best){best=score;entry=start;}
+                        }
+                    }
+                    if(best==-1000)return result;
+                    // The Soulful rhythm section owns the first stroke of
+                    // each bar. Keep those anchors when either player alone
+                    // takes another pass. A late call may cross the barline.
+                    if(!answer&&p.settings.genre==int(Genre::soulful)){
+                        auto first=[&](double barStart){
+                            for(const auto& key:piano->notes)
+                                if(key.start>=barStart-.04&&key.start<barStart+3.96)return key.start;
+                            return barStart+4.;
+                        };
+                        const double firstBar=first(from),secondBar=first(from+4.);
+                        entry=firstBar-source.front().start;
+                        for(const auto& hit:source){
+                            const double pos=entry+hit.start;
+                            if(pos>=from+3.96&&pos<secondBar-.04){
+                                entry=secondBar-source.front().start;
+                                break;
+                            }
+                        }
+                        if(entry+source.back().start>=until-.24)return result;
+                    }
+                    int anchor=answer?68:74;
+                    if(reprise)anchor+=answer?3:-3;
+                    for(size_t i=0;i<source.size();++i){
+                        const auto& hit=source[i];
+                        const double pos=entry+hit.start;
+                        const int delta=hit.pitch-source.front().pitch;
+                        const int direction=answer&&reprise?-1:1;
+                        const int q=voice(player,pos,anchor+direction*delta,answer?59:66,
+                                          i?result.back().pitch:-1,i?direction*(hit.pitch-source[i-1].pitch):0);
+                        if(q<0){result.clear();break;}
+                        const double stop=i+1<source.size()?entry+source[i+1].start:until;
+                        const double gate=std::min({stop-pos-.06,hit.length,answer?1.15:1.65});
+                        result.push_back({pos,gate,q,std::clamp(hit.velocity-(answer?11:6),1,127)});
+                    }
+                    return result;
+                };
+                auto question=phrase(0,call,begin,turn-.25);
+                auto response=phrase(3,reply,turn,turn+4.-.08);
+                if(question.empty()||response.empty())continue;
+
+                // Retain the played chord attacks underneath the two lines.
+                // Keep the bottom pair instead of layering another melody on
+                // top of full voicings. The following bar keeps its own cadence.
+                auto& keys=piano->notes;
+                std::vector<Note> support;
+                for(size_t i=0;i<keys.size();){
+                    const double beat=keys[i].start;
+                    if(beat<begin-.04||beat>=turn+4.-.04){support.push_back(keys[i++]);continue;}
+                    size_t j=i+1;
+                    while(j<keys.size()&&keys[j].start-beat<.14)++j;
+                    std::stable_sort(keys.begin()+i,keys.begin()+j,[](const Note& a,const Note& b){return a.pitch<b.pitch;});
+                    const auto& lineNotes=beat<turn-.04?question:response;
+                    for(size_t k=i;k<j&&k<i+2;++k){
+                        auto n=keys[k];
+                        for(const auto& m:lineNotes){
+                            if(n.start<m.start+m.length&&n.start+n.length>m.start&&n.pitch>=m.pitch-2)
+                                n.length=std::min(n.length,m.start-n.start-.04);
+                        }
+                        if(n.length>.04)support.push_back(n);
+                        else if(k==i){
+                            auto low=keys[k];
+                            if(low.pitch-12>=p.tracks[0].engine.rangeLow)low.pitch-=12;
+                            support.push_back(low);
+                        }
+                    }
+                    i=j;
+                }
+                keys=std::move(support);
+                auto& strings=guitar->notes;
+                strings.erase(std::remove_if(strings.begin(),strings.end(),[&](const Note& n){
+                    return n.start>=turn-.04&&n.start<turn+4.-.04;
+                }),strings.end());
+                auto write=[](std::vector<Note>& notes,const std::vector<Note>& melody){
+                    notes.insert(notes.end(),melody.begin(),melody.end());
+                    std::stable_sort(notes.begin(),notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});
+                };
+                write(keys,question);
+                write(strings,response);
+                bar+=2;
+            }
             continue;
         }
         // In the middle of a breakdown, trade two bars over a held shell.

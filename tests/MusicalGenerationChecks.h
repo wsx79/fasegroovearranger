@@ -35,6 +35,34 @@ inline void verify(){
         check(head==call&&pitches.size()>1,"guitar anticipates the drop rhythm with moving pitches");
         for(auto n:song.tracks[leadTrack].clips[br].notes)
             check(n.start<7.96||n.start>=15.96,"lead leaves the band exchange clear");
+        // In the lead rest the piano carries the drop's rhythm before the
+        // guitar answers with the second cell, fitted to the verse chords.
+        int verse=0;
+        while(verse<drop&&song.sections[verse].type!=Section::main)++verse;
+        check(verse<drop,"Soulful fixture has an instrumental verse");
+        std::vector<int> answer,tail;
+        for(auto n:song.tracks[leadTrack].clips[drop].notes)
+            if(n.start>=4&&n.start<7.96)tail.push_back(int(std::lround(4*n.start)));
+        for(auto n:song.tracks[3].clips[verse].notes)if(n.start>=7.96&&n.start<11.96){
+            answer.push_back(int(std::lround(4*n.start)));
+            const auto ch=chordAtBeat(activeHarmony(song,verse),song.sectionStart(verse)+n.start+.005);
+            const int iv=(n.pitch-ch.rootPc+120)%12;
+            check(iv==0||iv==ch.third||iv==ch.fifth||iv==ch.seventh,"verse answer follows local harmony");
+        }
+        check(!answer.empty()&&answer.size()==tail.size(),"guitar plays one answer");
+        for(size_t i=1;i<answer.size();++i)
+            check(answer[i]-answer.front()==tail[i]-tail.front(),"answer preserves the drop spacing");
+        std::set<int> keys;
+        for(auto n:song.tracks[0].clips[verse].notes)
+            if(n.start<8&&n.pitch>=66)keys.insert(int(std::lround(4*n.start)));
+        check(!keys.empty(),"piano asks the question");
+        // The first shared stroke can be too late in bar one for the
+        // entire question. In that case the next bass turn owns the call.
+        check(std::any_of(keys.begin(),keys.end(),[&](int origin){
+            return std::all_of(head.begin(),head.end(),[&](int step){
+                return keys.count(origin+step-head.front())>0;
+            });
+        }),"piano preserves the hook spacing before the guitar enters");
         auto before=midiFile(song);
         generate(song);
         check(midiFile(song)==before,"band exchange stable on Apply");
