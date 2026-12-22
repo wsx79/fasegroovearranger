@@ -31,7 +31,7 @@ int main(){try{
     std::cout<<"CHOICE score "<<plain/songs<<" -> "<<chosen/songs<<" nearest "<<plainNear/(songs*.8)<<" -> "<<chosenNear/(songs*.8)<<" faults "<<chosenFaults<<" of "<<songs<<"\n";
     require(chosen>plain+.02*songs,"the choice keeps better songs");require(chosenNear>plainNear,"the choice keeps songs further apart");require(chosenFaults*50<=songs,"a faulty song is left aside");
     // ONE IDEA THROUGH THE SONG: outside Afro and Latin the hook's rhythm is met in the band away from the drops
-    double theme=0;int n=0;for(int genre=0;genre<numGenres;++genre){if(isAfroLatinGenre(genre))continue;for(unsigned seed=1;seed<=3;++seed){auto p=newProject(genre);generate(p,Scope::song,0,0,seed*7717u);theme+=reviewSong(p).value[SongReview::theme];++n;}}
+    double theme=0;int n=0;for(int genre=0;genre<numGenres;++genre){for(unsigned seed=1;seed<=3;++seed){auto p=newProject(genre);generate(p,Scope::song,0,0,seed*7717u);theme+=reviewSong(p).value[SongReview::theme];++n;}}
     std::cout<<"THEME "<<theme/n<<"\n";require(theme/n>=.75,"the hook goes round the band");
     std::cout<<"Song choice checks passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAILED: "<<e.what()<<"\n";return 1;}}

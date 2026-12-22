@@ -1,5 +1,13 @@
 # Novità — Fase Groove Arranger
 
+## 0.101.0
+
+- **Anche Afro e Latin tengono vivo l'hook.** Fuori dai drop il lead improvvisava su un'altra figura. Ora, dove già suona, ripete l'hook del drop: la testa alla fine dell'intro e all'apertura dell'outro, la frase intera nelle strofe e nel breakdown, e la risposta nel breakdown e dalla seconda strofa. Montuno, chitarra e percussioni restano interi.
+- **Un cantante con frasi di lunghezza variabile.** Clic destro su VOCE PRESENTE e scegli **Frasi di lunghezza variabile**: da una a tre battute cantate, un respiro, un'altra frase, con l'ottava battuta sempre libera. Gli stili cantati hanno righe più lunghe, Deep e Afro lasciano più aria, Jackin' e gli stili elettronici parlano a frasi brevi. La seconda strofa non segue lo schema della prima. È la scelta dei progetti nuovi; quelli salvati conservano la loro. Lo stesso menu elenca le battute da cantare nella sezione selezionata.
+- **Latin House:** riscrivere solo la chitarra, senza cambiare nulla, restituisce la stessa chitarra. In più di un brano su tre cambiavano alcuni accordi dei drop.
+- **Gospel:** il basso riscritto da solo non tiene più una nota dell'intro più a lungo che nel brano.
+- La cassa non cambia.
+
 ## 0.100.0
 
 - **GENERA sceglie.** Per ogni nuovo brano ne scrive sei e ne tiene uno: scarta quelli con un hook debole, un lead senza pause, un basso che raddoppia il piano, un drop più povero della strofa o parti che stridono, e fra quelli buoni preferisce il più lontano dagli ultimi otto brani generati. Richiede circa mezzo secondo. Lo stesso seme scrive sempre lo stesso brano; APPLY, NEW FEEL, le parti bloccate e i progetti salvati non passano mai dalla scelta.

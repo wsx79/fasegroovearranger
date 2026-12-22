@@ -43,7 +43,7 @@ inline void verify(const std::string& folder={}){
             }
         }
         check(forms.size()>=3,"every genre varies section roles, beyond changing their duration");
-        for(int mode=0;mode<4;++mode){
+        for(int mode=0;mode<5;++mode){
             auto vocal=base;
             auto& settings=vocal.settings;
             settings.vocalsPresent=true;
@@ -59,6 +59,7 @@ inline void verify(const std::string& folder={}){
                 if(type==Section::intro||type==Section::outro)continue;
                 auto sung=[&](int bar){
                     const size_t absolute=size_t(vocal.sectionStart((int)i)/4)+bar;
+                    if(mode==4)return singerSings(vocal,(int)absolute);
                     if(mode==3)return absolute<settings.vocalBars.size() && settings.vocalBars[absolute]!=0;
                     return mode==2?bar%8<4:mode==1?bar%4>=2:bar%4<2;
                 };

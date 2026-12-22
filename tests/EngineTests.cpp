@@ -92,7 +92,8 @@ int main(int argc,char** argv){
         {   // the newer project fields survive save and load: tempo lane, vocal phrase and bars, automatic section chords
             auto p=fga::newProject(0);p.settings.randomAutomation=false;fga::generate(p,fga::Scope::song,0,0,4242);
             p.tempoAutomation.enabled=true;p.tempoAutomation.points={{0,fga::automationFromBpm(120),0},{16,fga::automationFromBpm(110),.3}};
-            p.settings.vocalsPresent=true;p.settings.vocalPhrase=3;p.settings.vocalBars={1,0,1,1,0};p.normalise();
+            p.settings.vocalsPresent=true;p.settings.vocalPhrase=4;{fga::Project varied;check(fga::projectFromJson(fga::projectJson(p),varied).wasOk()&&varied.settings.vocalPhrase==4,"phrases of varied length stay with the project");}
+            p.settings.vocalPhrase=3;p.settings.vocalBars={1,0,1,1,0};p.normalise();
             bool anyAutomatic=false;for(const auto& sec:p.sections)anyAutomatic=anyAutomatic||sec.harmony.automatic;
             fga::Project q;check(fga::projectFromJson(fga::projectJson(p),q).wasOk(),"project with the newer fields reloads");
             bool same=q.tempoAutomation==p.tempoAutomation&&q.settings.vocalPhrase==3&&q.settings.vocalBars==p.settings.vocalBars&&q.sections.size()==p.sections.size();

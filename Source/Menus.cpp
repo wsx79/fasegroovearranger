@@ -112,10 +112,14 @@ void MainComponent::applyChordMenuChoice(int id){
 void MainComponent::showVocalPhraseMenu(){
     juce::PopupMenu m;const int current=project.settings.vocalPhrase;
     m.addSectionHeader(tr("Where the singer sings"));
-    m.addItem(1,tr("Bars 1-2 of every 4"),true,current==0);m.addItem(2,tr("Bars 3-4 of every 4"),true,current==1);m.addItem(3,tr("Bars 1-4 of every 8"),true,current==2);m.addItem(4,tr("Where the imported vocal sings"),!project.settings.vocalBars.empty(),current==3);
+    m.addItem(5,tr("Phrases of varied length"),true,current==4);m.addItem(1,tr("Bars 1-2 of every 4"),true,current==0);m.addItem(2,tr("Bars 3-4 of every 4"),true,current==1);m.addItem(3,tr("Bars 1-4 of every 8"),true,current==2);m.addItem(4,tr("Where the imported vocal sings"),!project.settings.vocalBars.empty(),current==3);
+    // where to sing in the selected section, bar by bar, so the voice can be recorded to it
+    if(juce::isPositiveAndBelow(selectedSection,(int)project.sections.size())){const auto& sec=project.sections[(size_t)selectedSection];const int origin=(int)std::lround(project.sectionStart(selectedSection)/4.);juce::StringArray runs;
+        if(sec.type!=Section::intro&&sec.type!=Section::outro)for(int b=0;b<sec.bars;++b){if(!singerSings(project,origin+b))continue;int last=b;while(last+1<sec.bars&&singerSings(project,origin+last+1))++last;runs.add(last>b?juce::String(b+1)+"-"+juce::String(last+1):juce::String(b+1));b=last;}
+        if(!runs.isEmpty()){if(runs.size()>12){runs.removeRange(12,runs.size());runs.add("...");}m.addSeparator();m.addItem(100,tr("Sung bars in this section")+": "+runs.joinIntoString(", "),false,false);}}
     juce::Component::SafePointer<MainComponent> safe(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&vocalsButton),[safe](int id){
-        if(!safe||id<1||safe->loadingPlugin||id-1==safe->project.settings.vocalPhrase)return;auto& self=*safe;
+        if(!safe||id<1||id>5||safe->loadingPlugin||id-1==safe->project.settings.vocalPhrase)return;auto& self=*safe;
         self.checkpoint();self.project.settings.vocalPhrase=id-1;
         if(self.project.settings.vocalsPresent)for(int ti:{0,2,3,leadTrack})if(ti<(int)self.project.tracks.size()&&!self.project.tracks[(size_t)ti].locked)generate(self.project,Scope::track,ti,self.selectedSection);
         self.changed();});

@@ -64,6 +64,9 @@ struct Clip {
     // against a context that another take has meanwhile changed.
     std::uint64_t bandSource = 0;
     std::uint64_t bandResult = 0;   // ...and the notes that shaping produced
+    // Set when the engine's take also listened to a neighbour (the Latin guitar answers the montuno): the take as it was
+    // before that, so the same take is recognised whatever the neighbour has become since. Zero: the notes speak for themselves.
+    std::uint64_t takeSource = 0;
     bool operator==(const Clip& o) const { return stringsStyleAtGeneration == o.stringsStyleAtGeneration && notes == o.notes && motifSeed == o.motifSeed && seed == o.seed && locked == o.locked && span == o.span && audioOffset == o.audioOffset && audioDuration == o.audioDuration && clipFadeIn == o.clipFadeIn && clipFadeOut == o.clipFadeOut && expression == o.expression && feel == o.feel && loopPhase == o.loopPhase && loopLength == o.loopLength && loopSource == o.loopSource && position == o.position && role == o.role && name == o.name; }
 };
 struct ClipId {
@@ -163,7 +166,7 @@ struct Settings {
     std::uint32_t seed = 1979;
     bool guitarLead = false;
     bool vocalsPresent = false;
-    int vocalPhrase = 0;   // where the singer sings: 0 bars 1-2 of 4, 1 bars 3-4 of 4, 2 bars 1-4 of 8, 3 the imported vocal (vocalBars)
+    int vocalPhrase = 0;   // where the singer sings: 0 bars 1-2 of 4, 1 bars 3-4 of 4, 2 bars 1-4 of 8, 3 the imported vocal (vocalBars), 4 phrases of varied length
     std::vector<std::uint8_t> vocalBars;   // ARRANGE FROM VOCAL: per song bar, 1 where the imported voice sings   // VOCALS PRESENT: the arrangement leaves room for a lead singer (no voice is generated)
     int chordSteps = 16;
     double harmonyOrigin = 0;   // the song beat where this harmony's chord cycle starts (its section's start); not saved
@@ -286,6 +289,7 @@ inline int drumGenre(int genre){return genre==latinHouseGenre?13:engineGenre(gen
 // the Arranger adds (13 Latin House, 14 Techno, 15 Electro House): new grooves, riffs and beats in those styles,
 // while engineGenre keeps choosing the library presets and the Arranger's own tables.
 inline int engineRow(int genre){return genre==technoGenre?14:genre==electroHouseGenre?15:genre==latinHouseGenre?13:normaliseGenre(genre);}
+bool singerSings(const Project&,int songBar);   // VOCALS PRESENT: whether the singer has this bar of the song (0 the first)
 inline bool isAfroLatinGenre(int genre){return genre==afroHouseGenre||genre==latinHouseGenre;}
 std::vector<std::string> genres();
 // Automatic club-arrangement policy. These are curated working ranges, not

@@ -1,5 +1,13 @@
 # Changelog — Fase Groove Arranger
 
+## 0.101.0
+
+- **Afro and Latin keep the hook alive too.** Outside the drops the lead used to improvise around another figure. Now, where it already plays, it says the drop's hook again: its head late in the intro and as the outro opens, the whole call in the verses and in the breakdown, and the answer in the breakdown and from the second verse. Montuno, guitar and percussion stay whole.
+- **A singer with phrases of varied length.** Right-click VOCALS PRESENT and choose **Phrases of varied length**: one to three bars sung, a breath, another phrase, with the eighth bar always free. Sung styles tell longer lines, Deep and Afro leave more air, Jackin' and the electronic styles speak in short calls. The second verse is not sung over the first one's plan. It is the choice of new projects; saved projects keep theirs. The same menu lists the bars to sing in the selected section.
+- **Latin House:** writing the guitar again alone, without changing anything, returns the same guitar. In more than one song in three some chords of the drops changed.
+- **Gospel:** the bass written again alone no longer holds a note of the intro longer than in the song.
+- The kick does not change.
+
 ## 0.100.0
 
 - **GENERATE chooses.** For each new song it writes six and keeps one: it leaves aside those with a weak hook, a lead that never rests, a bass that doubles the piano, a drop thinner than the verse or parts that rub, and among the good ones it prefers the one furthest from the last eight songs you generated. It takes about half a second. The same seed still writes the same song; APPLY, NEW FEEL, a locked part and a saved project never go through the choice.

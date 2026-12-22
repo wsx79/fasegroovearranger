@@ -998,6 +998,8 @@
 { "sections", "sezioni", "secciones", "sections", "Abschnitte", "seções" },
 { "Arranged from the vocal", "Arrangiato dalla voce", "Arreglado desde la voz", "Arrangé depuis la voix", "Aus der Stimme arrangiert", "Arranjado a partir da voz" },
 { "Where the singer sings", "Dove canta il cantante", "Dónde canta el cantante", "Où chante le chanteur", "Wo gesungen wird", "Onde o cantor canta" },
+{ "Phrases of varied length", "Frasi di lunghezza variabile", "Frases de longitud variable", "Phrases de longueur variable", "Phrasen unterschiedlicher Länge", "Frases de comprimento variável" },
+{ "Sung bars in this section", "Battute cantate in questa sezione", "Compases cantados en esta sección", "Mesures chantées dans cette section", "Gesungene Takte in diesem Abschnitt", "Compassos cantados nesta seção" },
 { "Bars 1-2 of every 4", "Battute 1-2 ogni 4", "Compases 1-2 de cada 4", "Mesures 1-2 sur 4", "Takte 1-2 von 4", "Compassos 1-2 de cada 4" },
 { "Bars 3-4 of every 4", "Battute 3-4 ogni 4", "Compases 3-4 de cada 4", "Mesures 3-4 sur 4", "Takte 3-4 von 4", "Compassos 3-4 de cada 4" },
 { "Bars 1-4 of every 8", "Battute 1-4 ogni 8", "Compases 1-4 de cada 8", "Mesures 1-4 sur 8", "Takte 1-4 von 8", "Compassos 1-4 de cada 8" },
