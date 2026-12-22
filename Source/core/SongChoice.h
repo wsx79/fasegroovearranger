@@ -46,6 +46,10 @@ struct DrumTalk {
     double smothered=0;     // the bass's syncopations that a loud percussion covers
     double answered=-1;     // the strokes of the second percussion that fall in the gaps of the first (-1 when only one speaks)
     double phrased=0;       // the phrase holds together and its last bar says so
+    double linked=-1;       // the replies that keep one or two distances from the stroke before them: an answer, not only a gap (-1 when unknown)
+    double imitation=0;     // how much of the first percussion the second says again, some 16ths later
+    double accents=0;       // the second's strokes that are a strong accent of both
+    double evolution=0;     // how far the reply of the last drop is from the first one's
     double dynamics=0;      // how much hats and shaker breathe: velocity spread over mean
 };
 DrumTalk drumTalk(const Project&);
@@ -68,7 +72,7 @@ struct SongPrint {
     std::array<float,4> touch{};                                  // the bass: on the kick, gate, crossing, lay
     std::array<float,8> entries{};                                // where each part of the band comes in, over the song
     std::array<float,6> pause{};                                  // how much each part plays in the break
-    std::array<float,5> growth{};                                 // how far each part of the last drop is from the first
+    std::array<float,5> growth{},late{};                          // how far each part of the last drop is from the first: as it opens, then in its middle and at its cadence
     float harmonicRhythm=0,dropShare=0;
     int leader=-1,bars=0,character=-1,genre=-1,hookForm=-1;
     bool valid=false;
@@ -82,8 +86,13 @@ struct SongReview {
     enum Fault { noHook, noBass, emptyBar, collision, faultKinds };
     enum HookForm { riff, open, sung, hookForms };   // an insistent figure, a phrase left open, a line one can sing: three good hooks, three measures
     std::array<double,traits> value{};
-    std::array<int,faultKinds> fault{};
-    int hookForm=sung,faults=0;                      // faults: how many kinds are present
+    enum Cause { none, written, imposed };           // a fault of this version, or one the project's own locks bring back in every version
+    std::array<int,faultKinds> fault{},cause{};
+    int hookForm=sung,faults=0;                      // faults: how many kinds this version wrote (the imposed ones are told apart and never count)
+    // where the hook was found: the track, the section and the bar of the drop it starts at (-1 nowhere). With a singer, the first bar of the first
+    // drop left to the lead, and the lead's notes in it.
+    int hookTrack=-1,hookSection=-1,hookBar=-1,leadRoom=-1,leadNotes=0;long hookStep=-1;
+    double themeBeat=.5;   // the theme by its rhythm alone, for comparison
     double score=0;
 };
 SongReview reviewSong(const Project&);
@@ -95,7 +104,12 @@ inline constexpr int songCandidates=6;   // the versions GENERATE writes and rea
 struct SongChoice {
     struct Entry { std::uint32_t seed=0;SongReview review;SongPrint print;double novelty=1,value=0; };
     std::vector<Entry> entries;
+    int clean=0;   // the versions without a fault of their own. None: the least broken was kept, and whoever asks can be told
 };
+// What GENERATE remembers, the same for the window and for the song lab: the song that was open first, then the last ones kept.
+inline constexpr std::size_t songsRemembered=8;
+void rememberOpenSong(std::vector<SongPrint>& heard,const Project& open);
+void rememberSong(std::vector<SongPrint>& heard,const SongPrint& song);
 // The new song: `candidates` seeds drawn from `seed`, the broken and the ones too close to `recent` left aside. The chosen song is what
 // generateNewTake(project, song, seed returned) writes. Locked music is written around as always. `cancel` leaves the project as it was
 // and returns 0.

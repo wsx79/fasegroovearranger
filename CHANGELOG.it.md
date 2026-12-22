@@ -1,5 +1,15 @@
 # Novità — Fase Groove Arranger
 
+## 0.104.0
+
+- **Con la voce attiva GENERA sente di nuovo l’hook.** Cercava la melodia solo nelle prime due battute del drop, proprio dove canta la voce: così ogni versione sembrava senza hook e la melodia non contava più nella scelta. Ora la cerca dove viene suonata: dopo un ingresso tardivo, nelle battute lasciate libere dal canto, in un riff di tre note che torna, oppure nel piano o nella chitarra quando il lead tace. Senza voce la scelta cambia poco.
+- **Un tema è più del suo ritmo.** Per riconoscere l’hook nelle strofe GENERA confronta anche il disegno delle note, le durate e la chiusura. Per uno stab su una o due note basta il ritmo.
+- **L’ultimo drop si ascolta tutto.** Il confronto con il primo legge anche una risposta a metà e la cadenza, non solo le prime otto battute.
+- **Percussioni che si rispondono.** Lasciarsi spazio non basta più: conta se la risposta arriva a una distanza riconoscibile. In Techno la frase della batteria si legge su otto battute, e una ripetizione che prepara il cambio non è un difetto.
+- **I blocchi del progetto non sono colpe.** Una parte bloccata che manca o stride torna uguale in ogni versione e non pesa più nella scelta.
+- **Laboratorio d’ascolto più severo.** Ricorda i brani come l’app, distingue note, tempo ed eventi MIDI, rifiuta una scheda incompleta, conta le preferenze per stile e misura quanto resta da riscrivere.
+- Le note che il motore scrive non cambiano, e nemmeno la cassa.
+
 ## 0.103.0
 
 - **GENERA lavora in disparte.** Le sei versioni si scrivono su una copia: la finestra resta libera e il brano aperto non cambia finché quello nuovo non è pronto. **Esc** ferma. Se nel frattempo modifichi qualcosa, il tuo brano resta e un messaggio te lo dice. ANNULLA riporta sempre il brano di prima, con i plugin al loro posto.

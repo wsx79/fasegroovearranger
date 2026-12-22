@@ -45,22 +45,54 @@ static void readings(){
     std::array<int,SongReview::hookForms> forms{};for(int g=0;g<numGenres;++g)for(unsigned k=1;k<=2;++k){auto q=newProject(g);generateNewTake(q,Scope::song,0,0,k*7717u);++forms[(size_t)reviewSong(q).hookForm];}
     for(int n:forms)require(n>=3,"riffs, open phrases and sung lines are all written");
 }
+// THE HOOK IS LOOKED FOR WHERE IT IS PLAYED, and what is missing is told apart from what waits, what another part plays and what the project keeps
+static void motifs(){
+    const auto lead=[](Project& p,int drop,int bar,std::initializer_list<std::pair<double,int>> notes,int ti=leadTrack){for(const auto& n:notes)p.tracks[(size_t)ti].clips[(size_t)drop].notes.push_back({bar*4.+n.first,.4,n.second,96,0});};
+    const std::initializer_list<std::pair<double,int>> tune{{0,72},{1.5,75},{2.5,79},{4,77}},cell{{0,72},{1.5,75},{3,72}};
+    for(int bar:{0,2,5}){auto p=blank(0);const int drop=sectionLike(p,Section::drop);lead(p,drop,bar,tune);const auto r=reviewSong(p);require(!r.fault[SongReview::noHook]&&r.hookBar==bar&&r.hookTrack==leadTrack&&r.value[SongReview::tune]>0,"a tune is a tune from any bar of the drop");}
+    {auto p=blank(0);const auto r=reviewSong(p);require(r.fault[SongReview::noHook]&&r.cause[SongReview::noHook]==SongReview::written&&r.hookTrack<0&&r.leadNotes==0,"a drop with nothing to sing has no hook");
+     p.tracks[leadTrack].locked=true;const auto kept=reviewSong(p);require(kept.fault[SongReview::noHook]&&kept.cause[SongReview::noHook]==SongReview::imposed&&kept.faults==r.faults-1,"an empty lead kept by a lock is not the version's fault");}
+    {auto once=blank(0);const int drop=sectionLike(once,Section::drop);auto back=once;lead(once,drop,2,cell);lead(back,drop,2,cell);lead(back,drop,6,cell);require(reviewSong(once).fault[SongReview::noHook]&&!reviewSong(back).fault[SongReview::noHook]&&reviewSong(back).hookBar==2,"three notes are a riff when they come back");}
+    {auto p=blank(0);const int drop=sectionLike(p,Section::drop);lead(p,drop,0,tune,0);require(reviewSong(p).fault[SongReview::noHook],"four chords are not a tune");lead(p,drop,4,tune,0);const auto r=reviewSong(p);require(!r.fault[SongReview::noHook]&&r.hookTrack==0,"the piano may say the hook");}
+    // with a singer the lead's bars are the ones left to it: the phrase waits for them, and goes on after the next words
+    {auto p=blank(0);p.settings.vocalsPresent=true;p.settings.vocalPhrase=0;const int drop=sectionLike(p,Section::drop);lead(p,drop,2,tune);const auto r=reviewSong(p);require(!r.fault[SongReview::noHook]&&r.leadRoom==2&&r.hookBar==2,"the singer's bars are not the lead's silence");}
+    int hooks=0,all=0;for(int g=0;g<numGenres;++g)for(int phrase:{0,4}){auto p=newProject(g);p.settings.vocalsPresent=true;p.settings.vocalPhrase=phrase;SongChoice seen;std::vector<SongPrint> heard;rememberOpenSong(heard,p);composeSong(p,19791,heard,3,&seen);for(const auto& e:seen.entries){++all;hooks+=!e.review.fault[SongReview::noHook];}
+        require(!seen.entries[0].review.fault[SongReview::noHook]&&seen.entries[0].review.value[SongReview::tune]>.2,"with a singer the kept song has its hook");}
+    std::cout<<"SINGER hooks heard "<<hooks<<" of "<<all<<"\n";require(hooks*20>=all*19,"with a singer the hook is still heard");
+    // the theme is more than its rhythm: the same strokes on an upside-down outline recall it less, and a stab is its rhythm alone
+    const auto theme=[&](int genre,int flat){auto p=blank(genre);const int drop=sectionLike(p,Section::drop);lead(p,drop,0,tune);lead(p,drop,1,tune);for(int si=0;si<(int)p.sections.size();++si)if(p.sections[(size_t)si].type!=Section::drop)for(const auto& n:tune)if(n.first<4)p.tracks[0].clips[(size_t)si].notes.push_back({n.first,.4,flat?132-n.second:n.second-12,90,0});return reviewSong(p).value[SongReview::theme];};
+    require(theme(1,0)>.99&&theme(1,1)<theme(1,0)-.1,"another outline on the same strokes is not the same theme");require(theme(13,1)>.99,"a machine's stab is its rhythm");
+    // a late change of the last drop is heard, in the review and in the distance
+    {auto p=blank(7);p.sections={{Section::main,16,"Main"},{Section::drop,24,"Drop"},{Section::breakdown,8,"Break"},{Section::drop,24,"Drop"}};p.normalise();require(p.sections[3].bars==24,"the form is the one asked for");
+     for(int si:{1,3})for(int b=0;b<24;++b)for(int ti:{0,1,3,leadTrack})for(double k:{0.,1.5,3.})p.tracks[(size_t)ti].clips[(size_t)si].notes.push_back({b*4.+k,.4,ti==1?40:64+int(k*2),90,0});
+     auto late=p;for(int ti:{0,1,3})for(auto& n:late.tracks[(size_t)ti].clips[3].notes)if(n.start>=32)n.start+=.5;auto cadence=p;for(int ti:{0,1,3})for(auto& n:cadence.tracks[(size_t)ti].clips[3].notes)if(n.start>=80)n.start+=.5;
+     const auto same=songPrint(p);require(reviewSong(late).value[SongReview::development]>reviewSong(p).value[SongReview::development]&&reviewSong(cadence).value[SongReview::development]>reviewSong(p).value[SongReview::development],"a drop may change after its opening");
+     require(songDistance(same,songPrint(late))>0&&songDistance(same,songPrint(cadence))>0,"and the distance hears it");}
+}
+static void percussion(){
+    // an answer that keeps its distance is a dialogue, the same gaps at random are only gaps
+    const auto pair=[](bool random){auto p=blank(7);const int drop=sectionLike(p,Section::drop);const int bars=p.sections[(size_t)drop].bars;unsigned x=77;for(int b=0;b<bars;++b){for(int k:{0,8}){p.tracks[13].clips[(size_t)drop].notes.push_back({b*4.+k*.25,.1,60,100,0});x=x*1103515245u+12345u;const int far=random?1+int((x>>16)%7):4;p.tracks[14].clips[(size_t)drop].notes.push_back({b*4.+(k+far)*.25,.1,60,90,0});}}return drumTalk(p);};
+    const auto talk=pair(false),gaps=pair(true);require(talk.answered==1&&gaps.answered==1,"both leave the other its strokes");require(talk.linked>.99&&talk.imitation>.99&&gaps.linked<.7&&gaps.imitation<.6,"only one of them answers");
+    // Techno turns over eight bars: a slow figure that comes back whole is a phrase
+    const auto loop=[](int genre){auto p=blank(genre);for(auto& s:p.sections)s.bars=16;p.normalise();generate(p,Scope::song,0,0,5);for(auto& t:p.tracks)for(auto& c:t.clips)c.notes.clear();for(int si=0;si<(int)p.sections.size();++si)for(int b=0;b<16;++b)for(int k=0;k<4;++k)p.tracks[11].clips[(size_t)si].notes.push_back({b*4.+k+((b%8)*3+k*(b%8))%4*.25,.1,60,90,0});return drumTalk(p).phrased;};
+    require(loop(13)>loop(4)+.1,"an eight-bar figure is not disorder in Techno");
+}
 static void drafts(){
     // the plugins' states stay with the open project while the song is written, and pass to the song that replaces it
     auto open=newProject(4);generateNewTake(open,Scope::song,0,0,31);const std::string big(3000000,'x');open.tracks[0].instrumentState=big;open.masterEffects.instrumentState="m";
     auto draft=songDraft(open);require(open.tracks[0].instrumentState==big&&open.masterEffects.instrumentState=="m","the open project keeps its plugin states");require(draft.tracks[0].instrumentState.empty()&&sameSong(draft,open),"the copy has the music and not the states");
     const auto untouched=draft;std::atomic<bool> stop{true};require(composeSong(draft,5,{},songCandidates,nullptr,&stop)==0&&sameSong(draft,untouched),"a stopped choice leaves the project as it was");
-    SongChoice seen;const auto seed=composeSong(draft,5,{},songCandidates,&seen);require(seed!=0&&(int)seen.entries.size()==songCandidates&&seen.entries[0].seed==seed,"every version is reported, the kept one first");
+    SongChoice seen;const auto seed=composeSong(draft,5,{},songCandidates,&seen);require(seen.clean>0&&seen.clean<=songCandidates&&seen.entries[0].review.faults==0,"a clean version is kept when there is one");require(seed!=0&&(int)seen.entries.size()==songCandidates&&seen.entries[0].seed==seed,"every version is reported, the kept one first");
     // the runner-up is a song of its own, written again from its seed
     auto second=untouched;generateNewTake(second,Scope::song,0,0,seen.entries[1].seed);require(!sameNotes(second,draft)&&std::abs(reviewSong(second).score-seen.entries[1].review.score)<1e-9,"the runner-up comes back from its seed");
     // the replay is the same whatever was written before on the draft: same project, same seed, same history
     auto again=untouched;require(composeSong(again,5)==seed&&sameNotes(again,draft),"the same press writes the same song");
     // a song close to one just heard gives way
-    std::vector<SongPrint> heard{seen.entries[0].print};auto other=untouched;require(composeSong(other,5,heard)!=seed,"the song just heard is not offered again");
+    std::vector<SongPrint> heard;rememberOpenSong(heard,untouched);rememberOpenSong(heard,draft);require(heard.size()==1,"the song that was open is remembered once");for(int i=0;i<12;++i)rememberSong(heard,seen.entries[0].print);require(heard.size()==songsRemembered,"the last eight songs are remembered");auto other=untouched;require(composeSong(other,5,heard)!=seed,"the song just heard is not offered again");
     adoptPluginStates(draft,open);require(draft.tracks[0].instrumentState==big&&draft.masterEffects.instrumentState=="m"&&open.tracks[0].instrumentState.empty(),"the new song takes the states over");
 }
 int main(){try{
-    readings();drafts();
+    readings();motifs();percussion();drafts();
     double chosen=0,plain=0,chosenNear=0,plainNear=0;int chosenFaults=0,songs=0;
     for(int genre=0;genre<numGenres;++genre){
         auto start=newProject(genre);start.settings.randomAutomation=false;
@@ -84,7 +116,7 @@ int main(){try{
      for(int genre:{0,4,10,15}){auto p=newProject(genre),q=p;const auto a=clock::now();for(unsigned k=1;k<=3;++k)generateNewTake(p,Scope::song,0,0,k*991u);one+=ms(a)/3;const auto b=clock::now();composeSong(q,991);choice+=ms(b);}
      std::cout<<"COST one song "<<one/4<<" ms, GENERATE "<<choice/4<<" ms for "<<songCandidates<<" versions\n";require(choice<=one*songCandidates*1.6+400,"GENERATE costs no more than the versions it writes");}
     // ONE IDEA THROUGH THE SONG: outside Afro and Latin the hook's rhythm is met in the band away from the drops
-    double theme=0;int n=0;for(int genre=0;genre<numGenres;++genre){for(unsigned seed=1;seed<=3;++seed){auto p=newProject(genre);generate(p,Scope::song,0,0,seed*7717u);theme+=reviewSong(p).value[SongReview::theme];++n;}}
+    double theme=0;int n=0;for(int genre=0;genre<numGenres;++genre){for(unsigned seed=1;seed<=3;++seed){auto p=newProject(genre);generate(p,Scope::song,0,0,seed*7717u);theme+=reviewSong(p).themeBeat;++n;}}
     std::cout<<"THEME "<<theme/n<<"\n";require(theme/n>=.75,"the hook goes round the band");
     std::cout<<"Song choice checks passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAILED: "<<e.what()<<"\n";return 1;}}

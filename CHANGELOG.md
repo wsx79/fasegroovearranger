@@ -1,5 +1,15 @@
 # Changelog — Fase Groove Arranger
 
+## 0.104.0
+
+- **With a singer GENERATE hears the hook again.** It looked for the tune only in the first two bars of the drop, just where the voice sings: every version seemed to have no hook and the melody no longer counted in the choice. Now it looks where the tune is played: after a late entry, in the bars the singer leaves free, in a three-note riff that comes back, or in the piano or the guitar when the lead is silent. Without a singer the choice changes little.
+- **A theme is more than its rhythm.** To recognise the hook in the verses GENERATE also compares the outline of the notes, their lengths and the ending. For a stab on one or two notes the rhythm is enough.
+- **The last drop is heard to its end.** The comparison with the first one also reads an answer in the middle and the cadence, not only the first eight bars.
+- **Percussions that answer.** Leaving room is no longer enough: what counts is an answer that comes at a distance one can recognise. In Techno the drum phrase is read over eight bars, and a repeat that prepares the change is not a fault.
+- **The project's locks are not faults.** A locked part that is missing or rubs comes back the same in every version and no longer weighs on the choice.
+- **A stricter listening lab.** It remembers songs as the app does, tells notes, tempo and MIDI events apart, refuses an incomplete sheet, counts preferences style by style and measures how much is left to rewrite.
+- The notes the engine writes do not change, and neither does the kick.
+
 ## 0.103.0
 
 - **GENERATE works aside.** The six versions are written on a copy: the window stays free and the open song does not change until the new one is ready. **Escape** stops it. If you edit something meanwhile your song stays, and a message says so. UNDO always brings the previous song back, plugins in place.

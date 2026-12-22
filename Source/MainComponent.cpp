@@ -794,7 +794,7 @@ void MainComponent::regenerate(Scope scope,bool newTake){
     // left aside. It works on a copy, away from the window. APPLY, one part alone and a reopened project never go through the choice.
     if(newTake&&scope==Scope::song){
         if(songJob){message(tr("Writing the new song...")+"  "+tr("Press Escape to stop. The open song does not change."));return;}
-        if(recentSongs.empty())recentSongs.push_back(songPrint(project));
+        rememberOpenSong(recentSongs,project);
         startSongJob(songDraft(project),seed,songCandidates);return;
     }
     cancelSongJob("The new song was not needed any more: the open song changed.");
@@ -831,7 +831,7 @@ void MainComponent::finishSongJob(const std::shared_ptr<SongJob::Result>& result
     const auto oldKey=project.settings.key;const bool second=result->choice.entries.size()<2;
     // Playback keeps running: the engine swaps in the new notes and restrikes only what changed.
     checkpoint();{auto next=std::move(result->song);result->song=Project{};adoptPluginStates(next,project);project=std::move(next);}
-    recentSongs.push_back(result->choice.entries.empty()?songPrint(project):result->choice.entries[0].print);if(recentSongs.size()>8)recentSongs.erase(recentSongs.begin());
+    rememberSong(recentSongs,result->choice.entries.empty()?songPrint(project):result->choice.entries[0].print);
     // A new song may bring a new form: keep the selection inside it.
     selectedSection=std::clamp(selectedSection,0,(int)project.sections.size()-1);selectedClip=project.clipAtBeat(selectedTrack,project.sectionStart(selectedSection));selectionBeat=project.sectionStart(selectedSection)+1./1920.;editCursor=-1;
     arrangement.selectedClips.clear();piano.clearSelection();changed();fitGeneratedView();if(instrumentIsOpen())instrumentPanel.rebuildAsync();
