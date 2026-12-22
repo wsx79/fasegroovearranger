@@ -2250,7 +2250,9 @@ static void additiveLift(Project& p,Scope scope,int track,int section,int lastCl
     // the drop's closed hats per bar: the Lift's hats never run busier than the drop they lead into
     auto dropRate=[&](int ti){if(ti>=(int)p.tracks.size()||si+1>=(int)p.sections.size())return 0.;const double d0=finish,d1=std::min(finish+32.,finish+p.sections[(size_t)si+1].bars*4.);int n=0;
         for(size_t ci=0;ci<p.tracks[(size_t)ti].clips.size();++ci){const double cs=p.clipStart(ti,(int)ci);for(const auto& q:p.tracks[(size_t)ti].clips[ci].notes)if(cs+q.start>=d0-1e-6&&cs+q.start<d1-1e-6)++n;}return n/std::max(1.,(d1-d0)/4.);};
-    const double dropHats=dropRate(8)+dropRate(9);const bool sixteenths=dropHats<=0||dropHats>=12,offbeatsOnly=dropHats>0&&dropHats<6;
+    // (the open hat counts for what its lane is written with, an off-beat a beat, one a bar in Garage: the finished lane is another
+    // drummer's pass, and reading it made APPLY of the closed hat alone write a different Lift)
+    const double dropHats=dropRate(8)+((Genre)normaliseGenre(p.settings.genre)==Genre::ukGarage?1.:4.);const bool sixteenths=dropHats<=0||dropHats>=12,offbeatsOnly=dropHats>0&&dropHats<6;
     // percussion the drop has and the Lift lacks: the drop's first two bars, from the second stage, rising
     if(!keepDrums&&si+1<(int)p.sections.size())for(int ti:{7,10,11,12,13,14,15}){if(ti>=(int)p.tracks.size()||p.tracks[(size_t)ti].mute)continue;std::vector<std::pair<double,Note>> cell;
         for(size_t ci=0;ci<p.tracks[(size_t)ti].clips.size();++ci){const double cs=p.clipStart(ti,(int)ci);for(const auto& q:p.tracks[(size_t)ti].clips[ci].notes){const double b=cs+q.start;if(b>=finish-1e-6&&b<finish+8.-1e-6)cell.push_back({b-finish,q});}}
@@ -5629,6 +5631,15 @@ static void latinBassLink(Project& p,int ci){
     }
 }
 
+// THE BREAK SINGS: when the kick leaves, the chords and the tune are what is left to hear, so they come forward instead of whispering,
+// and the whole break grows towards the return (its hats and shaker last, in the second half). x: where in the break, 0 to 1
+static double breakLift(int genre,int ti,double x){
+    const auto g=(Genre)normaliseGenre(genre);const bool full=g==Genre::deepHouse||g==Genre::gospel||g==Genre::ukGarage||g==Genre::chill;   // their held chords already fill the break
+    if(ti==0||ti==2||ti==3)return (full?.95:1.12)+.3*x;
+    if(ti==leadTrack)return 1.3+.3*x;
+    if(ti>4&&ti<16)return x<.5?.9:.9+.9*(x-.5);
+    return .85;
+}
 // THE ENERGY CURVE of the whole song, from its form: the intro, the breaks and the outro play softer, each verse
 // that returns a little harder than the last, and each drop after the first harder again, the last one the peak.
 // Applied to the takes as soon as they are rendered (velocity only, the notes stay), so every later pass, and an
@@ -5720,6 +5731,7 @@ static void energyCurve(Project& p,Scope scope,int track,int section,int lastCli
         for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.audioOffset>=0||c.loopLength>0||!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;const double at=p.clipStart(ti,(int)ci);
             if(ti==4+(int)fgd::Lane::kick)continue;   // THE KICK KEEPS ITS LEVEL: the section arc never touches its velocity (steadyKick)
             for(auto& n:c.notes){const int si=p.sectionAtBeat(at+n.start+1e-3);if(si<0)continue;double f=sectionLift(p,si);
+                if(p.sections[(size_t)si].type==Section::breakdown){const double bar=std::floor((at+n.start-p.sectionStart(si))/4.+1./32.);f=breakLift(p.settings.genre,ti,std::clamp(bar/std::max(1,p.sections[(size_t)si].bars-1),0.,1.));}
                 // THE OUTRO DOES NOT COLLAPSE: it starts at the level of the section it follows and eases to the verse's level
                 // over its length (the DJ mix-out keeps the groove; the parts leave, the level does not fall off a cliff)
                 if(p.sections[(size_t)si].type==Section::outro&&si>0){const double from=std::min(1.1,sectionLift(p,si-1)),s0=p.sectionStart(si),len=p.sections[(size_t)si].bars*4.;
@@ -7119,6 +7131,7 @@ static void leadOverBass(Project& p,const std::function<bool(int,int)>& fresh){
             for(int d:{1,-1,2,-2}){const int q=n.pitch+d;if(((q-now.rootPc)%12+12)%12!=now.third%12)continue;if(std::find(iv.begin(),iv.end(),((q-h.key)%12+12)%12)==iv.end())continue;
                 if(q<std::max(36,t.engine.rangeLow)||q>std::min(100,t.engine.rangeHigh))continue;n.pitch=q;break;}}}}
 static void leadBreath(Project& p,const std::function<bool(int,int)>& fresh);
+static void leadLine(Project& p,const std::function<bool(int,int)>& fresh);
 // THE BAND BREATHES AT THE FORM: at every eight-bar boundary inside a verse or a drop, a keys or guitar chord held into the
 // boundary lets go an 8th early (one tied over it is struck again on the boundary), so the next eight bars start on air
 // and a fresh attack, the way a band lifts its hands at a phrase. Never a
@@ -7484,6 +7497,8 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     bandBreath(p,fresh);
     claveLead(p,fresh);   // after the head guard (the clave outranks a written onset), before the pushes over the beat
     tick("claveLead");
+    leadLine(p,fresh);   // the line as it will sound: joined by step, its phrases landing on a held note
+    tick("leadLine");
     latinAnticipation(p,fresh);
     tick("latinAnticipation");
     bandDeclash(p,fresh);
@@ -7579,6 +7594,7 @@ static void verseDrumRoom(Project& p,Scope scope,int track,int section,int lastC
             if(lane==(int)fgd::Lane::snare){const int clap=4+(int)fgd::Lane::clap;if(clap<(int)p.tracks.size()&&!p.tracks[(size_t)clap].mute&&ci<p.tracks[(size_t)clap].clips.size()&&!p.tracks[(size_t)clap].clips[ci].notes.empty())continue;}   // a clap layered on the snare follows its strokes
             std::vector<std::pair<unsigned,size_t>> leave;
             for(size_t j=0;j<c.notes.size();++j){const auto& n=c.notes[j];const double b=at+n.start;if(std::fmod(b+1./32.,.5)<1./16.)continue;   // on the 8th grid: stays
+                if(b>=p.sectionStart(si+1)-4.-1./16.)continue;   // the closing bar is the fill's and the transition's
                 if(lane==(int)fgd::Lane::snare&&n.velocity>=72)continue;   // an accent, not a ghost
                 if(lane==(int)fgd::Lane::closedHat&&playsIn(p,4+(int)fgd::Lane::openHat,b-.375,b+.375))continue;   // a closed hat next to an open one: the hat exchange stays
                 leave.push_back({(unsigned)(mix(seed^0x7f4a7c15U^(std::uint32_t)std::llround(b*4)*0x9e3779b1U^(std::uint32_t)ti*0x85ebca6bU)%1000),j});}
@@ -7658,6 +7674,40 @@ static void leadBreath(Project& p,const std::function<bool(int,int)>& fresh){
             if(start>=boundary-.5-1e-6||n.length>=2.)continue;                   // a pickup or a held arrival
             if(end<boundary-.5+1e-6||end>boundary+.26)continue;                    // already breathing, or not legato into it
             n.length=std::max(.25,boundary-.5-start);}}}
+
+// A TUNE, NOT A ROW OF CUES: two things a listener follows. In the drops a gap of a third or a fourth that waits a beat is
+// joined by the scale note next to the arrival, an 8th before it (the same place in every statement, so the hook stays the
+// hook; cut-up hooks keep their gaps). And every phrase lands: its last note is held into the rest that follows, as long as
+// it belongs to the chords it meets and rubs against no held note of the band, leaving half a beat to breathe. Electronic
+// riffs, and a lead that answers a singer, keep their own lengths.
+static void leadLine(Project& p,const std::function<bool(int,int)>& fresh){
+    if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre)||p.settings.vocalsPresent)return;
+    auto& t=p.tracks[(size_t)leadTrack];if(t.locked||t.freeTimeline||t.instrument=="sample"||t.engine.pattern>=0)return;
+    const auto family=identity(p).family;const bool nineties=(Genre)normaliseGenre(p.settings.genre)==Genre::ninetiesHouse;   // the clipped '90s organ and stab line lands short
+    const double held=nineties?1.:family==HookFamily::sung?2.5:family==HookFamily::stab?2.:family==HookFamily::pulse?1.5:1.;
+    for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<3||!fresh(leadTrack,(int)ci))continue;
+        const double at=p.clipStart(leadTrack,(int)ci),len=p.clipLength(leadTrack,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0)continue;const auto type=p.sections[(size_t)si].type;
+        if(type!=Section::main&&type!=Section::drop&&type!=Section::breakdown)continue;const auto h=activeHarmony(p,si);
+        std::stable_sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});
+        const auto& iv=sgk::scaleIntervals(h.scale);const auto inScale=[&](int q){const int pc=((q-h.key)%12+12)%12;return std::find(iv.begin(),iv.end(),pc)!=iv.end();};
+        if(type==Section::drop&&family!=HookFamily::chopped){std::vector<Note> add;
+            for(size_t i=0;i+1<c.notes.size();++i){auto& n=c.notes[i];const auto& to=c.notes[i+1];const int leap=to.pitch-n.pitch;const long gap=gridStep(at+to.start)-gridStep(at+n.start);
+                if(std::abs(leap)<3||std::abs(leap)>5||gap<4||gap>5||(i+2<c.notes.size()&&gridStep(at+c.notes[i+2].start)-gridStep(at+to.start)<2))continue;const int dir=leap>0?1:-1;int q=to.pitch-dir;while(q!=n.pitch&&!inScale(q))q-=dir;
+                if(q==n.pitch)continue;const double b=to.start-.5;n.length=std::min(n.length,b-n.start);add.push_back({b,.45,q,std::max(1,std::min(n.velocity,to.velocity)-6),n.lane});}
+            if(!add.empty()){c.notes.insert(c.notes.end(),add.begin(),add.end());std::stable_sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});}}
+        // (measured on the grid each note was written on: NEW FEEL never changes how far a phrase is held)
+        const auto grid=[&](double b){return gridStep(at+b)/4.-at;};
+        const auto fits=[&](int pitch,double b){const auto ch=chordAtBeat(h,at+b+.01);const int r=((pitch-ch.rootPc)%12+12)%12;
+            if(!(r==0||r==ch.third%12||r==ch.fifth%12||(ch.seventh>0&&r==ch.seventh%12)))return false;
+            for(int bt:{0,2,3}){if(bt>=(int)p.tracks.size())continue;const auto& band=p.tracks[(size_t)bt];const int bc=(int)ci;if(bc>=(int)band.clips.size()||std::abs(p.clipStart(bt,bc)-at)>1e-6)continue;
+                for(const auto& o:band.clips[(size_t)bc].notes)if(grid(o.start)<=b+1e-6&&grid(o.start+o.length)>b+.25-1e-6){const int d=std::abs(o.pitch-pitch);if(d%12==1||d%12==11)return false;}}
+            return true;};
+        for(size_t i=0;i<c.notes.size();++i){auto& n=c.notes[i];if(n.articulationKey||n.length<.25)continue;   // (a cut note is a cut)
+            const double from=grid(n.start),next=i+1<c.notes.size()?grid(c.notes[i+1].start):len,end=std::max(from+.25,grid(n.start+n.length));
+            if(next-end<1.-1e-6||next-from<1.5-1e-6||!fits(n.pitch,from))continue;const double most=std::min({from+held,next-.5,len-.5});double to=end;
+            while(to+.25<=most+1e-6&&fits(n.pitch,to))to+=.25;
+            if(to>end+1e-6)n.length=std::max(n.length,to-n.start);}}
+}
 
 static void claveLead(Project& p,const std::function<bool(int,int)>& fresh){
     if(p.settings.genre!=latinHouseGenre||(int)p.tracks.size()<=leadTrack)return;auto& t=p.tracks[(size_t)leadTrack];
@@ -7946,9 +7996,9 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
                 auto all=fgd::GrooveEngine::renderArrangement(ds,{{(fgd::Section)kitType,renderBars,ds.sectionVariation,-1}});
                 clip.notes=notesFrom(all,beats,[ti](const fgd::NoteEvent& e){return e.lane==ti-4;});
                 // FILLS PHRASE THE SECTION: the engine filled every Nth bar the same way. The section is rendered with fills
-                // twice as often and without any, and each bar takes its source: the section's last bar always fills; a
-                // phrase end (every N) takes a whole fill, its last two beats or a one-beat pickup; after the first phrase, a half phrase now and
-                // then a pickup or a short fill, mostly nothing. Drawn per song, section and bar, the same for every drum
+                // twice as often and without any, and each bar takes its source: the section's last bar always fills; inside
+                // the section the groove holds: a double phrase turns on its last two beats or a one-beat pickup, a phrase end on a pickup or
+                // nothing, a half phrase nearly never. A fill announces a change, so it is kept for one. Drawn per song, section and bar, the same for every drum
                 // stem; the crash after a fill comes with it.
                 const int every=ds.fillEveryBars;
                 if(!mixing&&period<=0&&every>=2&&renderBars>=4&&(type==Section::main||type==Section::drop||type==Section::breakdown)){
@@ -7959,8 +8009,10 @@ static void generateNotes(Project& p,Scope scope,int track,int section,std::uint
                     std::vector<double> fillFrom((size_t)renderBars,4.);   // per bar: the beat the fill starts on (4: no fill)
                     for(int b=0;b<renderBars;++b){const auto r=mix(s.seed^(0x243f6a88U+(std::uint32_t)si*0x85a308d3U+(std::uint32_t)b*0x13198a2eU))%100;
                         if(b==renderBars-1)fillFrom[(size_t)b]=0;
-                        else if((b+1)%every==0)fillFrom[(size_t)b]=r<45?0.:r<75?2.:3.;
-                        else if(b>=every&&(b+1)%std::max(2,every/2)==0)fillFrom[(size_t)b]=r<55?4.:r<85?3.:2.;}
+                        else if(ti==4)continue;   // the kick runs through the phrase: it stops for the section's own fill only
+                        else if((b+1)%(2*every)==0)fillFrom[(size_t)b]=r<40?2.:r<85?3.:4.;
+                        else if((b+1)%every==0)fillFrom[(size_t)b]=r<50?3.:4.;
+                        else if(b>=every&&(b+1)%std::max(2,every/2)==0)fillFrom[(size_t)b]=r<88?4.:3.;}
                     std::vector<Note> out;
                     for(const auto& n:plain){const int b=std::clamp((int)std::floor((n.start+1./32.)/4.),0,renderBars-1);const double in=n.start-b*4.;if(in<fillFrom[(size_t)b]-1./32.)out.push_back(n);}
                     for(const auto& n:dense){const int b=std::clamp((int)std::floor((n.start+1./32.)/4.),0,renderBars-1);const double in=n.start-b*4.;

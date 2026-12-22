@@ -289,7 +289,7 @@ inline int engineRow(int genre){return genre==technoGenre?14:genre==electroHouse
 inline bool isAfroLatinGenre(int genre){return genre==afroHouseGenre||genre==latinHouseGenre;}
 std::vector<std::string> genres();
 // Automatic club-arrangement policy. These are curated working ranges, not
-// universal genre definitions; see docs/CLUB_ARRANGEMENT.md for the sources.
+// universal genre definitions.
 struct GenreProfile {
     int minBpm, maxBpm, preferredBpm, mixingBars;
     bool rollingBuild;

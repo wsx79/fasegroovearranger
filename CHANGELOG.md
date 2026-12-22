@@ -8,6 +8,10 @@
   - the kick's level and pattern in the rest of the song are the same as before.
 - The played hi-hat, in Soulful, Deep, Gospel, Disco, Neo Soul and Chill: the inner 16ths no longer vanish under the 8ths, and three bars in every eight change a single light stroke. Bars identical to the one before go from almost nine in ten (Soulful, Deep, Disco) to about two in ten.
 - The snare of Neo Soul and Chill: between the two backbeats, which stay as they were, it plays a four-bar figure of soft strokes, the song's own. Every bar used to be identical.
+- The breakdown sings. When the kick leaves, keys, strings, guitar and melody step forward instead of playing softer than everything else, and they grow to the return; hats and shaker rise in the second half. The mids now sit about 5 dB under the drop, almost 10 before, and the highs climb towards the return, where they used to fall. Where held chords already filled the break (Deep, Gospel, Garage, Chill) the lift is smaller.
+- Fills are rarer, so they count more. Inside a section the groove holds: at a phrase end a one-beat pickup or nothing, every sixteen bars half a bar at most, the whole fill only before a section change. The kick keeps its beats through every phrase and stops, at most, for half a bar every sixteen.
+- The melody is a line, not a row of cues. In the drops a leap of a third or a fourth that waited a beat is joined by the neighbouring scale note, and every phrase lands on a held note, for as long as the chord carries it and leaving half a beat to breathe. Electronic riffs, cut-up hooks (except their last note) and a lead that answers a singer stay as they were.
+- APPLY of the closed hat alone: in the build-ups and in the closing bar of some verses it no longer writes a different part from the song's.
 
 ## 0.96.0
 

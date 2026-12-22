@@ -40,11 +40,6 @@ Il profilo precedente lasciava gli archi su stabs anche in tutti i drop e il bas
 
 Gli archi partono spenti (si possono riattivare), la chitarra risponde a battute alterne con Chicago Chank della libreria originale, scratch e accordi palm muted. Cassa in quattro, snare/clap e hat conservano il generatore Drums e lo swing del genere. Jackin’ Piano e gli altri undici generi non cambiano. Pattern espliciti, note editate e blocchi conservano le regole esistenti.
 
-Riferimenti di produzione consultati, senza importare campioni, MIDI o audio:
-- [Attack: Simple Jackin’ House](https://www.attackmagazine.com/technique/beat-dissected/simple-jackin-house/) — accenti, hat aperto, shaker e shuffle.
-- [BandLab: How to make a jackin’ house beat](https://blog.bandlab.com/how-to-make-a-jackin-house-beat-on-bandlab/) — radici funk/disco, basso ripetitivo e fondamento ritmico.
-- [Scott Diaz / Loopmasters: Jackin House Essentials](https://www.loopmasters.com/genres/93-Bass-House/products/1640-Jackin-House-Essentials) — basso funky e riff filtrati/tagliati.
-
 Questa è una traduzione compositiva per i motori interni, non una ricostruzione dei dischi degli artisti. L’audit esporta anche il brano Jackin’ completo e tre anteprime separate (batteria, basso e tastiera), per valutare il groove e l’interazione oltre ai controlli tecnici.
 
 Il Jackin’ usa un’impronta funky/disco con basso articolato e chitarra percussiva. Le ottave e le ghost note del basso, il piano a chops e il chank ritmico guidano le scelte compositive.

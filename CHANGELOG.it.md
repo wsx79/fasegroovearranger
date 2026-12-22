@@ -8,6 +8,10 @@
   - livello e disegno della cassa nel resto del brano sono identici a prima.
 - Il charleston suonato, in Soulful, Deep, Gospel, Disco, Neo Soul e Chill: i sedicesimi interni non spariscono più sotto gli ottavi, e ogni otto battute tre cambiano un solo colpo leggero. La battuta identica alla precedente scende da quasi nove su dieci (Soulful, Deep, Disco) a circa due su dieci.
 - Il rullante di Neo Soul e Chill: tra i due colpi principali, che restano uguali, suona una frase di quattro battute di note leggere, propria del brano. Prima ogni battuta era identica.
+- Il breakdown canta. Quando la cassa esce, tastiere, archi, chitarra e melodia passano in primo piano invece di suonare più piano di tutto il resto, e crescono fino al rientro; charleston e shaker salgono nella seconda metà. I medi stanno ora circa 5 dB sotto il drop, prima quasi 10, e gli acuti salgono verso il ritorno, prima calavano. Dove gli accordi tenuti riempivano già il breakdown (Deep, Gospel, Garage, Chill) la spinta è minore.
+- I fill si fanno più rari e quindi più efficaci. Dentro la sezione il groove tiene: a fine frase una rincorsa di un movimento o niente, ogni sedici battute al massimo mezza battuta, il fill intero solo prima di un cambio sezione. La cassa tiene i suoi quarti a ogni frase e si ferma, al più, per mezza battuta ogni sedici.
+- La melodia è una linea, non una fila di spunti. Nei drop un salto di terza o quarta che aspettava un movimento è collegato dal grado vicino, e ogni frase si posa su una nota tenuta, finché l'accordo la regge e lasciando mezzo movimento di respiro. Restano com'erano i riff elettronici, gli hook a tagli (tranne la nota finale) e il lead che risponde a un cantante.
+- APPLY del solo charleston: nei build-up e nell'ultima battuta di alcune strofe non riscrive più una parte diversa da quella del brano.
 
 ## 0.96.0
 

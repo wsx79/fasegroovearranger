@@ -700,24 +700,20 @@ inline void verify(){
         generate(song);
         check(keys==song.tracks[0].clips,"break stable on Apply");
     }
-    struct HatCase { Genre genre; unsigned seed; int bar,opening,closed; };
-    for(const auto& ex:std::vector<HatCase>{
-        {Genre::ukGarage,831991,25,6,5},
-        {Genre::neoSoul,831991,17,6,7},
-        {Genre::gospel,4242,43,10,9}}){
-        auto song=newProject(int(ex.genre));
-        generate(song,Scope::song,0,0,ex.seed);
-        auto hit=[&](int track,int step){
-            const auto& clips=song.tracks[track].clips;
-            for(int i=0;i<int(clips.size());++i){
-                const double at=song.clipStart(track,i);
-                for(const auto& n:clips[i].notes)
-                    if(std::lround((at+n.start)*4)==16*(ex.bar-1)+step)return true;
-            }
-            return false;
-        };
-        check(hit(8,ex.closed) && !hit(8,ex.opening) && hit(9,ex.opening)
-              && !hit(9,ex.closed),"closed hat leaves room for open accent");
+    // wherever the open hat takes an off-beat 8th, the closed one of two bars before steps aside: a 16th early in Garage and
+    // Gospel, a 16th late in Neo Soul
+    for(Genre genre:{Genre::ukGarage,Genre::neoSoul,Genre::gospel}){
+        int aside=0;auto song=newProject(int(genre));
+        for(unsigned seed:{831991U,4242U,7717U}){
+            song=newProject(int(genre));
+            generate(song,Scope::song,0,0,seed);
+            std::set<long> hats[2];
+            for(int lane=0;lane<2;++lane)for(int i=0;i<int(song.tracks[8+lane].clips.size());++i)
+                for(const auto& n:song.tracks[8+lane].clips[i].notes)hats[lane].insert(std::lround((song.clipStart(8+lane,i)+n.start)*4));
+            const int side=genre==Genre::neoSoul?1:-1;
+            for(long step:hats[1])aside+=step%4==2 && !hats[0].count(step) && hats[0].count(step+side) && hats[0].count(step-32) && !hats[1].count(step+side);
+        }
+        check(aside>=4,"closed hat leaves room for open accent");
         const auto hats=song.tracks[8].clips;
         generate(song,Scope::track,8,0,0);
         check(hats==song.tracks[8].clips,"hat exchange stable on track Apply");
@@ -903,6 +899,28 @@ inline void verify(){
         for(int genre=0;genre<16;++genre){auto song=newProject(genre);const auto t0=std::chrono::steady_clock::now();generate(song,Scope::song,0,0,77);
             worst=std::max(worst,std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count());}
         check(worst<1000.,"GENERATE stays within its cost budget");
+    }
+    // APPLY of one drum lane writes what the song wrote, the lifts and the closing bars included
+    for(int genre:{int(Genre::soulful),int(Genre::gospel),int(Genre::discoHouse),int(Genre::neoSoul)}){auto song=samples::song(genre,2);
+        for(int lane:{5,8,9}){const auto before=song.tracks[(size_t)lane].clips;generate(song,Scope::track,lane,0,0);bool same=true;for(size_t ci=0;ci<before.size();++ci)same=same&&before[ci].notes==song.tracks[(size_t)lane].clips[ci].notes;
+            check(same,"APPLY of one drum lane keeps the song's take");}}
+    {   // THE BREAK SINGS, THE PHRASE LANDS, THE KICK RUNS THROUGH: in the break the chords and the tune play forward and grow
+        // to the return; a lead phrase ends on a note longer than the others; inside a drop the kick's phrase ends are its groove.
+        double early=0,late=0,tail=0,all=0;int breaks=0,tails=0,notes=0,ends=0,moved=0;
+        for(int genre=0;genre<16;++genre)for(unsigned seed=1;seed<=4;++seed){const auto& song=samples::song(genre,seed);const bool electronic=genre==technoGenre||genre==electroHouseGenre||genre==int(Genre::danceStabs);
+            for(size_t si=0;si<song.sections.size();++si){const auto& sec=song.sections[si];
+                if(sec.type==Section::breakdown&&sec.bars>=8&&si<song.tracks[0].clips.size()){double v[2]{};int n[2]{};for(const auto& note:song.tracks[0].clips[si].notes){const int k=note.start>=sec.bars*2.;v[k]+=note.velocity;++n[k];}
+                    if(n[0]>4&&n[1]>4){early+=v[0]/n[0];late+=v[1]/n[1];++breaks;}}
+                if(sec.type!=Section::drop)continue;
+                if(!electronic&&si<song.tracks[leadTrack].clips.size()){const auto& line=song.tracks[leadTrack].clips[si].notes;
+                    for(size_t i=0;i<line.size();++i){all+=line[i].length;++notes;if(i>0&&(i+1==line.size()||line[i+1].start-line[i].start>=3.)){tail+=line[i].length;++tails;}}}
+                if(genre==int(Genre::ukGarage)||genre==int(Genre::neoSoul)||sec.bars<16||si>=song.tracks[4].clips.size())continue;
+                std::map<int,std::set<int>> bars;for(const auto& note:song.tracks[4].clips[si].notes)bars[int((note.start+.05)/4)].insert(int(std::lround(note.start*4))%16);
+                for(int b=7;b+1<sec.bars;b+=16){++ends;for(int beat:{0,4,8,12})if(!bars[b].count(beat)&&bars[b-1].count(beat)){++moved;break;}}}}
+        check(breaks>=40&&early/breaks>=60&&late>=early*1.04,"the break plays forward and grows to the return");
+        check(tails>=100&&tail/tails>=1.3*all/notes,"a lead phrase lands on a held note");
+        check(ends>=60&&moved*20<=ends,"the kick runs through the phrase ends of a drop");
+        std::cout<<"BREAK "<<early/std::max(1,breaks)<<" > "<<late/std::max(1,breaks)<<" LANDING "<<tail/std::max(1,tails)<<" / "<<all/std::max(1,notes)<<" KICK BROKEN "<<moved<<" of "<<ends<<"\n";
     }
     {   // THE HOOK'S SIGNATURE survives every pass: the last three notes of each drop phrase's opening bar (intervals and
         // sixteenth onsets) match the song's most common head in most phrases, after the whole pipeline has run.

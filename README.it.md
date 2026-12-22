@@ -107,6 +107,4 @@ Creato da **Fabio 'Pitch' Serra / FS Pitch — DJ & Producer**. Assistenza allo 
 
 [Ko-fi](https://ko-fi.com/fabios1979) · [PayPal](https://paypal.me/fabios79) · [Spotify](https://open.spotify.com/artist/29iQGuXML8LEw3xRp1dNRP)
 
-[Arrangiamenti da club: fonti, scelte musicali e verifica](docs/CLUB_ARRANGEMENT.md).
-
 [Anteprima inspector](docs/images/inspector.png)

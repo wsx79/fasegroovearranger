@@ -133,6 +133,4 @@ The original guide instruments are synthesized audition sounds; they are not sam
 
 [Ko-fi](https://ko-fi.com/fabios1979) · [PayPal](https://paypal.me/fabios79) · [Spotify](https://open.spotify.com/artist/29iQGuXML8LEw3xRp1dNRP)
 
-[Club arrangement policy, sources and musical validation](docs/CLUB_ARRANGEMENT.md).
-
 [Inspector preview](docs/images/inspector.png)
