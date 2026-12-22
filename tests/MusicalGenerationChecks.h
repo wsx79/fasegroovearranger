@@ -318,14 +318,16 @@ inline void verify(){
             ++lines;quiet+=hits==0;}}}
      check(lines>0&&quiet*4>=lines*3,"the band breaks together into the breakdown");}
     // THE VERSE COMP RHYMES: where the opening and the closing bar of a verse phrase (the plan's span) share an attack, the
-    // closing bar's attacks on beats one to three are the opening bar's in most phrases (Afro and Latin: the montuno)
+    // closing bar's attacks on beats one to three are the opening bar's, or the phrase's turn (PhraseAccents), in most phrases
+    // (Afro and Latin: the montuno)
     {int all=0,rhymed=0;for(int g=0;g<numGenres;++g){if(g==afroHouseGenre||g==latinHouseGenre)continue;for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);
         for(int si=0;si<(int)song.sections.size();++si){if(song.sections[(size_t)si].type!=Section::main)continue;const int span=sectionPhraseSpan(song,si);if(span<2)continue;const double s0=song.sectionStart(si);
             for(int b=0;b+span<=song.sections[(size_t)si].bars;b+=span)for(int ti:{0,3}){if(song.tracks[(size_t)ti].mute)continue;std::set<long> open,close;
                 for(size_t ci=0;ci<song.tracks[(size_t)ti].clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:song.tracks[(size_t)ti].clips[ci].notes){const double r=at+n.start-s0-b*4.,q=r-(span-1)*4.;
                     if(r>=0&&r<3-1./32.)open.insert(std::lround(r*4));if(q>=0&&q<3-1./32.)close.insert(std::lround(q*4));}}
                 if(open.empty()||close.empty()||std::none_of(close.begin(),close.end(),[&](long k){return open.count(k)>0;}))continue;
-                ++all;rhymed+=std::all_of(close.begin(),close.end(),[&](long k){return open.count(k)>0;});}}}}
+                const unsigned turn=phraseAccentCell(song,si,b+span-1)&~songAccentCell(song);
+                ++all;rhymed+=std::all_of(close.begin(),close.end(),[&](long k){return open.count(k)>0||((turn>>k)&1u);});}}}}
      check(all>0&&rhymed*10>=all*7,"the verse comp's closing bar rhymes its opening bar");}
     // THE BEND LANE IS PART OF THE TAKE: APPLY and regenerating another track give the lead's bend lane back unchanged,
     // and every scoop the lane writes sits at the start of a long lead note of the take (its note, not a neighbour)
@@ -923,6 +925,36 @@ inline void verify(){
         for(int genre=0;genre<16;++genre){auto song=newProject(genre);const auto t0=std::chrono::steady_clock::now();generate(song,Scope::song,0,0,77);
             worst=std::max(worst,std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count());}
         check(worst<1000.,"GENERATE stays within its cost budget");
+    }
+    {   // THE TURN REACHES THE COMP: the 16th the band turns to at a phrase end is struck by the keys or the guitar in most closing
+        // bars, by moving a stroke (a phrase end is fuller by nature, about a fifth, and stays so); and the disco guitar's verse never out-strums its drop
+        int turns=0,played=0;double closing=0,inner=0;int closings=0,inners=0;
+        const auto strokes=[](const Clip& c){std::set<int> on;for(const auto& n:c.notes)on.insert(int(std::floor(n.start*4+.36)));return on;};
+        for(int genre:{int(Genre::pianoHouse),int(Genre::soulful),int(Genre::gospel),int(Genre::jackinHouse),int(Genre::pianoJack),int(Genre::ukGarage),int(Genre::discoHouse),int(Genre::ninetiesHouse),int(Genre::neoSoul)})for(unsigned seed=1;seed<=4;++seed){
+            const auto& song=samples::song(genre,seed);const unsigned home=songAccentCell(song);
+            for(size_t si=0;si<song.sections.size();++si){const auto& sec=song.sections[si];if((sec.type!=Section::main&&sec.type!=Section::drop)||si>=song.tracks[0].clips.size()||si>=song.tracks[3].clips.size())continue;
+                const auto keys=strokes(song.tracks[0].clips[si]),guitar=strokes(song.tracks[3].clips[si]);
+                for(int bar=0;bar+1<sec.bars;++bar){int density=0;for(int k=0;k<16;++k)density+=int(keys.count(bar*16+k)+guitar.count(bar*16+k));
+                    const unsigned added=phraseAccentCell(song,int(si),bar)&~home;if(!added){inner+=density;++inners;continue;}closing+=density;++closings;
+                    for(int k=0;k<16;++k)if((added>>k)&1u){++turns;played+=keys.count(bar*16+k)||guitar.count(bar*16+k);}}}}
+        check(turns>=100&&played*5>=turns*4,"the comp plays the phrase's turn");
+        check(closings>0&&closing/closings<=1.3*inner/inners,"the turn moves strokes, it does not pile them up");
+        std::cout<<"TURN "<<played<<" of "<<turns<<" density "<<closing/std::max(1,closings)<<" / "<<inner/std::max(1,inners)<<"\n";
+        double rate[2]{},bars[2]{};for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(int(Genre::discoHouse),seed);for(size_t si=0;si<song.sections.size()&&si<song.tracks[3].clips.size();++si){const auto type=song.sections[si].type;if(type!=Section::main&&type!=Section::drop)continue;
+            const int d=type==Section::drop;rate[d]+=double(strokes(song.tracks[3].clips[si]).size());bars[d]+=song.sections[si].bars;}}
+        check(bars[0]>0&&bars[1]>0&&rate[1]/bars[1]>=.97*rate[0]/bars[0],"the disco guitar keeps its fullest strum for the drop");
+        // where the drums stay under a build-up (Afro, Latin; Jackin' keeps its whole jack groove) their light layers come in one at a time: its first quarter is thinner
+        // than its third, song by song, and the groove is there from its first bar
+        {int lifts=0,grown=0,open=0;for(int genre:{afroHouseGenre,latinHouseGenre})for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(genre,seed);
+            for(size_t si=0;si+1<song.sections.size();++si){const auto& sec=song.sections[si];if(sec.type!=Section::buildup||sec.bars<8||song.sections[si+1].type!=Section::drop)continue;double first=0,third=0;
+                for(int ti=5;ti<16;++ti)for(int k:strokes(song.tracks[(size_t)ti].clips[si])){if(k<sec.bars*4)++first;else if(k>=sec.bars*8&&k<sec.bars*12)++third;}
+                ++lifts;grown+=first*1.15<=third;open+=first>0;}}
+         check(lifts>0&&grown*10>=lifts*8,"a lift that keeps its drums still adds its players");
+         check(open==lifts,"the lift's groove opens with it");std::cout<<"LIFT "<<grown<<" of "<<lifts<<"\n";}
+        // the machine styles write their own riff rhythm too
+        for(int genre:{technoGenre,electroHouseGenre}){std::set<std::set<int>> rhythms;for(unsigned seed=1;seed<=8;++seed){const auto& song=samples::song(genre,seed);
+                for(size_t si=0;si<song.sections.size();++si)if(song.sections[si].type==Section::drop){std::set<int> head;for(int k:strokes(song.tracks[leadTrack].clips[si]))if(k<32)head.insert(k);rhythms.insert(head);break;}}
+            check(rhythms.size()>=5,"electronic riffs do not share one rhythm");}
     }
     // APPLY of one drum lane writes what the song wrote, the lifts and the closing bars included
     for(int genre:{int(Genre::soulful),int(Genre::gospel),int(Genre::discoHouse),int(Genre::neoSoul)}){auto song=samples::song(genre,2);

@@ -1,5 +1,15 @@
 # Novità — Fase Groove Arranger
 
+## 0.99.0
+
+- L'accento di fine frase arriva davvero alla band. Nella battuta che chiude la frase tastiere e chitarra perdevano spesso il colpo nuovo, soprattutto a metà battuta, perché la rima con la battuta d'apertura lo riscriveva. Ora, quando manca, un colpo già presente si sposta lì: la battuta non diventa più fitta. Nelle frasi di due battute la svolta arriva ogni quattro, così non diventa un nuovo loop.
+- Con un cantante, tastiere e chitarra chiudono le frasi con lo stesso passo degli accenti della band.
+- Nelle strofe tastiere e chitarra non suonano più fitte che nei loro drop: lasciano andare i sedicesimi d'ornamento. Si sente soprattutto nella chitarra di Disco House.
+- Techno ed Electro House: dieci figure ritmiche per il riff, prima quattro, e la risposta chiude in modo proprio (un respiro, un anticipo o una rincorsa).
+- Buildup di Jackin' House, Afro e Latin: le percussioni non sono più tutte presenti dalla prima battuta. Il groove apre, lo shaker di Afro e Latin entra al secondo quarto, tamburello, ride e campana a metà. La clave del Latin e lo shaker shuffle di Jackin' ci sono dall'inizio.
+- Cambiando il tempo del brano e premendo APPLY, il vibrato del lead si riscrive alla velocità giusta.
+- La cassa non cambia.
+
 ## 0.98.0
 
 - Nelle strofe e nei drop un accento secondario può cambiare alla fine della frase. Gli strumenti condividono la svolta ritmica secondo il carattere del brano e il genere. La cassa conserva il suo disegno.

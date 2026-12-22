@@ -375,6 +375,7 @@ double songDropTarget(const Project&);   // the song plan's drop target: attacks
 // and the 16ths of the bar its band leans on (bit 0 is the downbeat)
 int songCharacterIndex(const Project&);
 unsigned songAccentCell(const Project&);
+unsigned phraseAccentCell(const Project& project,int section,int bar);   // the same, with the turn at the end of a phrase
 int sectionPhraseSpan(const Project&,int section);   // the song plan's phrase length of a section, in bars
 void applyArticulation(Project&,int track,int clip);   // the track's VST articulation profile on one clip
 bool setTrackArticulation(Project&,int track,int profile);

@@ -1,5 +1,15 @@
 # Changelog — Fase Groove Arranger
 
+## 0.99.0
+
+- The accent at a phrase end now reaches the band. In the bar that closes a phrase the keys and the guitar often lost the new stroke, mostly in the middle of the bar, because the rhyme with the opening bar wrote over it. Where it is missing, a stroke already there now moves to it: the bar gets no busier. In two-bar phrases the turn comes every four bars, so it does not become a new loop.
+- With a singer, keys and guitar close their phrases in step with the band's accents.
+- In the verses keys and guitar no longer play busier than in their own drops: they let go of ornamental 16ths. You hear it most in the Disco House guitar.
+- Techno and Electro House: ten rhythms for the riff, four before, and the answer ends its own way (a breath, an early note or a pickup).
+- Jackin' House, Afro and Latin build-ups: the percussion is no longer all there from the first bar. The groove opens it, the Afro and Latin shaker joins at the second quarter, tambourine, ride and bell at the half. Latin's clave and Jackin's shuffled shaker are there from the start.
+- After a tempo change, APPLY writes the lead's vibrato again at the right speed.
+- The kick does not change.
+
 ## 0.98.0
 
 - A secondary accent can change at phrase endings in verses and drops. The band shares the turn according to the song’s character and style. The kick keeps its pattern.

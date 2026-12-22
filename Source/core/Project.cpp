@@ -3431,7 +3431,8 @@ struct PhraseAccents {
         const int bar=int(step/16)-int(p.sectionStart(si)/4.);
         const int span=slow?8:sp.rhythmSpan;
         if(bar<0||bar>=sec.bars||bar%span!=span-1)return home;
-        const bool returning=(bar/span+sp.occurrence)%2!=0;
+        if(span==2&&bar%4!=3)return home;   // in two-bar phrases the second answer turns: every other bar would be a new loop
+        const bool returning=(bar/std::max(4,span)+sp.occurrence)%2!=0;
         return returning&&turn!=home?turn:answer;
     }
 };
@@ -6810,7 +6811,7 @@ static void phraseComp(Project& p,const std::function<bool(int,int)>& fresh){
     for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<6||!fresh(ti,(int)ci))continue;
         const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0)continue;const auto type=p.sections[(size_t)si].type;if(type!=Section::main&&type!=Section::drop)continue;
         // the drop is written in phrases too (four bars): its closing bar rhymes the opening bar's comp, never thinner
-        const bool drop=type==Section::drop;const int span=drop?4:plan.at(si).span;if(span<2)continue;const double s0=p.sectionStart(si)-at;bool changed=false;
+        const bool drop=type==Section::drop;const int span=drop?4:plan.at(si).rhythmSpan;if(span<2)continue;const double s0=p.sectionStart(si)-at;bool changed=false;
         for(double ph=s0;ph+span*4.<=len+1e-6;ph+=span*4.){const double last=ph+(span-1)*4.;
             // A rolled chord is one gesture. Fixed time buckets split the hand
             // across a boundary and replayed the whole chord for each finger.
@@ -6890,10 +6891,11 @@ static void electronicHook(Project& p,const std::function<bool(int,int)>& fresh)
     // 3-3-2, the rolling offbeats, the 16th push), Electro a stab cell (the off-beat bounce, the dotted call, the octave
     // jump). The accent: the cell's first note and the beats strong, the rest softer
     {static constexpr int pulse[4][8]{{0,0,3,0,5,3,0,2},{0,3,5,3,0,3,2,0},{0,0,0,3,0,0,5,3},{5,3,0,3,5,3,2,0}},stab[4][8]{{0,5,3,0,5,7,5,3},{3,0,3,5,0,3,7,5},{0,3,5,7,5,3,0,3},{5,0,5,3,7,5,3,0}};
-     static const char* const pulseCells[4]{"x..x..x...x..x..","..x...x...x...x.","x.xx..x.x.xx..x.","x..x..x.x..x..x."},*const stabCells[4]{"..x..x....x..x..","x..x..x.....x...","x.....x...x.x...",".x..x.x..x..x..."};
+     static const char* const pulseCells[10]{"x..x..x...x..x..","..x...x...x...x.","x.xx..x.x.xx..x.","x..x..x.x..x..x.","x...x.x...x.x...","..x..x..x.x..x..","x..x....x..x..x.","..xx..x...xx..x.","x.x...x..x....x.","x.....x..x..x..."},
+         *const stabCells[10]{"..x..x....x..x..","x..x..x.....x...","x.....x...x.x...",".x..x.x..x..x...","x..x......x..x..","..x...x..x..x...","x.x....x..x.....","....x..x..x..x..","x...x..x....x.x.","..x..x..x..x...."};
      const bool techno=p.settings.genre==technoGenre;const auto pick=mix(identity(p).seed^0x5be0cd19U);
      const int* contour=techno?pulse[pick&3]:stab[pick&3];
-     {const char* cell=techno?pulseCells[(pick>>4)&3]:stabCells[(pick>>4)&3];int lo=127,hi=0;for(const auto& n:riff)if(n.start<4.-1./32.){lo=std::min(lo,n.pitch);hi=std::max(hi,n.pitch);}
+     {const char* cell=techno?pulseCells[(pick>>12)%10]:stabCells[(pick>>12)%10];int lo=127,hi=0;for(const auto& n:riff)if(n.start<4.-1./32.){lo=std::min(lo,n.pitch);hi=std::max(hi,n.pitch);}
       // the accent profile is the song's too: the downbeat call, the off-beat lift, the flat machine, the swelling cell
       static constexpr int accents[4][4]{{112,104,94,86},{108,96,106,88},{106,102,98,94},{100,104,96,110}};const int* accent=accents[(pick>>8)&3];
       std::vector<Note> call;bool firstNote=true;
@@ -6922,6 +6924,11 @@ static void electronicHook(Project& p,const std::function<bool(int,int)>& fresh)
         // the sequence keeps its shape: a strong note only moves when it rubs (a semitone above a tone of its chord), one scale step
         if(strong&&!tone(r.pitch)&&tone(r.pitch-1)&&k+1<(long)scale.size()&&k>0){const int up=scale[(size_t)k+1],down=scale[(size_t)k-1];r.pitch=tone(down)?down:up;}
         answer.push_back(r);}
+     // and it ends its own way: the same figure, a breath before the last note, the last note struck an 8th early, or a pickup after it
+     {std::stable_sort(answer.begin(),answer.end(),[](const Note& a,const Note& b){return a.start<b.start;});const unsigned close=(mix(identity(p).seed^0x6c44198cU)>>5)%4;const size_t m=answer.size();
+      if(close==1&&m>=4)answer.erase(answer.end()-2);
+      else if(close==2&&m>=3&&answer[m-1].start-answer[m-2].start>=.75-1e-6)answer.back().start-=.5;
+      else if(close==3&&m>=3&&answer.back().start<7.25+1e-6){Note pickup=answer.back();pickup.start=answer.back().start<6.75+1e-6?7.:7.5;pickup.length=std::min(pickup.length,.2);pickup.velocity=std::max(1,pickup.velocity-8);answer.back().length=std::min(answer.back().length,pickup.start-answer.back().start-1./64.);answer.push_back(pickup);}}
      if(answer.size()>=2){auto& last=answer.back();const auto ch=chordAtBeat(home,origin+last.start+.01);
         for(int d:{0,-1,1,-2,2,-3,3}){const int x=((last.pitch+d-ch.rootPc)%12+12)%12;if(x==0||x==ch.third%12||x==ch.fifth%12){last.pitch+=d;break;}}
         riff.erase(std::remove_if(riff.begin(),riff.end(),[](const Note& n){return n.start>=4.-1./32.;}),riff.end());riff.insert(riff.end(),answer.begin(),answer.end());}}
@@ -7232,7 +7239,7 @@ static void verseDrumRoom(Project& p,Scope scope,int track,int section,int lastC
 // each two-bar window). A hit the whole band plays with the drums on an 8th is an ensemble hit and stays.
 // Decided on the written grid, so NEW FEEL never changes who plays.
 static void tradeAttacks(Project& p,const std::function<bool(int,int)>& fresh){
-    const auto plan=identity(p);
+    const auto plan=identity(p);const PhraseAccents turns(p);
     // the ceiling holds in every style: with the singer (the lead line is the guide and keeps its attacks, the band gives
     // way around it) and in the electronic styles (stabs and riff share the offbeats like any band)
     if(int(p.tracks.size())<=leadTrack)return;
@@ -7280,6 +7287,7 @@ static void tradeAttacks(Project& p,const std::function<bool(int,int)>& fresh){
         for(const auto& cs:crowd){const long step=cs.second;std::vector<size_t> on;for(size_t k=0;k<parts.size();++k)if(parts[k].attacks.count(step))on.push_back(k);
             const size_t here=roomAt(step);if(on.size()<=here)continue;
             if(step%2==0&&on.size()==parts.size()&&drumAt(step*.25))continue;   // an ensemble hit
+            if((turns.at(p,si,step)&~turns.home)>>(((step%16)+16)%16)&1u)continue;   // the phrase's turn: the accent the band takes together
             const long window=(step-std::lround(s0*4))/32;
             for(size_t r=on.size();r-->0&&on.size()>here;){const size_t k=on[r];auto& part=parts[k];if(!part.edit)continue;const auto& voices=part.attacks[step];
                 bool held=false;for(size_t j:voices)held=held||part.clip->notes[j].length>=1.;if(held)continue;
@@ -7303,7 +7311,7 @@ static void verseRhyme(Project& p,const std::function<bool(int,int)>& fresh){
         auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||t.instrument=="sample"||t.freeTimeline||(t.engine.pattern>=0&&!t.engine.patternAuto))continue;
         for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||!fresh(ti,(int)ci))continue;
             const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||p.sections[(size_t)si].type!=Section::main)continue;
-            const int span=plan.at(si).span;if(span<2)continue;const double s0=p.sectionStart(si)-at,s1=s0+p.sections[(size_t)si].bars*4.;
+            const int span=plan.at(si).rhythmSpan;if(span<2)continue;const double s0=p.sectionStart(si)-at,s1=s0+p.sections[(size_t)si].bars*4.;
             const auto key=[](double x){return std::lround(x*4.);};   // the 16th the attack sits on
             for(double ph=s0;ph+span*4.<=std::min(len,s1)+1e-6;ph+=span*4.){const double last=ph+(span-1)*4.;
                 // under a singer the closing bar is already the band's quietest (vocal space, softer comp): not thinned again
@@ -7311,6 +7319,65 @@ static void verseRhyme(Project& p,const std::function<bool(int,int)>& fresh){
                 std::set<long> open,close;for(const auto& n:c.notes){if(n.start>=ph-1./32.&&n.start<ph+3-1./32.)open.insert(key(n.start-ph));if(n.start>=last-1./32.&&n.start<last+3-1./32.)close.insert(key(n.start-last));}
                 if(open.empty())continue;bool common=false;for(long k:close)common=common||open.count(k);if(!common)continue;
                 c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.start>=last-1./32.&&n.start<last+3-1./32.&&!open.count(key(n.start-last));}),c.notes.end());}}}
+}
+// THE VERSE NEVER STRUMS MORE THAN ITS DROP: what verseDrumRoom does for the hats, for the keys and the guitar. When a part's verses
+// strike more often than its own drops (Disco's 16th guitar did), they let go of soft 16ths between the 8ths that are not the
+// song's accents, down to the drops' rate, a third of a take at most. Read from the part itself, away from the bar lines the later
+// passes push over. Afro, Latin and the machine styles keep their figures.
+static void verseBandRoom(Project& p,const std::function<bool(int,int)>& fresh){
+    if(isElectronicGenre(p.settings.genre)||isAfroLatinGenre(p.settings.genre)||p.tracks.size()<4)return;const PhraseAccents accents(p);const auto seed=identity(p).seed;
+    for(int ti:{0,3}){auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||t.freeTimeline||t.instrument=="sample"||(t.engine.pattern>=0&&!t.engine.patternAuto))continue;
+        const auto rate=[&](Section type){double strokes=0,bars=0;for(int si=0;si<(int)p.sections.size()&&si<(int)t.clips.size();++si){const auto& sec=p.sections[(size_t)si];if(sec.type!=type||sec.bars<4)continue;bars+=sec.bars-2;
+            std::set<long> on;for(const auto& n:t.clips[(size_t)si].notes){const long k=gridStep(n.start);if(k>=16&&k<(sec.bars-1)*16L&&k%16>0&&k%16<14)on.insert(k);}strokes+=(double)on.size();}return bars>0?strokes/bars:0.;};
+        const double verse=rate(Section::main),drop=rate(Section::drop);if(drop<=0||verse<=drop*1.02)continue;const double share=(verse-drop)/verse;
+        for(size_t ci=0;ci<t.clips.size()&&ci<p.sections.size();++ci){auto& c=t.clips[ci];if(p.sections[ci].type!=Section::main||c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<8||!fresh(ti,(int)ci))continue;
+            const long origin=std::lround(p.sectionStart((int)ci)*4);std::map<long,std::vector<size_t>> strokes;for(size_t i=0;i<c.notes.size();++i)strokes[gridStep(c.notes[i].start)].push_back(i);
+            std::vector<std::pair<unsigned,long>> leave;for(const auto& e:strokes){const long k=e.first;if(k%2==0||k<0||((accents.at(p,(int)ci,origin+k)>>(k%16))&1u)||strokes.count(k-1)==0)continue;   // (a 16th hung on an 8th: an ornament, never the figure's own push)
+                leave.push_back({(unsigned)(mix(seed^0x510e527fU^(std::uint32_t)(origin+k)*0x9e3779b1U^(std::uint32_t)ti*0x85ebca6bU)%1000),k});}
+            std::stable_sort(leave.begin(),leave.end());const size_t want=std::min(strokes.size()/3,(size_t)std::lround(strokes.size()*share));
+            std::vector<char> out(c.notes.size(),0);size_t gone=0;for(const auto& e:leave){if(gone>=want)break;for(size_t i:strokes[e.second])out[i]=1;++gone;}
+            if(gone){std::vector<Note> kept;for(size_t i=0;i<c.notes.size();++i)if(!out[i])kept.push_back(c.notes[i]);c.notes=std::move(kept);}}}
+}
+// THE TURN IS PLAYED BY THE COMP: at the end of a phrase the band leans on one new 16th (PhraseAccents), but the rhymes, the trades and
+// the room for the lead can take the keys' or the guitar's stroke away from it. Where that 16th is empty, a stroke the bar already
+// has moves there: the off-beat nearest to it (the one the turn displaces first), or the next beat struck early; only a bar thinner
+// than the one before strikes its last chord again. Never across a chord change or another stroke, never the downbeat. Read from
+// the clip and the harmony alone. The montuno, the guitar figure of Afro and Latin and the machine styles' loops stay.
+static void phraseTurn(Project& p,const std::function<bool(int,int)>& fresh){
+    if(isElectronicGenre(p.settings.genre)||isAfroLatinGenre(p.settings.genre)||p.tracks.size()<4)return;const PhraseAccents accents(p);
+    for(int ti:{0,3}){auto& t=p.tracks[(size_t)ti];if(t.locked||t.mute||t.instrument=="sample"||t.freeTimeline||(t.engine.pattern>=0&&!t.engine.patternAuto))continue;
+        for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<6||!fresh(ti,(int)ci))continue;
+            const double at=p.clipStart(ti,(int)ci),len=p.clipLength(ti,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0||std::abs(at-p.sectionStart(si))>.001)continue;
+            const auto h=activeHarmony(p,si);const auto oneChord=[&](long a,long b){const auto x=chordAtBeat(h,at+a/4.+.01),y=chordAtBeat(h,at+b/4.+.01);return x.rootPc==y.rootPc&&x.third==y.third&&x.fifth==y.fifth&&x.seventh==y.seventh;};
+            bool changed=false;const long origin=std::lround(at*4);
+            for(int bar=1;bar<p.sections[(size_t)si].bars-1;++bar){const unsigned cell=accents.at(p,si,origin+bar*16L),added=cell&~accents.home,left=accents.home&~cell;if(!added)continue;
+                for(int step=1;step<16;++step){if(!((added>>step)&1u))continue;const long to=bar*16L+step;if((to+1)/4.>=len)continue;
+                    if(p.settings.vocalsPresent&&sungBar(p,bar,int(origin/16)+bar))continue;
+                    std::stable_sort(c.notes.begin(),c.notes.end(),byStartPitch);
+                    std::map<long,std::vector<size_t>> strokes;bool keys=false;for(size_t i=0;i<c.notes.size();++i){keys=keys||c.notes[i].articulationKey;const long k=gridStep(c.notes[i].start);
+                        const auto prev=strokes.find(k-1);const bool rolled=prev!=strokes.end()&&c.notes[i].start-c.notes[prev->second.front()].start<.11;strokes[rolled?k-1:k].push_back(i);}   // (a strum is one stroke)
+                    if(keys||strokes.count(to))continue;
+                    // the stroke that moves: none of its own accents, nothing between it and the new place
+                    long from=-1;int best=1<<20;
+                    for(long k=std::max(bar*16L+1,to-3);k<=std::min(bar*16L+15,to+3);++k){if(!strokes.count(k)||!oneChord(k,to))continue;const bool beat=k%4==0;if(beat&&(k<to||k-to>2))continue;
+                        bool clear=true;for(long q=std::min(k,to)+1;q<std::max(k,to);++q)clear=clear&&!strokes.count(q);if(!clear)continue;
+                        const int cost=int(std::abs(k-to))*4+(beat?20:0)+(((left>>(k%16))&1u)?-16:((cell>>(k%16))&1u)?12:0);if(cost<best){best=cost;from=k;}}
+                    // how far this take plays from the grid on such a 16th (its swing), from its own strokes
+                    double swing=0;int heard=0;for(const auto& [k,v]:strokes)if((k-to)%2==0&&k%4!=0){swing+=c.notes[v.front()].start-k/4.;++heard;}swing=heard?swing/heard:0.;const double place=to/4.+swing;
+                    const auto after=strokes.upper_bound(to);
+                    if(from>=0){const auto moving=strokes[from];const double shift=place-c.notes[moving.front()].start;
+                        double room=len;for(auto it=after;it!=strokes.end();++it)if(it->first!=from){room=c.notes[it->second.front()].start;break;}
+                        for(size_t i=0;i<c.notes.size();++i){auto& n=c.notes[i];if(std::find(moving.begin(),moving.end(),i)==moving.end()&&n.start<place&&n.start+n.length>place&&shift<0)n.length=std::max(1./16.,place-n.start);}
+                        for(size_t i:moving){auto& n=c.notes[i];n.start+=shift;if(shift>0)n.length=std::max(1./16.,std::min(n.length,room-n.start));}
+                        changed=true;continue;}
+                    const auto count=[&](int b){int q=0;for(const auto& e:strokes)q+=e.first>=b*16L&&e.first<b*16L+16;return q;};
+                    if(count(bar)>=count(bar-1)||after==strokes.begin())continue;const auto source=std::prev(after);
+                    if(to-source->first<2||to-source->first>6||source->first<bar*16L||(after!=strokes.end()&&after->first-to<2)||!oneChord(source->first,to))continue;
+                    std::vector<Note> again;const double first=c.notes[source->second.front()].start;
+                    for(size_t i:source->second){auto n=c.notes[i];n.start=place+(n.start-first);n.length=.2;n.velocity=std::max(1,n.velocity-4);again.push_back(n);}
+                    for(auto& n:c.notes)if(n.start<place&&n.start+n.length>place)n.length=std::max(1./16.,place-n.start);
+                    c.notes.insert(c.notes.end(),again.begin(),again.end());changed=true;}}
+            if(changed)tidyNotes(c,len);}}
 }
 // ONE STROKE, NOT TWO: two passes can write the same key a hair apart (a straight attack and a swung one), heard as a click before
 // the chord. The same pitch struck again within an eighth of a beat is one note: the first attack, held to the end of the second.
@@ -7327,6 +7394,17 @@ static void joinFlams(Clip& c){
 // softer styles a tambourine or a shaker) and the pad doubles its top voice an octave up. Decided from the form and the genre, on
 // the lane's own take: any scope agrees. The kick is never touched.
 static int lastDropSection(const Project& p){int drops=0,last=-1;for(int k=0;k<(int)p.sections.size();++k)if(p.sections[(size_t)k].type==Section::drop){if(k==0||p.sections[(size_t)k-1].type!=Section::drop)++drops;last=k;}return drops>1?last:-1;}
+// THE LIFT ADDS ITS PLAYERS where the drums stay (Jackin', Afro, Latin): the played percussion was all there from the build-up's
+// first bar, so nothing arrived. The groove (kick, clap, hats, conga, the clave, Jackin's shaker) opens it; the shaker of Afro and Latin joins at the second quarter,
+// the tambourine, the ride and the bell at the half, Jackin's rim too. Every lane reads only itself.
+static void liftLayers(Project& p,Scope scope,int track,int section,int lastClip=-1){
+    const auto genre=Genre(normaliseGenre(p.settings.genre));if(genre!=Genre::jackinHouse&&!isAfroLatinGenre(p.settings.genre))return;
+    for(int si=0;si+1<(int)p.sections.size();++si){const auto& sec=p.sections[(size_t)si];if(sec.type!=Section::buildup||sec.bars<8||p.sections[(size_t)si+1].type!=Section::drop)continue;const double begin=p.sectionStart(si),finish=p.sectionStart(si+1);
+        for(const auto& [lane,quarter]:{std::pair{fgd::Lane::shaker,1},{fgd::Lane::tambourine,2},{fgd::Lane::ride,2},{fgd::Lane::cowbell,2},{fgd::Lane::rim,2}}){if(lane==(genre==Genre::jackinHouse?fgd::Lane::shaker:fgd::Lane::rim))continue;   // (Jackin's shuffled shaker is its groove, Latin's clave is its rim)
+            const int ti=4+(int)lane;if(ti>=(int)p.tracks.size())continue;auto& t=p.tracks[(size_t)ti];if(t.locked||(t.engine.pattern>=0&&!t.engine.patternAuto))continue;const double enters=begin+(finish-begin)*quarter/4.;
+            for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;const double at=p.clipStart(ti,(int)ci);if(at>=finish-1e-6||at+p.clipLength(ti,(int)ci)<=begin+1e-6)continue;
+                c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){const double b=at+n.start;return b>=begin-1./32.&&b<enters-1./32.;}),c.notes.end());}}}
+}
 static void finalDropLayer(Project& p,Scope scope,int track,int section,int lastClip){
     const int si=lastDropSection(p);if(si<0||(int)p.tracks.size()<16)return;const auto g=(Genre)normaliseGenre(p.settings.genre);using L=fgd::Lane;
     const bool soft=g==Genre::deepHouse||g==Genre::neoSoul||g==Genre::chill||g==Genre::latinHouse,garage=g==Genre::ukGarage;
@@ -7457,7 +7535,7 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
             // the performance the passes write depends on the effective humanize amount too (livePerformance plays it):
             // changing only HUMANIZE must reshape the take, never hand back the performance of the old amount
             const auto amount=std::uint64_t(std::llround(takeFeel(p.tracks[ti].engine.humanize,c.feel[2],p.settings.humanize)*1000.))*0x9e3779b97f4a7c15ULL;
-            const auto feelKey=(ti==leadTrack?std::uint64_t(p.tracks[ti].engine.humanizeSeed)<<32:0)^amount;
+            const auto feelKey=(ti==leadTrack?(std::uint64_t(p.tracks[ti].engine.humanizeSeed)<<32)^(std::uint64_t(std::llround(p.settings.bpm*100.))*0xc2b2ae3d27d4eb4fULL):0)^amount;   // (the lead's vibrato is written in Hz: another tempo, another bend lane)
             const auto source=engineOutput(c.notes)^vocalKey^identity(p).seed^feelKey^formKey;   // VOCALS PRESENT shapes the take: toggling it reshapes, never restores
             if(shaped&&c.bandSource==source&&ci<(*shaped)[(size_t)k].size()&&engineOutput((*shaped)[(size_t)k][ci])==c.bandResult){c.notes=(*shaped)[(size_t)k][ci];kept.insert({ti,(int)ci});}
             else if(freshIn(ti,(int)ci))c.bandSource=source;}}   // a clip this pass does not rewrite keeps its record
@@ -7572,6 +7650,10 @@ static void bandPasses(Project& p,const std::function<bool(int,int)>& freshIn,co
     tick("verseRoom");
     verseRhyme(p,fresh);
     tick("verseRhyme");
+    verseBandRoom(p,fresh);
+    tick("verseBandRoom");
+    phraseTurn(p,fresh);   // after the comp's rhymes and trades, before the theme: the call the piano hands to the guitar has the last word
+    tick("phraseTurn");
     bandTheme(p,fresh);
     tick("bandTheme");
     // after the band exchange, which looks for held chords in the breakdowns
@@ -7814,6 +7896,7 @@ static void claveLead(Project& p,const std::function<bool(int,int)>& fresh){
 // the song plan's phrase length for one section (in bars): what the verse comp rhymes over
 int songCharacterIndex(const Project& p){return (int)songCharacter(p.settings.seed,p.settings.genre);}
 unsigned songAccentCell(const Project& p){return accentCell(p.settings.seed,p.settings.genre);}
+unsigned phraseAccentCell(const Project& p,int section,int bar){return section<0||section>=(int)p.sections.size()?songAccentCell(p):PhraseAccents(p).at(p,section,std::lround(p.sectionStart(section)*4)+bar*16L);}
 double songDropTarget(const Project& p){return identity(p).dropTarget;}
 int sectionPhraseSpan(const Project& p,int section){if(section<0||section>=(int)p.sections.size())return 4;return identity(p).span(section);}
 void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
@@ -7826,7 +7909,7 @@ void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
     generateNotes(p,scope,track,section,seed,lastClip);
     verseDrumRoom(p,scope,track,section,lastClip,false);   // on the lanes as written, before the drummers' passes read one lane against another
     generateVocalChops(p,scope,track,section,seed,lastClip);
-    addSectionCrashes(p,scope,track,section);transitionMacros(p,scope,track,section,lastClip);shapeBuildups(p,scope,track,section,lastClip);preDropRisers(p,scope,track,section,lastClip);drummerFeel(p,scope,track,section,lastClip);playedDrums(p,scope,track,section,lastClip);latinBell(p,scope,track,section,lastClip);finalDropLayer(p,scope,track,section,lastClip);drummerHat(p,scope,track,section,lastClip);drummerSnare(p,scope,track,section,lastClip);hatExchange(p,scope,track,section,lastClip);playedBand(p,scope,track,section,lastClip);energyCurve(p,scope,track,section,lastClip);applyDropGaps(p,scope,track,section,lastClip);
+    addSectionCrashes(p,scope,track,section);transitionMacros(p,scope,track,section,lastClip);shapeBuildups(p,scope,track,section,lastClip);preDropRisers(p,scope,track,section,lastClip);drummerFeel(p,scope,track,section,lastClip);playedDrums(p,scope,track,section,lastClip);latinBell(p,scope,track,section,lastClip);finalDropLayer(p,scope,track,section,lastClip);liftLayers(p,scope,track,section,lastClip);drummerHat(p,scope,track,section,lastClip);drummerSnare(p,scope,track,section,lastClip);hatExchange(p,scope,track,section,lastClip);playedBand(p,scope,track,section,lastClip);energyCurve(p,scope,track,section,lastClip);applyDropGaps(p,scope,track,section,lastClip);
     {const auto fresh=[&](int ti,int ci){for(int k=0;k<4;++k)if(bandTracks[k]==ti){const auto& before=written[(size_t)k];return scope==Scope::song||ci>=(int)before.size()||before[(size_t)ci]!=p.tracks[(size_t)ti].clips[(size_t)ci].notes;}return false;};
      bandPasses(p,fresh,[&](int ti,int ci){return editableTake(p,scope,track,section,ti,ci,lastClip);},&written);}
     rhythmSection(p,scope,track,section,lastClip);   // last: the bass locks to the kick after the band passes have voiced around it
@@ -8182,7 +8265,7 @@ void applyGlobalFeel(Project& p,unsigned parameters){
     }
     // Apply the existing takes once; no new form, harmony, tempo or automation.
     std::array<std::vector<std::vector<Note>>,4> shaped;{const int bandTracks[4]{2,3,leadTrack,0};for(int k=0;k<4;++k)if(bandTracks[k]<(int)p.tracks.size())for(const auto& c:p.tracks[(size_t)bandTracks[k]].clips)shaped[(size_t)k].push_back(c.notes);}
-    generateNotes(p,Scope::song,0,0,0);verseDrumRoom(p,Scope::song,0,0,-1,false);generateVocalChops(p,Scope::song,0,0,0);addSectionCrashes(p,Scope::song,0,0);transitionMacros(p,Scope::song,0,0);shapeBuildups(p,Scope::song,0,0);preDropRisers(p,Scope::song,0,0);drummerFeel(p,Scope::song,0,0);playedDrums(p,Scope::song,0,0);latinBell(p,Scope::song,0,0,-1);finalDropLayer(p,Scope::song,0,0,-1);drummerHat(p,Scope::song,0,0,-1);drummerSnare(p,Scope::song,0,0,-1);hatExchange(p,Scope::song,0,0,-1);playedBand(p,Scope::song,0,0);energyCurve(p,Scope::song,0,0);applyDropGaps(p,Scope::song,0,0);bandPasses(p,[](int,int){return true;},[](int,int){return true;},&shaped);rhythmSection(p,Scope::song,0,0);bandTransitions(p,Scope::song,0,0,-1,shaped);overlapSectionChanges(p,Scope::song,0,0);generateParts(p,Scope::song,0,0);verseDrumRoom(p,Scope::song,0,0,-1,true);steadyKick(p,Scope::song,0,0,-1);lateKick(p,Scope::song,0,0,-1);
+    generateNotes(p,Scope::song,0,0,0);verseDrumRoom(p,Scope::song,0,0,-1,false);generateVocalChops(p,Scope::song,0,0,0);addSectionCrashes(p,Scope::song,0,0);transitionMacros(p,Scope::song,0,0);shapeBuildups(p,Scope::song,0,0);preDropRisers(p,Scope::song,0,0);drummerFeel(p,Scope::song,0,0);playedDrums(p,Scope::song,0,0);latinBell(p,Scope::song,0,0,-1);finalDropLayer(p,Scope::song,0,0,-1);liftLayers(p,Scope::song,0,0,-1);drummerHat(p,Scope::song,0,0,-1);drummerSnare(p,Scope::song,0,0,-1);hatExchange(p,Scope::song,0,0,-1);playedBand(p,Scope::song,0,0);energyCurve(p,Scope::song,0,0);applyDropGaps(p,Scope::song,0,0);bandPasses(p,[](int,int){return true;},[](int,int){return true;},&shaped);rhythmSection(p,Scope::song,0,0);bandTransitions(p,Scope::song,0,0,-1,shaped);overlapSectionChanges(p,Scope::song,0,0);generateParts(p,Scope::song,0,0);verseDrumRoom(p,Scope::song,0,0,-1,true);steadyKick(p,Scope::song,0,0,-1);lateKick(p,Scope::song,0,0,-1);
 }
 // Compare the written rhythm and intervals, ignoring key, velocity and feel.
 // Only the explicit New Take command searches for an alternative. Replaying a
