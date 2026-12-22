@@ -13,7 +13,7 @@ if [[ ${#sources[@]} -eq 0 ]]; then
   echo "No core sources listed in cmake/core-sources.txt" >&2
   exit 1
 fi
-"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Wpedantic -pthread \
   "${sources[@]}" \
   tests/CoreTests.cpp -o build/core/arranger-tests
 build/core/arranger-tests build/core

@@ -97,7 +97,7 @@ inline void verify(){
     }
     // Two different lead releases give the bass different reply rhythms.
     struct Reply {unsigned seed;int step,spacing;};
-    for(const auto& example:{Reply{108038u,54,3},Reply{169774u,59,4}}){
+    for(const auto& example:{Reply{108038u,54,3},Reply{31676u,55,7}}){
         auto song=newProject(deepHouseGenre);
         generate(song,Scope::song,0,0,example.seed);
         int si=0;

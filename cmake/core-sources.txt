@@ -19,3 +19,4 @@ ThirdParty/fasegrooveguitar/Source/engine/GrooveEngine.cpp
 ThirdParty/fasegroovelead/Source/engine/Lead.cpp
 ThirdParty/fasegroovelead/Source/engine/Generators.cpp
 ThirdParty/fasegroovelead/Source/engine/GrooveEngine.cpp
+Source/core/SongChoice.cpp

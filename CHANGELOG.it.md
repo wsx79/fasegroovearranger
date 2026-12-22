@@ -1,5 +1,17 @@
 # Novità — Fase Groove Arranger
 
+## 0.100.0
+
+- **GENERA sceglie.** Per ogni nuovo brano ne scrive sei e ne tiene uno: scarta quelli con un hook debole, un lead senza pause, un basso che raddoppia il piano, un drop più povero della strofa o parti che stridono, e fra quelli buoni preferisce il più lontano dagli ultimi otto brani generati. Richiede circa mezzo secondo. Lo stesso seme scrive sempre lo stesso brano; APPLY, NEW FEEL, le parti bloccate e i progetti salvati non passano mai dalla scelta.
+- **Un'idea sola per tutto il brano.** Il ritmo e il profilo dell'hook passano nella band: un frammento alla fine dell'intro, la frase intera nelle strofe, detta dalle tastiere o dalla chitarra e da tutte e due dalla seconda strofa, un ricordo nell'outro. In Techno ed Electro House l'accordo tenuto del breakdown si trasforma nel riff che sta per tornare. Afro e Latin conservano intere le loro figure.
+- **Il primo drop si apre sull'hook.** In alcuni brani, soprattutto Soulful, Deep e Neo Soul, la melodia entrava solo alla quinta battuta.
+- **L'ultimo drop torna a casa, poi va avanti.** Le prime battute riprendono il piano del primo drop, poi si sviluppa. Prima era quasi un altro piano.
+- **Il piano ha un pianista.** Una di quattro mani per brano, scelta dal seme fra quelle adatte allo stile: chi tiene gli accordi, chi li percuote, chi dice l'accordo con terza e settima e lascia la fondamentale al basso, chi canta una seconda melodia in cima. Gli stili elettronici, Afro e Latin conservano la loro scrittura.
+- **L'armonia cresce.** Dalla seconda strofa l'ultimo accordo prepara il ritorno al primo (una dominante; in Gospel e Neo Soul anche uno scivolamento da un semitono sopra o un ii-V). Deep, Chill, Afro, Latin e gli stili elettronici conservano i loro accordi lunghi e fermi.
+- **Con VOCE PRESENTE** l'hook del drop si sposta nelle battute che la voce lascia libere, dove prima restava qualche nota isolata: ora tre battute libere su quattro hanno una frase, prima due su cinque. Nella seconda strofa rispondono le tastiere o la chitarra al posto del lead.
+- **Il basso respira.** Nei brani incalzanti, aggressivi e sincopati, nell'ottava battuta di ogni sedici lascia alla batteria la seconda metà e rientra sul levare.
+- La cassa non cambia.
+
 ## 0.99.0
 
 - L'accento di fine frase arriva davvero alla band. Nella battuta che chiude la frase tastiere e chitarra perdevano spesso il colpo nuovo, soprattutto a metà battuta, perché la rima con la battuta d'apertura lo riscriveva. Ora, quando manca, un colpo già presente si sposta lì: la battuta non diventa più fitta. Nelle frasi di due battute la svolta arriva ogni quattro, così non diventa un nuovo loop.

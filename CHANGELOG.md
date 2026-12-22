@@ -1,5 +1,17 @@
 # Changelog — Fase Groove Arranger
 
+## 0.100.0
+
+- **GENERATE chooses.** For each new song it writes six and keeps one: it leaves aside those with a weak hook, a lead that never rests, a bass that doubles the piano, a drop thinner than the verse or parts that rub, and among the good ones it prefers the one furthest from the last eight songs you generated. It takes about half a second. The same seed still writes the same song; APPLY, NEW FEEL, a locked part and a saved project never go through the choice.
+- **One idea through the song.** The hook's rhythm and outline now pass through the band: a fragment at the end of the intro, the whole call in the verses, played by the keys or the guitar and by the two together from the second verse, a memory in the outro. In Techno and Electro House the held chord of the breakdown turns into the riff that is about to return. Afro and Latin keep their figures whole.
+- **The first drop opens on its hook.** In some songs, mostly Soulful, Deep and Neo Soul, the melody came in only at the fifth bar.
+- **The last drop comes home, then goes on.** Its first bars return to the piano of the first drop, then it develops. It used to be almost another piano.
+- **The piano has a player.** One of four hands per song, chosen by the seed among those that suit the style: one that sustains, a percussive one, one that says the chord with its third and seventh and leaves the root to the bass, one that sings a second melody on top. Electronic styles, Afro and Latin keep their writing.
+- **The harmony grows.** From the second verse on, the last chord prepares the return to the first (a dominant, in Gospel and Neo Soul also a slide from a semitone above or a ii-V). Deep, Chill, Afro, Latin and the electronic styles keep their long still chords.
+- **With VOCALS PRESENT** the drop's hook moves into the bars the voice leaves free, where a stray note used to remain: three free bars in four now hold a phrase, two in five before. In the second verse the keys or the guitar answer in place of the lead.
+- **The bass breathes.** In driving, aggressive and syncopated songs, in the eighth bar of every sixteen it leaves the second half of the bar to the drums and comes back on the off-beat.
+- The kick does not change.
+
 ## 0.99.0
 
 - The accent at a phrase end now reaches the band. In the bar that closes a phrase the keys and the guitar often lost the new stroke, mostly in the middle of the bar, because the rhyme with the opening bar wrote over it. Where it is missing, a stroke already there now moves to it: the bar gets no busier. In two-bar phrases the turn comes every four bars, so it does not become a new loop.

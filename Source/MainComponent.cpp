@@ -794,7 +794,14 @@ void MainComponent::regenerate(Scope scope,bool newTake){
     if(newTake&&seed==0)seed=1;
     if(scope==Scope::clip)ensureTimelineClip(false);
     const int target=scope==Scope::clip?clipIndex():selectedSection;
-    if(newTake)generateNewTake(project,scope,selectedTrack,target,seed);
+    // GENERATE on the whole song writes several and keeps one (SongChoice): the weak ones and those too close to the last songs heard are
+    // left aside. APPLY, one part alone and a reopened project never go through the choice.
+    if(newTake&&scope==Scope::song){
+        if(recentSongs.empty())recentSongs.push_back(songPrint(project));
+        composeSong(project,seed,recentSongs);recentSongs.push_back(songPrint(project));
+        if(recentSongs.size()>8)recentSongs.erase(recentSongs.begin());
+    }
+    else if(newTake)generateNewTake(project,scope,selectedTrack,target,seed);
     else generate(project,scope,selectedTrack,target,0);
     // A new song may bring a new form: keep the selection inside it.
     if(scope==Scope::song){selectedSection=std::clamp(selectedSection,0,(int)project.sections.size()-1);selectedClip=project.clipAtBeat(selectedTrack,project.sectionStart(selectedSection));selectionBeat=project.sectionStart(selectedSection)+1./1920.;editCursor=-1;}

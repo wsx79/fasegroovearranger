@@ -30,7 +30,7 @@ family genres: pick a key, chords and a groove, listen with the guide sounds, th
 - [Export](#4-exporting-midi-and-audio-to-your-daw)
 - [Saving and checking plugin presets](#saving-and-checking-plugin-presets)
 
-This guide is current for **0.99.0**. Screenshots accompany the procedures; some use English control names. The app’s **?** icon opens the same manual with search, contents and enlargeable images.
+This guide is current for **0.100.0**. Screenshots accompany the procedures; some use English control names. The app’s **?** icon opens the same manual with search, contents and enlargeable images.
 
 **0.57.0** writes the lead melody per genre: its own rhythms, phrases with motif, answer and cadence, stepwise or repeated or leaping lines in the style's balance. **0.56.0** makes the band play together (in Latin the piano montuno leads and guitar and lead answer in its gaps; in Afro guitar and lead take turns by phrase), voices strings and guitar around the lead and the bass, adds DEVELOP (answers to your own theme), VST articulation profiles, a path bar on every plugin editor, AUTO/TRIM badges, a readable mixer and clickable sources in Bus & Send. **0.55.0** makes the Mix and Mastering Assistants process the sound, not only the levels: per-track EQ, compressors inserted where missing, reverb and delay sends, the kick sidechain, and on the master an EQ, a glue compressor and a lookahead limiter that reaches the LUFS target under the dBTP ceiling (every change selectable, A/B and one Undo). **0.53.0** adds front-edge clip trimming and reads the tempo saved in loops (ACID, Apple loops, file names). **0.52.0** let the Studio edit stems and loops on the timeline: trims, speed and gain follow on the clip. **0.51.0** gave buttons and knobs a 3D hardware look and stops knobs and faders from following the mouse wheel. **0.50.0** brought fluid clip dragging with SNAP on/off and finer grids, audio clips from dropped files with tempo and key detection, section Energy, and a Target duration that builds the song to the requested length.
 
@@ -98,7 +98,7 @@ Downloads and staging remain in `Downloads/Fase Groove Arranger updates`, or Doc
 6. Return with **< ARRANGEMENT**. Select **Piano** and choose **BUILT-IN**, **SAMPLE** or **VST / AU** in the inspector. With a built-in sound, the track gear opens the original musical panel; with a VST instrument it opens its editor; with a sample it opens the sampler in **Studio**. The tooltip identifies the destination.
 7. Click **SAVE**, name the project, then **EXPORT** for WAV, MP3 or MIDI.
 
-Want another take? **REGENERATE TRACK** changes just the selected instrument; **REGENERATE CLIP** changes only that track in that section. **UNDO** takes you back to the previous attempt.
+Want another take? **REGENERATE TRACK** changes just the selected instrument; **REGENERATE CLIP** changes only that track in that section. **UNDO** takes you back to the previous attempt. **GENERATE SONG** writes six versions and keeps the best, preferring the one furthest from the last songs you generated.
 
 > Found a part you like? Open its panel and enable **LOCK TRACK** or **LOCK CLIP** before trying other takes.
 
@@ -532,7 +532,7 @@ Click a lane to add a gesture on that bar's chord. Its notes select and move tog
 
 ### Who carries the progression?
 
-**VOCALS PRESENT** in the main arrangement toolbar arranges for a singer you add later in another DAW (no voice is generated): in verses the lead and the solo guitar answer between the vocal phrases, keys, strings and guitar re-voice their top notes below the voice's presence range (a top note folds an octave down into the chord, or drops out when that would rub against a note already sounding). Right-click it to choose where the singer sings: **Bars 1-2 of every 4**, **Bars 3-4 of every 4**, **Bars 1-4 of every 8** or **Where the imported vocal sings** (after ARRANGE FROM VOCAL).
+**VOCALS PRESENT** in the main arrangement toolbar arranges for a singer you add later in another DAW (no voice is generated): in verses the lead and the solo guitar answer between the vocal phrases (from the second verse the keys, or the guitar, too), in drops the hook plays in the bars left free, keys, strings and guitar re-voice their top notes below the voice's presence range (a top note folds an octave down into the chord, or drops out when that would rub against a note already sounding). Right-click it to choose where the singer sings: **Bars 1-2 of every 4**, **Bars 3-4 of every 4**, **Bars 1-4 of every 8** or **Where the imported vocal sings** (after ARRANGE FROM VOCAL).
 
 **ARRANGE FROM VOCAL** (GENERATE menu ▾) fits the song to a vocal you imported: drop the vocal WAV (a guide or an a cappella, at the song's tempo) on an audio track, select that track and choose it. Each run (and REGENERATE on the vocal track) is a new take: other chords that hold the melody and new parts for the unlocked tracks. The arranger finds the sung notes, the key and the bars the voice sings in, then:
 - sets the song's key; in every section where the voice sings at least two bars, writes four chords (one per bar, repeating) that hold the melody: the notes on the beat and the long notes count most, notes a semitone above a chord tone are avoided;

@@ -6,6 +6,7 @@
 #include "AudioEngine.h"
 #include "AudioReference.h"
 #include "ProjectIO.h"
+#include "core/SongChoice.h"
 #include "StudioIO.h"
 #include "DawTheme.h"
 #include "InstrumentPanel.h"
@@ -302,6 +303,7 @@ public:
     void togglePlayback();
     void toggleMetronome();
     void regenerate(Scope,bool newTake=true);
+    std::vector<SongPrint> recentSongs;   // the last songs GENERATE gave, so the next one is another song (this session only)
     void showGenerateMenu();
     // Cached views of derived song data: chord names and length are asked for from
     // paint() and the 20 Hz timer, and both were rebuilt from scratch every time.
