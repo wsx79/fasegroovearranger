@@ -258,13 +258,14 @@ int main(int argc,char** argv){try{
     if(argc==2&&std::string(argv[1])=="--harmony-recheck"){harmonyrecheck::verify();std::cout<<"Harmony recheck passed\n";return 0;}
     if(argc>=2&&std::string(argv[1])=="--arrangement-review"){arrangementchecks::verify(argc>2?argv[2]:"");std::cout<<"All-genre arrangement regressions passed\n";return 0;}
     if(argc==2&&std::string(argv[1])=="--musical-review"){musicalchecks::verify();std::cout<<"All-genre musical regressions passed\n";return 0;}
+    if(argc==2&&std::string(argv[1])=="--band-review"){musicalchecks::verifyBand();std::cout<<"All-genre band regressions passed\n";return 0;}
     deepauditchecks::verify();
     if(argc==2&&std::string(argv[1])=="--deep-audit"){std::cout<<"Deep audit core regressions passed\n";return 0;}
     globalfeelchecks::verify();
     verifyAuditRegressions();
     verifySectionDevelopment();
     verifyHarmonyAudit();
-    // (musicalchecks run as their own test, musical_review, beside this one)
+    // (musicalchecks run as their own tests, musical_review and band_review, beside this one)
     verifyRearrange();
     verifyAuditFixes();
     verifyLeadIntegration();verifyEngineIntegration();verifyExtensionRoundTrip();verifyReviewFixes();verifyReviewFixes2();verifySectionChordCycle();verifyLibraryNames();verifyVocalArrangement();verifyTempoLane();verifyAfroDrums();fixchecks::verifyUserReportedFixes();verifyRegeneration();verifyTimelineEditing();verifyClubEdgeCases();verifyClubSeedCases();verifyGuitarAudibility();verifyGenreIdentity();

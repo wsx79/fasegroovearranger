@@ -497,7 +497,7 @@ playButton.setTooltip(tr("Start or pause playback."));stopButton.setTooltip(tr("
     startTimerHz(20);
 }
 MainComponent::~MainComponent(){
-    cancelSampleImport();
+    cancelSampleImport();cancelSongJob(nullptr);   // (a song being written has nowhere to go)
     masteringAssistantWindow.reset();
     mixAssistantWindow.reset();
     acceptTargetEdit=false;
@@ -715,7 +715,7 @@ return false;
         }
         fixture();const auto beforeDrag=json();undoStack.clear();redoStack.clear();densitySlider.onDragStart();densitySlider.setValue(25,juce::sendNotificationSync);densitySlider.setValue(85,juce::sendNotificationSync);const bool queued=pendingGlobalFeel!=0&&undoStack.size()==1;densitySlider.onDragEnd();const auto dragged=json();undo(false);const bool gesture=queued&&pendingGlobalFeel==0&&json()==beforeDrag;undo(true);feelOk=feelOk&&gesture&&json()==dragged;report+=juce::String(gesture?"PASS ":"FAIL ")+"coalesced drag applies final value and keeps one Undo\n";
         for(auto scope:{Scope::song,Scope::section,Scope::track,Scope::clip}){
-            fixture();project.tracks[1].locked=false;project.tracks[2].clips[0].locked=false;changed();const auto before=project.settings;regenerate(scope,true);
+            fixture();project.tracks[1].locked=false;project.tracks[2].clips[0].locked=false;changed();const auto before=project.settings;regenerate(scope,true);waitForSong();
             const bool moved=std::lround(before.density*100)!=std::lround(densitySlider.getValue())&&std::lround(before.swing*100)!=std::lround(swingSlider.getValue())&&std::lround(before.humanize*100)!=std::lround(humanizeSlider.getValue());
             const bool synced=std::abs(densitySlider.getValue()-project.settings.density*100)<.01&&std::abs(swingSlider.getValue()-project.settings.swing*100)<.01&&std::abs(humanizeSlider.getValue()-project.settings.humanize*100)<.01;
             feelOk=feelOk&&moved&&synced;report+=juce::String(moved&&synced?"PASS ":"FAIL ")+"fresh regeneration updates the three visible knob positions, scope="+juce::String((int)scope)+"\n";

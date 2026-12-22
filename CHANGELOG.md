@@ -1,5 +1,22 @@
 # Changelog — Fase Groove Arranger
 
+## 0.103.0
+
+- **GENERATE works aside.** The six versions are written on a copy: the window stays free and the open song does not change until the new one is ready. **Escape** stops it. If you edit something meanwhile your song stays, and a message says so. UNDO always brings the previous song back, plugins in place.
+- **Another version of the same song.** In the menu beside GENERATE SONG, **ANOTHER VERSION OF THIS SONG** plays the versions that were left aside, best first, until you change the song.
+- **A choice that hears more.** A fault (a missing bass, an empty bar, a note that rubs and never moves) rules a version out; everything else is taste, weighed differently for each of the 16 genres and for the song's character. GENERATE now reads how long notes last and not only where they start, real silence, the lead's register, all the drums phrase by phrase, how the bass crosses the kick, the voices that resolve and the ones that rub, and three kinds of hook: the riff that insists, the open phrase, the line you can sing. A drop may be barer than its verse and still land.
+- **Songs further apart.** The comparison with the last eight covers the whole song: chord path, break, entries, last drop. The same song in another key counts as the same song.
+- **Keys and guitar leave the melody its register**, or the singer's, in verses and drops. The semitones that stayed against the lead are almost all gone.
+- **Gospel, Soulful, Neo Soul, Chill:** the piano's inner voices hold a note back and resolve it by step onto the chord.
+- **Piano House, '90s House, Dance Stabs:** the piano's second phrase answers the first instead of copying it.
+- **One swing for all.** Lead, keys, guitar and hats carry the same swing in Piano House, Jackin' House, UK Garage and the other genres that swing. The lead often stayed straight before.
+- **Jackin' Piano:** short and held notes answer each other, phrase by phrase.
+- **Disco House:** the guitar no longer stops for whole bars in the drops, plays softer where the bass syncopates and stays above it.
+- **Afro and Latin House:** the percussion's soft strokes no longer cover the bass's syncopations. In Latin the guitar marks the clave better at the edges of the sections.
+- **Techno:** bass and shaker loop over eight bars and one thing at a time moves. **Electro House:** the bass answers the riff every sixteen bars.
+- **Deep House and Chill:** in the last drop the loop sometimes changes one chord every second time round.
+- The kick does not change.
+
 ## 0.102.0
 
 - **Order under the theme.** When the band states the hook, keys, guitar and lead could strike the same off-beat 16th together, mostly in Disco House. The limit of two parts at once (three in Afro and Latin) is now checked again on the finished parts, theme and phrase endings included.

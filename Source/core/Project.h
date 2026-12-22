@@ -319,6 +319,7 @@ void generate(Project&, Scope scope = Scope::song, int track = 0, int section = 
 // Instrument-panel edits re-render the stored takes (zero seed) of the edited
 // track. Harmony edits (key, scale, chords, voicing...) also re-render the other
 // harmonic parts that follow the chords: piano, bass, strings and guitar. Locks hold.
+std::vector<int> listeningOrder(const Project&);   // the tracks in the order they are written one by one: the parts others listen to first
 void applyInstrumentChange(Project&, int track, bool harmony);
 // Header edits explicitly take precedence on unlocked generated tracks.
 enum FeelParameter : unsigned { densityFeel=1, swingFeel=2, humanizeFeel=4 };

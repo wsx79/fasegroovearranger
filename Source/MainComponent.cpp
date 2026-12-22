@@ -673,6 +673,7 @@ void MainComponent::showGenerateMenu(){
     juce::PopupMenu menu;
     // The main button already generates the song: the menu lists the other scopes.
     menu.addSectionHeader(tr("GENERATE SONG"));
+    menu.addItem(10,tr("ANOTHER VERSION OF THIS SONG"),!songJob&&songChoice&&songChoiceRevision==editRevision,false);
     menu.addItem(2,tr("REGENERATE TRACK"),true,false);
     menu.addItem(3,tr("REGENERATE SECTION"),true,false);
     menu.addItem(4,tr("REGENERATE CLIP"),true,false);
@@ -686,7 +687,7 @@ void MainComponent::showGenerateMenu(){
             if(id==1)safe->regenerate(Scope::song);
             else if(id==2)safe->regenerate(Scope::track,safe->page!=Page::instrument);
             else if(id==3)safe->regenerate(Scope::section);
-            else if(id==5)safe->arrangeFromVocal();else if(id==6)safe->vocalToMidi();else if(id==7)safe->grooveFromAudio();else if(id==8)safe->chordsFromAudio();else if(id==9)safe->formFromReference();
+            else if(id==10)safe->secondChoice();else if(id==5)safe->arrangeFromVocal();else if(id==6)safe->vocalToMidi();else if(id==7)safe->grooveFromAudio();else if(id==8)safe->chordsFromAudio();else if(id==9)safe->formFromReference();
             else safe->regenerate(Scope::clip,safe->page!=Page::instrument);
         });
 }
@@ -740,7 +741,7 @@ void MainComponent::arrangeFromVocal(){
     auto seed=(std::uint32_t)juce::Random::getSystemRandom().nextInt();if(seed==0)seed=1;
     checkpoint();const int sections=fitToVocal(project,all,seed);
     const auto drumSeed=seed|1u;
-    for(int ti=0;ti<(int)project.tracks.size();++ti){const auto& t=project.tracks[(size_t)ti];
+    for(int ti:listeningOrder(project)){const auto& t=project.tracks[(size_t)ti];
         if(t.locked||(ti>=trackCount&&!t.vocalChops&&t.part<=0))continue;   // Sub bass and Counter melody follow the new chords too
         const bool audioTake=t.freeTimeline&&t.instrument=="sample"&&std::any_of(t.clips.begin(),t.clips.end(),[](const Clip& c){return c.audioOffset>=0;});
         if(audioTake)continue;
@@ -787,31 +788,67 @@ void MainComponent::regenerate(Scope scope,bool newTake){
     if(loadingPlugin)return;
     // REGENERATE on an audio take: a new arrangement around the same voice (the audio itself never changes)
     if(scope==Scope::track&&newTake&&vocalTrackSelected()){arrangeFromVocal();return;}
-    const auto oldKey=project.settings.key;
-    // Playback keeps running: the engine swaps in the new notes and restrikes only what changed.
-    checkpoint();
     auto seed=newTake?(std::uint32_t)juce::Random::getSystemRandom().nextInt():0u;
     if(newTake&&seed==0)seed=1;
-    if(scope==Scope::clip)ensureTimelineClip(false);
-    const int target=scope==Scope::clip?clipIndex():selectedSection;double choiceSeconds=0;
     // GENERATE on the whole song writes several and keeps one (SongChoice): the weak ones and those too close to the last songs heard are
-    // left aside. APPLY, one part alone and a reopened project never go through the choice.
+    // left aside. It works on a copy, away from the window. APPLY, one part alone and a reopened project never go through the choice.
     if(newTake&&scope==Scope::song){
+        if(songJob){message(tr("Writing the new song...")+"  "+tr("Press Escape to stop. The open song does not change."));return;}
         if(recentSongs.empty())recentSongs.push_back(songPrint(project));
-        const auto began=juce::Time::getMillisecondCounterHiRes();
-        composeSong(project,seed,recentSongs);choiceSeconds=(juce::Time::getMillisecondCounterHiRes()-began)/1000.;recentSongs.push_back(songPrint(project));
-        if(recentSongs.size()>8)recentSongs.erase(recentSongs.begin());
+        startSongJob(songDraft(project),seed,songCandidates);return;
     }
-    else if(newTake)generateNewTake(project,scope,selectedTrack,target,seed);
+    cancelSongJob("The new song was not needed any more: the open song changed.");
+    // Playback keeps running: the engine swaps in the new notes and restrikes only what changed.
+    checkpoint();
+    if(scope==Scope::clip)ensureTimelineClip(false);
+    const int target=scope==Scope::clip?clipIndex():selectedSection;
+    if(newTake)generateNewTake(project,scope,selectedTrack,target,seed);
     else generate(project,scope,selectedTrack,target,0);
     // A new song may bring a new form: keep the selection inside it.
     if(scope==Scope::song){selectedSection=std::clamp(selectedSection,0,(int)project.sections.size()-1);selectedClip=project.clipAtBeat(selectedTrack,project.sectionStart(selectedSection));selectionBeat=project.sectionStart(selectedSection)+1./1920.;editCursor=-1;}
     arrangement.selectedClips.clear();piano.clearSelection();changed();fitGeneratedView();
     if(newTake&&instrumentIsOpen())instrumentPanel.rebuildAsync();
-    if(newTake&&scope==Scope::song)
-        message(tr(project.settings.key!=oldKey?"New key, tempo, form and patterns ready. Undo restores the previous song.":"New patterns ready. Locked harmonic parts keep the key and progression. Unlock them for a new harmony.")
-            +"  "+tr("Versions written and compared")+": "+juce::String(songCandidates)+" ("+juce::String(choiceSeconds,1)+" s)");   // what the choice cost on this machine
-    else message("New part ready. Locks were kept. Undo restores the previous notes.");
+    message("New part ready. Locks were kept. Undo restores the previous notes.");
+}
+juce::String MainComponent::compositionOf(Project& p){return juce::JSON::toString(projectJson(songDraft(p)),true,17);}
+// The notes are compared as they are and only the rest is written out: on a song of a thousand bars the window waits a few milliseconds.
+bool MainComponent::sameComposition(Project& a,Project& b){
+    if(a.tracks.size()!=b.tracks.size())return false;for(size_t t=0;t<a.tracks.size();++t)if(!(a.tracks[t].clips==b.tracks[t].clips))return false;
+    const auto frame=[](Project& p){auto bare=songDraft(p);for(auto& t:bare.tracks)t.clips.clear();return juce::JSON::toString(projectJson(bare),true,17);};return frame(a)==frame(b);
+}
+void MainComponent::startSongJob(Project draft,std::uint32_t seed,int candidates){
+    const juce::Component::SafePointer<MainComponent> safe(this);const auto id=++songJobId;songJobRevision=editRevision;
+    songJob=std::make_unique<SongJob>(std::move(draft),seed,recentSongs,candidates,[safe,id](std::shared_ptr<SongJob::Result> result){if(safe&&id==safe->songJobId&&safe->songJob)safe->finishSongJob(result);});
+    if(!songJob->startThread()){songJob.reset();message("The new song could not be written. Try again.",true);return;}
+    message(tr("Writing the new song...")+"  "+tr("Press Escape to stop. The open song does not change."));
+}
+void MainComponent::cancelSongJob(const char* reason){if(!songJob)return;++songJobId;retiredJobs.retire(std::move(songJob));if(reason)message(reason);}
+bool MainComponent::waitForSong(int milliseconds){const auto until=juce::Time::getMillisecondCounterHiRes()+milliseconds;while(songJob&&juce::Time::getMillisecondCounterHiRes()<until)juce::MessageManager::getInstance()->runDispatchLoopUntil(10);return songJob==nullptr;}
+void MainComponent::finishSongJob(const std::shared_ptr<SongJob::Result>& result){
+    retiredJobs.retire(std::move(songJob));flushGlobalFeel();
+    // the song was written from the project as it was: an edit, an undo, another project or a recording since then keeps what is open
+    if(editRevision!=songJobRevision||editingRestricted()||loadingPlugin||restoringProject||!sameComposition(project,result->before)){message("The song changed while the new one was being written, so nothing was replaced. Press GENERATE SONG again.");return;}
+    const auto oldKey=project.settings.key;const bool second=result->choice.entries.size()<2;
+    // Playback keeps running: the engine swaps in the new notes and restrikes only what changed.
+    checkpoint();{auto next=std::move(result->song);result->song=Project{};adoptPluginStates(next,project);project=std::move(next);}
+    recentSongs.push_back(result->choice.entries.empty()?songPrint(project):result->choice.entries[0].print);if(recentSongs.size()>8)recentSongs.erase(recentSongs.begin());
+    // A new song may bring a new form: keep the selection inside it.
+    selectedSection=std::clamp(selectedSection,0,(int)project.sections.size()-1);selectedClip=project.clipAtBeat(selectedTrack,project.sectionStart(selectedSection));selectionBeat=project.sectionStart(selectedSection)+1./1920.;editCursor=-1;
+    arrangement.selectedClips.clear();piano.clearSelection();changed();fitGeneratedView();if(instrumentIsOpen())instrumentPanel.rebuildAsync();
+    if(!second){songChoice=result;songChoiceNext=1;}songChoiceRevision=editRevision;
+    if(second){message("Another version of the same choice. Undo restores the previous song.");return;}
+    message(tr(project.settings.key!=oldKey?"New key, tempo, form and patterns ready. Undo restores the previous song.":"New patterns ready. Locked harmonic parts keep the key and progression. Unlock them for a new harmony.")
+        +"  "+tr("Versions written and compared")+": "+juce::String((int)result->choice.entries.size())+" ("+juce::String(result->seconds,1)+" s)");   // what the choice cost on this machine
+}
+// The versions GENERATE left aside, best first, written from the project it started from: to hear what the choice was between.
+void MainComponent::secondChoice(){
+    flushGlobalFeel();if(editingRestricted()||loadingPlugin||songJob)return;
+    if(!songChoice||songChoiceRevision!=editRevision||songChoice->choice.entries.size()<2){message("Press GENERATE SONG first: the other versions are there until you change the song.");return;}
+    if(songChoiceNext>=songChoice->choice.entries.size())songChoiceNext=0;   // round to the first again
+    const auto seed=songChoice->choice.entries[songChoiceNext++].seed;auto draft=songChoice->before;
+    const juce::Component::SafePointer<MainComponent> safe(this);const auto id=++songJobId;songJobRevision=editRevision;
+    songJob=std::make_unique<SongJob>(std::move(draft),seed,std::vector<SongPrint>{},1,[safe,id](std::shared_ptr<SongJob::Result> result){if(!safe||id!=safe->songJobId||!safe->songJob)return;result->before=songDraft(safe->project);safe->finishSongJob(result);});
+    if(!songJob->startThread()){songJob.reset();message("The new song could not be written. Try again.",true);}
 }
 void MainComponent::modifySelected(std::function<void(Clip&)> action){
     if(page==Page::editor&&!piano.showActiveNotes)return;
@@ -1146,7 +1183,7 @@ bool MainComponent::keyPressed(const juce::KeyPress& k){
     if(k.getKeyCode()==juce::KeyPress::F11Key){applyFullScreen(!appFullScreen);return true;}
     if(pluginSettings.isVisible()){if(k==juce::KeyPress::escapeKey)pluginSettings.setVisible(false);return true;}
     if(pluginBrowser.isVisible()){if(k==juce::KeyPress::escapeKey)pluginBrowser.setVisible(false);return true;}
-    if(k==juce::KeyPress::escapeKey){if(appFullScreen){applyFullScreen(false);return true;}if(updateOverlay.isVisible()){updateOverlay.setVisible(false);return true;}if(options.isVisible()){options.setVisible(false);return true;}showArrangement();return true;}
+    if(k==juce::KeyPress::escapeKey){if(songJob){cancelSongJob("Stopped. The open song has not changed.");return true;}if(appFullScreen){applyFullScreen(false);return true;}if(updateOverlay.isVisible()){updateOverlay.setVisible(false);return true;}if(options.isVisible()){options.setVisible(false);return true;}showArrangement();return true;}
     if(k==juce::KeyPress::spaceKey){if(audio.isRecording()||audio.isAudioRecording())stopPlaybackAndRecording();else togglePlayback();return true;}
     if(editingRestricted())return true;
     if(k==juce::KeyPress::homeKey){seekTimeline(0);return true;}

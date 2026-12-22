@@ -731,7 +731,7 @@ return false;
         if(auto* label=dynamic_cast<juce::Label*>(trackInspector.findChildWithID("track-name"))){label->setText("La mia melodia",juce::sendNotificationSync);ok=ok&&project.tracks[(size_t)added].name=="La mia melodia";if(instrumentIsOpen())ok=ok&&instrumentPort.getTopLevelComponent()->getName().contains("La mia melodia");}else ok=false;
         ok=ok&&piano.verifyEditing();clip().notes={{0,1,72,100,0},{2,.5,76,91,0}};changed();
         const auto written=project.tracks[(size_t)added].clips;
-        regenerate(Scope::song);ok=ok&&project.tracks[(size_t)added].clips==written;
+        regenerate(Scope::song);ok=ok&&waitForSong()&&project.tracks[(size_t)added].clips==written;
         Project restored;ok=ok&&projectFromJson(projectJson(project),restored).wasOk()&&restored.tracks[(size_t)added].clips==written&&restored.tracks[(size_t)added].name=="La mia melodia";
         showArrangement();const auto mainPage=page;showInstrument();ok=ok&&page==mainPage&&instrumentIsOpen()&&instrumentPanel.layoutProblems().isEmpty();
         stage("manual MIDI editing, rename, generation isolation, save/load, add undo/redo and detached panel");
@@ -752,8 +752,16 @@ return false;
         ok=ok&&pianoPort.getViewPositionX()==0&&piano.pixelsPerBeat<160&&piano.leftMargin()+clipLength()*piano.pixelsPerBeat<=pianoPort.getWidth();
         piano.pixelsPerBeat=160;regenerate(Scope::clip,false);ok=ok&&piano.pixelsPerBeat<160&&pianoPort.getViewPositionX()==0;
         int lowest=127,highest=0;for(const auto& n:clip().notes){lowest=std::min(lowest,n.pitch);highest=std::max(highest,n.pitch);}ok=ok&&piano.lowNote<=lowest&&piano.highNote>=highest;
-        showArrangement();arrangement.pixelsPerBar=160;regenerate(Scope::song);ok=ok&&arrangement.pixelsPerBar<160&&arrangementPort.getViewPositionX()==0;
+        showArrangement();arrangement.pixelsPerBar=160;regenerate(Scope::song);ok=ok&&waitForSong()&&arrangement.pixelsPerBar<160&&arrangementPort.getViewPositionX()==0;
         stage("regeneration fits horizontal clip/song zoom and the generated pitch range");
+        // GENERATE SONG works on a copy: Escape, an edit and an undo meanwhile leave the open song alone; the other versions of a choice can be heard
+        {const auto open=compositionOf(project);const auto undos=undoStack.size();
+         regenerate(Scope::song);ok=ok&&songJob!=nullptr&&compositionOf(project)==open&&undoStack.size()==undos;regenerate(Scope::song);keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+         juce::MessageManager::getInstance()->runDispatchLoopUntil(1500);ok=ok&&!songJob&&compositionOf(project)==open&&undoStack.size()==undos;
+         regenerate(Scope::song);checkpoint();project.settings.bpm+=1;changed();const auto edited=compositionOf(project);ok=ok&&waitForSong()&&compositionOf(project)==edited;undo(false);ok=ok&&compositionOf(project)==open;
+         project.tracks[1].instrumentState="held";regenerate(Scope::song);ok=ok&&waitForSong()&&compositionOf(project)!=open&&project.tracks[1].instrumentState=="held";project.tracks[1].instrumentState.clear();const auto first=compositionOf(project);
+         secondChoice();ok=ok&&waitForSong()&&compositionOf(project)!=first;undo(false);ok=ok&&compositionOf(project)==first;undo(false);}
+        stage("the new song is written on a copy: stopped by Escape, left aside after an edit, one undo step, another version on request");
         project=newProject(1);project.sections={{Section::main,4,"Main"}};project.normalise();selectedTrack=0;selectedSection=0;selectedClip=-1;changed();showInstrument();
         juce::ComboBox* extensions=nullptr;for(auto* child:instrumentPanel.getChildren())if(child->getProperties()["fgaControl"].toString()=="Extensions")extensions=dynamic_cast<juce::ComboBox*>(child);
         if(extensions){extensions->setSelectedItemIndex(1,juce::sendNotificationSync);extensions->setSelectedItemIndex(0,juce::sendNotificationSync);const auto triads=project.tracks[0].clips[0].notes;ok=ok&&project.settings.extension==0;extensions->setSelectedItemIndex(2,juce::sendNotificationSync);ok=ok&&project.settings.extension==2&&project.tracks[0].clips[0].notes!=triads;extensionBox.setSelectedItemIndex(0,juce::sendNotificationSync);ok=ok&&project.settings.extension==0&&project.tracks[0].clips[0].notes==triads;}else ok=false;

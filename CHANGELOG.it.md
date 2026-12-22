@@ -1,5 +1,22 @@
 # Novità — Fase Groove Arranger
 
+## 0.103.0
+
+- **GENERA lavora in disparte.** Le sei versioni si scrivono su una copia: la finestra resta libera e il brano aperto non cambia finché quello nuovo non è pronto. **Esc** ferma. Se nel frattempo modifichi qualcosa, il tuo brano resta e un messaggio te lo dice. ANNULLA riporta sempre il brano di prima, con i plugin al loro posto.
+- **Un’altra versione dello stesso brano.** Nel menu accanto a GENERA BRANO, **UN’ALTRA VERSIONE DI QUESTO BRANO** fa sentire le versioni lasciate da parte, dalla migliore in poi, finché non modifichi il brano.
+- **Una scelta che ascolta di più.** Un difetto (un basso che manca, una battuta vuota, una nota che stride e non si muove) scarta la versione; tutto il resto è gusto, pesato in modo diverso per ciascuno dei 16 generi e per il carattere del brano. GENERA ora legge la durata delle note e non solo gli attacchi, il silenzio vero, il registro del lead, tutta la batteria frase per frase, come il basso attraversa la cassa, le voci che si sciolgono e quelle che stridono, e tre tipi di hook: il riff che insiste, la frase aperta, la linea che si canta. Un drop può essere più spoglio della strofa e arrivare lo stesso.
+- **Brani più lontani tra loro.** Il confronto con gli ultimi otto vale per tutto il brano: giro di accordi, break, ingressi degli strumenti, ultimo drop. Lo stesso brano in un’altra tonalità conta come lo stesso brano.
+- **Tastiere e chitarra lasciano il registro alla melodia**, o alla voce, nelle strofe e nei drop. I semitoni che restavano addosso al lead sono spariti quasi del tutto.
+- **Gospel, Soulful, Neo Soul, Chill:** le voci interne del piano trattengono una nota e la risolvono di grado sull’accordo.
+- **Piano House, '90s House, Dance Stabs:** la seconda frase del piano risponde alla prima invece di copiarla.
+- **Swing in comune.** Lead, tastiere, chitarra e charleston portano lo stesso swing in Piano House, Jackin' House, UK Garage e negli altri generi con swing. Prima il lead restava spesso dritto.
+- **Jackin' Piano:** note corte e tenute rispondono tra loro, frase per frase.
+- **Disco House:** la chitarra non si ferma più per battute intere nei drop, suona più piano dove il basso sincopa e resta sopra di lui.
+- **Afro e Latin House:** i colpi leggeri delle percussioni non coprono più le sincopi del basso. Nella Latin la chitarra segna meglio la clave ai bordi delle sezioni.
+- **Techno:** basso e shaker girano su otto battute e una cosa alla volta si muove. **Electro House:** il basso risponde al riff ogni sedici battute.
+- **Deep House e Chill:** nell’ultimo drop il giro cambia un accordo, a volte, ogni secondo passaggio.
+- La cassa non cambia.
+
 ## 0.102.0
 
 - **Ordine sotto il tema.** Quando la band dice l’hook, tastiere, chitarra e lead potevano colpire insieme lo stesso sedicesimo in levare, soprattutto nella Disco House. Il limite di due parti insieme (tre in Afro e Latin) ora viene ricontrollato sulle parti finite, compresi il tema e le chiusure di frase.

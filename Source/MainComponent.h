@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include "RetiredJobs.h"
+#include "SongJob.h"
 #include "SampleImport.h"
 #include "AudioEngine.h"
 #include "AudioReference.h"
@@ -303,6 +304,17 @@ public:
     void togglePlayback();
     void toggleMetronome();
     void regenerate(Scope,bool newTake=true);
+    // GENERATE SONG on a worker: one at a time, replaced only if the project is still the one it started from.
+    void startSongJob(Project draft,std::uint32_t seed,int candidates);
+    void finishSongJob(const std::shared_ptr<SongJob::Result>&);
+    void cancelSongJob(const char* reason);
+    bool waitForSong(int milliseconds=60000);   // self-tests only: runs the message loop until the song is in place
+    void secondChoice();                          // the runner-up of the last GENERATE, while the project is still that song
+    static bool sameComposition(Project&,Project&);
+    static juce::String compositionOf(Project&);  // what the worker's copy must still match: everything but the plugin states
+    std::unique_ptr<SongJob> songJob;
+    std::uint64_t songJobId=0,songJobRevision=0,songChoiceRevision=0;
+    std::shared_ptr<SongJob::Result> songChoice;size_t songChoiceNext=1;
     std::vector<SongPrint> recentSongs;   // the last songs GENERATE gave, so the next one is another song (this session only)
     void showGenerateMenu();
     // Cached views of derived song data: chord names and length are asked for from

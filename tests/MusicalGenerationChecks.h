@@ -228,6 +228,10 @@ inline void verify(){
      std::cout<<"PIANIST same voicing again="<<again/std::max(1.,pairs)<<" LAST DROP drums "<<firstDrop/std::max(1,songs)<<" -> "<<lastDrop/std::max(1,songs)<<" a bar, grown "<<grown<<'/'<<songs<<'\n';
      check(pairs>0&&again/pairs<.2,"the keys rarely strike the same voicing twice running inside a bar");
      check(songs>0&&lastDrop>firstDrop&&grown>=songs*3/4,"the last drop is fuller than the first");}
+}
+// The second half runs as a test of its own, beside the first.
+inline void verifyBand(){
+    using namespace fga;
     // THE DRUMMER'S HAT: in the played styles the hats (closed and open) repeat the bar before them now and then, the way a
     // drummer does: neither a loop nor a new bar every time
     {double same=0,pairs=0;for(int g:{(int)Genre::soulful,deepHouseGenre,(int)Genre::gospel,(int)Genre::discoHouse,(int)Genre::neoSoul,(int)Genre::chill})for(unsigned seed:{7717U,15434U,23151U}){
@@ -808,7 +812,9 @@ inline void verify(){
                 if(std::lround((at+n.start)*4)==(example.bar-1)*16+example.step)
                     chord.insert(n.pitch);
         }
-        check(chord==example.pitches,"piano reply leads into the next voicing");
+        // the same chord under the same top voice: a middle voice may stand an octave lower, out of the lead's way
+        const auto classes=[](const std::set<int>& v){std::set<int> pc;for(int q:v)pc.insert(q%12);return pc;};
+        check(!chord.empty()&&*chord.rbegin()==*example.pitches.rbegin()&&classes(chord)==classes(example.pitches),"piano reply leads into the next voicing");
         generate(song);
         check(piano==song.tracks[0].clips,"Apply preserves piano inversions");
     }
