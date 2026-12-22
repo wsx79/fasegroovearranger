@@ -172,6 +172,30 @@ inline void verify(){
         const double va=attacks(Section::main),da=attacks(Section::drop);
         if(va>0&&da>0){check(da>=(songDropTarget(song)-.03)*va,"every song's drop reaches the drop target its plan declares, within three hundredths (Deep and Chill declare 1.00: their drops breathe)");genreRatio+=da/va;++genreSongs;}}
         if(genreSongs)check(genreRatio/genreSongs>=1.,"on average each genre's drops strike more attacks a bar than its verses");}
+    // A phrase-ending stress can revoice the groove without moving
+    // the kick. The next hook replies in the player's own vocabulary.
+    for(const auto& item:std::vector<std::pair<Genre,std::vector<int>>>{
+            {Genre::ukGarage,{210,213,218,221}},
+            {Genre::pianoHouse,{210,214,218,220}}}){
+        auto song=newProject(int(item.first));
+        generate(song,Scope::song,0,0,90001u);
+        int si=0;
+        if(item.first==Genre::pianoHouse){
+            si=int(song.sections.size())-1;
+            while(si>=0&&song.sections[si].type!=Section::drop)--si;
+        }else while(si<int(song.sections.size())&&song.sections[si].type!=Section::drop)++si;
+        check(si>=0&&si<int(song.sections.size()),"phrase fixture has a drop");
+        std::vector<int> reply;
+        const auto lead=song.tracks[leadTrack].clips;
+        for(const auto& note:lead[si].notes){
+            const int step=int(std::floor(note.start*4+.36));
+            if(step>=208&&step<224)reply.push_back(step);
+        }
+        check(reply==item.second,"inner answer follows the genre and the band's phrase");
+        const auto kick=song.tracks[4].clips;
+        generate(song,Scope::track,leadTrack,0,0);
+        check(song.tracks[leadTrack].clips==lead&&song.tracks[4].clips==kick,"lead Apply preserves the phrase and pulse");
+    }
     // THE SONG'S CHARACTER is written, not only played: in the same genre a minimal song strikes clearly fewer melodic attacks a bar
     // than a syncopated or driving one, every character is drawn, and APPLY gives every take back as it was generated
     {double few=0,many=0;int nFew=0,nMany=0;std::set<int> drawn;

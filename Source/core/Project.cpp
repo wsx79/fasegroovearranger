@@ -3295,7 +3295,7 @@ static const GenreGrammar& grammar(int genre){
     static_assert(std::size(rows)==numGenres);
     return rows[std::clamp(genre,0,numGenres-1)];
 }
-struct SectionPlan {int span=4,soloist=leadTrack,cadence=0,occurrence=0,lift=0,reach=0;double tension=.5,density=1,gate=1;};
+struct SectionPlan {int rhythmSpan=4,span=4,soloist=leadTrack,cadence=0,occurrence=0,lift=0,reach=0;double tension=.5,density=1,gate=1;};
 struct SongIdentity {
     unsigned seed;
     HookFamily family;
@@ -3318,7 +3318,7 @@ static SongIdentity computeIdentity(const Project& p){
     SongIdentity id{seed,family,Gesture(seed%5),int((seed>>5)%3),int((seed>>9)%3),int(mix(s.seed^0x7c1a5e3dU)%3),{}};
     {const auto ng=(Genre)normaliseGenre(s.genre);id.dropTarget=ng==Genre::deepHouse||ng==Genre::chill?1.:1.03;}
     // the verse span of the song, from the family's distribution (sung lines breathe in 3s and 6s, chopped ones in 2s)
-    const int verseSpan=[&]{const int span=gr.spans[mix(seed+0x51u)%4];return s.vocalsPresent&&span!=2&&span!=4?4:span;}();(void)g;   // a singer's verse is phrased in twos or fours (never threes or sixes): the plan follows the voice
+    const int verseSpan=gr.spans[mix(seed+0x51u)%4];(void)g;   // a singer's verse is phrased in twos or fours (never threes or sixes): the plan follows the voice
     const bool guitarComp=s.guitarLead||gr.guitarComp;
     const int comp=(mix(seed^0x5bd1e995u)%4==0)!=guitarComp?3:0,other=comp==3?0:3;
     const int n=(int)p.sections.size();id.plan.resize((size_t)n);
@@ -3330,7 +3330,10 @@ static SongIdentity computeIdentity(const Project& p){
         sp.cadence=last||next==Section::outro?0:(next==Section::drop||next==Section::buildup)?1:next==Section::breakdown?2:(sp.occurrence%2);
         switch(t){
             case Section::main:{const double progress=mains>1?double(mainIndex)/(mains-1):0.;++mainIndex;
-                sp.span=verseSpan;if(k==lastMainBeforeFinal&&mains>1&&!s.vocalsPresent&&verseSpan!=6&&verseSpan!=3)sp.span=verseSpan==2?4:6;
+                // A singer can change the melodic phrase length without rewriting the rhythm section.
+                sp.rhythmSpan=verseSpan;
+                if(k==lastMainBeforeFinal&&mains>1&&verseSpan!=6&&verseSpan!=3)sp.rhythmSpan=verseSpan==2?4:6;
+                sp.span=s.vocalsPresent?(verseSpan==2?2:4):sp.rhythmSpan;
                 sp.soloist=k==lastMainBeforeFinal&&mains>1?other:comp;
                 sp.tension=gr.verseTension[0]+(gr.verseTension[1]-gr.verseTension[0])*progress;sp.density=std::min(1.,gr.verseDensity+.12*progress);
                 sp.gate=gr.verseGate+(1-gr.verseGate)*.75*progress;sp.lift=0;sp.reach=int(std::lround(gr.arc*progress));break;}
@@ -3380,6 +3383,59 @@ const LeadStyle& leadStyle(int genre){
     };
     return styles[(size_t)std::clamp(genre,0,(int)std::size(styles)-1)];
 }
+// Keep the song's pulse and first offbeat. At phrase endings let one
+// later accent answer it, in the rhythmic vocabulary of this player.
+// All parts read the same section-relative bar, including partial takes.
+struct PhraseAccents {
+    unsigned home,answer,turn;
+    const SongIdentity& plan;
+    bool slow;
+    explicit PhraseAccents(const Project& p)
+        :home(accentCell(p.settings.seed,p.settings.genre)),answer(home),turn(home),
+         plan(identity(p)),slow(leadStyle(p.settings.genre).hypnotic){
+        const auto& cells=leadStyle(p.settings.genre).cells;
+        const auto who=songCharacter(p.settings.seed,p.settings.genre);
+        const unsigned draw=mix(plan.seed^0x9f827413U);
+        const bool early=who==Character::syncopated||who==Character::aggressive;
+        const auto vary=[&](bool anticipate,unsigned avoid){
+            for(size_t j=0;j<cells.size();++j){
+                const char* rhythm=cells[(draw+j)%cells.size()];
+                for(int step=15;step>=6;--step){
+                    const unsigned bit=1u<<step;
+                    if(step%4==0||rhythm[step]!='x'||(home&bit))continue;
+                    // Move a secondary stress, never the first syncopation.
+                    // A sparse figure can add a pickup instead.
+                    unsigned candidate=home;
+                    for(int d=1;d<=4;++d){
+                        const int old=step+(anticipate?d:-d);
+                        if(old<=0||old>=16||old%4==0||!(home&(1u<<old)))continue;
+                        if(home&((1u<<old)-1u)&0xeeeeu)candidate&=~(1u<<old);
+                        break;
+                    }
+                    if(candidate==home&&(who==Character::minimal||who==Character::relaxed))continue;
+                    if(candidate&((bit<<1)|(bit>>1)))continue;
+                    candidate|=bit;
+                    if(candidate!=avoid)return candidate;
+                }
+            }
+            return home;
+        };
+        answer=vary(early,home);
+        turn=vary(!early,answer);
+    }
+    unsigned at(const Project& p,int si,long step)const{
+        if(si<0)return home;
+        const auto& sec=p.sections[(size_t)si];
+        if(sec.type!=Section::main&&sec.type!=Section::drop)return home;
+        const auto& sp=plan.at(si);
+        const int bar=int(step/16)-int(p.sectionStart(si)/4.);
+        const int span=slow?8:sp.rhythmSpan;
+        if(bar<0||bar>=sec.bars||bar%span!=span-1)return home;
+        const bool returning=(bar/span+sp.occurrence)%2!=0;
+        return returning&&turn!=home?turn:answer;
+    }
+};
+
 }
 // A melody a listener can follow: in each 8-bar phrase the lead's third pair of bars returns to the
 // motif of the first (A B A' B'), and the fourth to the second with its last note resolving on a chord
@@ -3627,6 +3683,7 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh,std::v
     // The head identifies the tune. Phrase its answer with the player's
     // own rhythmic vocabulary, retaining the original melodic contour.
     const auto& style=leadStyle(p.settings.genre);
+    const PhraseAccents band(p);
     // The head keeps the take's own rhythm: re-rhythming it per song erased the figure listeners recall.
     auto response=[&](unsigned draw,bool resolve){
         const std::string cell=style.cells[draw%style.cells.size()];
@@ -3830,7 +3887,13 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh,std::v
                                   :form==2?headTone(j%(size_t)std::max(1,fragment))
                                   :headTone(bridge.size()-1-j);
                 }
-                if(!accents.empty()){
+                // Answer the band's fourth-bar turn in the sixth bar.
+                // Keep actual comping collisions costlier than a missed echo.
+                const bool echo=!p.settings.vocalsPresent&&!style.hypnotic&&!isAfroLatinGenre(p.settings.genre);
+                if(!accents.empty()||echo){
+                    const unsigned question=band.at(p,si,gridStep(at+phrase+12.));
+                    const unsigned responseSteps=question&~band.home;
+                    const unsigned cue=responseSteps?responseSteps:question;
                     // These genres always place the bridge in pair three.
                     const double entry=phrase+16.;
                     // Compare played pitches: moving a passing note onto a
@@ -3840,7 +3903,9 @@ static void leadHook(Project& p,const std::function<bool(int,int)>& fresh,std::v
                         for(const auto& note:line){
                             const double beat=entry+note.at;
                             if(beat>=last || beat>=length)return std::make_pair(100,0);
-                            hits+=int(accents.count(int(std::lround(beat*4))));
+                            hits+=8*int(accents.count(int(std::lround(beat*4))));
+                            const int step=int(std::lround((note.at-4.)*4));
+                            if(echo&&step>=0&&step<16&&!(cue&(1u<<step)))++hits;
                             const int q=pitchOf(note.tone+(plan.peak==1?2:0),beat,strongAt(note.at,note.len));
                             low=std::min(low,q);
                             high=std::max(high,q);
@@ -5666,11 +5731,11 @@ static double sectionLift(const Project& p,int si){
 // changes the figure)
 static long gridStep(double beat){return (long)std::floor(beat*4+.36);}
 static void characterTouch(const Project& p,int ti,Clip& c,double at,double len){
-    const auto& who=persona(songCharacter(p.settings.seed,p.settings.genre));const unsigned cell=accentCell(p.settings.seed,p.settings.genre);
+    const auto& who=persona(songCharacter(p.settings.seed,p.settings.genre));const PhraseAccents accents(p);
     const auto& plan=identity(p);const double part=ti==leadTrack?.5:ti==2?.6:1.;const bool backbeat=ti==4+(int)fgd::Lane::snare||ti==4+(int)fgd::Lane::clap;
     const bool late=who.lay>0&&(ti==0||ti==1||ti==3)&&!isElectronicGenre(p.settings.genre);
     for(auto& n:c.notes){if(n.articulationKey)continue;const double b=at+n.start;const int si=p.sectionAtBeat(b+1./32.);if(si<0)continue;
-        const long k=gridStep(b);const int step=int(((k%16)+16)%16);const bool on=(cell>>step)&1u,beat=step%4==0;
+        const long k=gridStep(b);const int step=int(((k%16)+16)%16);const bool on=(accents.at(p,si,k)>>step)&1u,beat=step%4==0;
         if(!(backbeat&&beat)&&(on||!beat)){const double depth=who.contrast*part*(.6+.6*plan.at(si).tension);
             // (a soft drum stroke gives way without vanishing)
             const int least=ti>=4&&ti<16?std::min(n.velocity,32):1;n.velocity=std::clamp(n.velocity+(int)std::lround((on?5.:-4.)*depth),least,127);}
@@ -5681,13 +5746,13 @@ static void characterTouch(const Project& p,int ti,Clip& c,double at,double len)
 // step of the two-bar pattern decides alike in every bar of a take (which ornaments leave is the take's own: a new take differs), so it is a figure and not an accident, and the pushes and restrikes
 // fall together in bass, keys and guitar. The downbeat, a pattern you chose, the montuno and the guitar figure of Afro and Latin stay.
 static void characterRhythm(const Project& p,int ti,Clip& c,double at,double len){
-    const auto& s=p.settings;const auto& who=persona(songCharacter(s.seed,s.genre));const unsigned cell=accentCell(s.seed,s.genre);
+    const auto& s=p.settings;const auto& who=persona(songCharacter(s.seed,s.genre));const PhraseAccents accents(p);
     const bool perc=ti>=4,hands=isAfroLatinGenre(s.genre);const auto family=grammar(s.genre).family;
     const auto g=(Genre)normaliseGenre(s.genre);if(!perc&&((hands&&ti!=1)||g==Genre::soulful||(g==Genre::discoHouse&&ti!=3)))return;   // Soulful's and Disco's keys and bass trade their own written dialogue
     if(c.notes.size()<8)return;
     const auto roll=[&](unsigned salt,long k){return int(mix(s.seed^salt^(std::uint32_t)(((k%32)+32)%32)*0x9e3779b1U)%100);};
     const auto floor=[&](double b){const int si=p.sectionAtBeat(b+1./32.);return si>=0&&(p.sections[(size_t)si].type==Section::main||p.sections[(size_t)si].type==Section::drop);};
-    const auto inCell=[&](long k){return ((cell>>(((k%16)+16)%16))&1u)!=0;};
+    const auto inCell=[&](long k){return ((accents.at(p,p.sectionAtBeat(k/4.+.01),k)>>(((k%16)+16)%16))&1u)!=0;};
     std::stable_sort(c.notes.begin(),c.notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});
     struct Attack{long k;std::vector<size_t> notes;};std::vector<Attack> attacks;
     for(size_t i=0;i<c.notes.size();++i){if(c.notes[i].articulationKey)return;const long k=gridStep(at+c.notes[i].start);if(attacks.empty()||(attacks.back().k!=k&&c.notes[i].start-c.notes[attacks.back().notes[0]].start>=.11))attacks.push_back({k,{}});   // (a strum is one attack)
@@ -7306,7 +7371,7 @@ static void stabTurn(Project& p,const std::function<bool(int,int)>& fresh){
 static void pianist(Project& p,const std::function<bool(int,int)>& fresh){
     if(p.tracks.empty()||isElectronicGenre(p.settings.genre))return;auto& t=p.tracks[0];
     if(t.locked||t.mute||t.freeTimeline||t.instrument=="sample"||(t.engine.pattern>=0&&!t.engine.patternAuto))return;
-    const auto& plan=identity(p);const auto& s=p.settings;const unsigned cell=accentCell(s.seed,s.genre);const bool hands=isAfroLatinGenre(s.genre);
+    const auto& plan=identity(p);const auto& s=p.settings;const PhraseAccents accents(p);const bool hands=isAfroLatinGenre(s.genre);
     const bool held=plan.family==HookFamily::sung||plan.family==HookFamily::pulse;
     const auto roll=[&](unsigned salt,long k){return int(mix(s.seed^salt^(std::uint32_t)(((k%32)+32)%32)*0x9e3779b1U)%100);};
     for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(!fresh(0,(int)ci)||c.locked||c.loopLength>0||c.audioOffset>=0||c.notes.size()<4)continue;
@@ -7336,7 +7401,7 @@ static void pianist(Project& p,const std::function<bool(int,int)>& fresh){
             for(size_t i=1;i<at2.size();++i){const auto& a=at2[i];const auto& prev=at2[i-1];const long bar=(long)std::floor(a.k/16.);
                 if(a.v.size()<3||(long)std::floor(prev.k/16.)!=bar||!was(a,prev)||!oneChord(prev.k,a.k))continue;
                 if(moved!=bar&&roll(0x9bdc06a7U,a.k)<(held?60:40)&&(i+1>=at2.size()||oneChord(a.k,at2[i+1].k)||!held)&&lean(a,1)){moved=bar;continue;}
-                if(a.k%4==0||((cell>>(((a.k%16)+16)%16))&1u))continue;
+                if(a.k%4==0||((accents.at(p,si,a.k)>>(((a.k%16)+16)%16))&1u))continue;
                 const int r=roll(0xc19bf174U,a.k);if(r>=62)continue;
                 if(r<42){   // the right hand alone; the thumb keeps ringing from the attack before
                     const double until=std::min(len,(i+1<at2.size()?at2[i+1].start:len))-1./64.;out[a.v[0]]=1;if(a.v.size()>=4&&pitch[a.v[1]]<60)out[a.v[1]]=1;

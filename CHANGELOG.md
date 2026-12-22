@@ -1,5 +1,11 @@
 # Changelog — Fase Groove Arranger
 
+## 0.98.0
+
+- A secondary accent can change at phrase endings in verses and drops. The band shares the turn according to the song’s character and style. The kick keeps its pattern.
+- In drops the lead can recall the accent in its reply while avoiding clashes with the accompaniment. The opening motif stays intact.
+- Includes the 0.97.0 changes to intros, hats, snare, breakdowns, fills and melodic connections.
+
 ## 0.97.0
 
 - The opening differs from song to song. Every song used to start on the full kick and bring the whole band in on the same bar. Now:

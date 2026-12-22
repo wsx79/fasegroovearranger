@@ -1,5 +1,11 @@
 # Novità — Fase Groove Arranger
 
+## 0.98.0
+
+- Nelle strofe e nei drop un accento secondario può cambiare alla fine della frase. Gli strumenti condividono la svolta ritmica secondo il carattere del brano e il genere. La cassa conserva il suo disegno.
+- Nei drop il lead può riprendere quell’accento nella risposta, lasciando spazio agli attacchi dell’accompagnamento. Il motivo di apertura resta riconoscibile.
+- Include le novità della 0.97.0 per intro, charleston, rullante, breakdown, fill e collegamenti melodici.
+
 ## 0.97.0
 
 - L'apertura è diversa da brano a brano. Prima ogni canzone partiva con la cassa piena e faceva entrare tutta la band sulla stessa battuta. Ora:
