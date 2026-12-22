@@ -30,7 +30,7 @@ della famiglia: scegli tonalità, accordi e groove, ascolti il brano con i suoni
 - [Esportazione](#4-esportare-midi-e-audio-nella-daw)
 - [Salvare e verificare i preset dei plugin](#salvare-e-verificare-i-preset-dei-plugin)
 
-La guida è aggiornata alla **0.101.0**. Le schermate accompagnano le procedure; alcune usano i nomi inglesi. L’icona **?** nell’app apre questa stessa guida, con ricerca, indice e immagini ingrandibili.
+La guida è aggiornata alla **0.102.0**. Le schermate accompagnano le procedure; alcune usano i nomi inglesi. L’icona **?** nell’app apre questa stessa guida, con ricerca, indice e immagini ingrandibili.
 
 La **0.57.0** scrive la melodia del Lead per genere: ritmi propri, frasi con motivo, risposta e cadenza, linee per grado, ribattute o a salti nell’equilibrio dello stile. La **0.56.0** fa suonare la band insieme (nel Latin il montuno del piano guida e chitarra e Lead rispondono nelle pause; nell’Afro chitarra e Lead si alternano per frase), dispone archi e chitarra attorno a Lead e basso, aggiunge SVILUPPA (risposte al tuo tema), profili di articolazione VST, la barra del percorso in ogni editor di plugin, i badge AUTO/TRIM, il mixer leggibile e le sorgenti cliccabili in Bus & Send. La **0.55.0** fa lavorare sul suono gli assistenti Mix e Mastering, non solo sui volumi: EQ per traccia, compressori inseriti dove mancano, mandate di riverbero e delay, sidechain della cassa e, sul master, EQ, compressore glue e limiter con lookahead che raggiunge il LUFS obiettivo sotto il tetto dBTP (ogni modifica selezionabile, confronto A/B e un solo Annulla). La **0.53.0** aggiunge il taglio delle clip dal bordo sinistro e legge il tempo salvato nei loop (ACID, Apple Loop, nome del file). La **0.52.0** ha permesso allo Studio di modificare stem e loop sulla timeline: tagli, velocità e guadagno si riflettono sulla clip. La **0.51.0** ha dato a pulsanti e potenziometri un aspetto hardware 3D e impedisce a potenziometri e fader di seguire la rotellina del mouse. La **0.50.0** ha portato il trascinamento fluido delle clip con SNAP on/off e griglie più fini, clip audio dai file trascinati con rilevamento di tempo e tonalità, l’Energia di sezione e una Durata obiettivo che costruisce il brano sulla lunghezza richiesta.
 
@@ -98,7 +98,14 @@ Download e preparazione rimangono in `Downloads/Fase Groove Arranger updates`, o
 6. Torna con **< ARRANGIAMENTO**. Seleziona **Piano** e, nell’inspector, scegli **BUILT-IN**, **CAMPIONE** o **VST / AU**. Con il suono guida, l’ingranaggio della riga apre il pannello musicale originale; con un VST apre il suo editor; con un campione apre il sampler in **Studio**. Il tooltip indica la destinazione.
 7. Premi **SALVA**, dai un nome al progetto e poi **EXPORT** per salvare un WAV, un MP3 o il MIDI.
 
-Vuoi un'altra versione? **RIGENERA TRACCIA** cambia solo lo strumento scelto; **RIGENERA CLIP** cambia solo quella traccia in quella sezione. **ANNULLA** ti riporta al tentativo precedente. **GENERA BRANO** scrive sei versioni e tiene la migliore, preferendo quella più lontana dagli ultimi brani generati.
+Vuoi un'altra versione? **RIGENERA TRACCIA** cambia solo lo strumento scelto; **RIGENERA CLIP** cambia solo quella traccia in quella sezione. **ANNULLA** ti riporta al tentativo precedente. **GENERA BRANO** scrive sei versioni e tiene la migliore, preferendo quella più lontana dagli ultimi brani generati. Impiega circa mezzo secondo su un computer recente; la barra di stato mostra il tempo sul tuo.
+
+**Che cosa GENERA decide per scelta:**
+
+- **La cassa resta ferma.** La sua dinamica non cambia mai da sola; riposa solo in pochi punti della forma (intro, break, fine del build-up).
+- **Al massimo due parti melodiche colpiscono lo stesso levare**, tre in Afro e Latin. Il limite non scende sotto due: con una parte sola il groove si svuoterebbe. A fine frase una parte in più può condividere l’accento.
+- **L’armonia automatica cresce.** Dalla seconda strofa l’ultimo accordo può cambiare per preparare il ritorno al primo. Deep, Chill, Afro, Latin e gli stili elettronici tengono i loro accordi, e gli accordi che scrivi tu in una sezione restano come li hai scritti.
+- **Il build-up annuncia l’hook** dell’ultimo drop, piano, dove il lead riposa. Techno, Electro House e Dance Stabs lo annunciano con il loro pulse.
 
 > Hai trovato una parte che ti piace? Apri il suo pannello e accendi **BLOCCA TRACCIA** o **BLOCCA CLIP** prima di provare altre varianti.
 

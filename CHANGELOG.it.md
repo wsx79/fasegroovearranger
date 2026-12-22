@@ -1,5 +1,21 @@
 # Novità — Fase Groove Arranger
 
+## 0.102.0
+
+- **Ordine sotto il tema.** Quando la band dice l’hook, tastiere, chitarra e lead potevano colpire insieme lo stesso sedicesimo in levare, soprattutto nella Disco House. Il limite di due parti insieme (tre in Afro e Latin) ora viene ricontrollato sulle parti finite, compresi il tema e le chiusure di frase.
+- **L’accento di fine frase arriva anche nell’ultima battuta della sezione**, quando lì la band non fa uno stop, un respiro o un vuoto.
+- **Latin House:** quando il lead richiama l’hook nelle strofe, le note a un sedicesimo dalla clave si spostano sulla clave.
+- **Afro House: un clap che spinge.** Prima batteva dritto. Ora nella maggior parte dei brani segue una di due figure: il 3+3+2, più fitto nei drop, oppure il due e il quattro con colpi leggeri in mezzo e una piccola rullata prima del quattro ogni quattro battute. Un brano su cinque tiene il clap dritto. I clap leggeri cadono un filo in ritardo e il rim risponde alla conga nei suoi vuoti invece di battere insieme a lei.
+- **L’hook torna intero.** In circa un brano su sei l’ultimo drop si apriva con una nota in meno, o diversa, rispetto al primo. Sugli stessi accordi ora è la stessa frase.
+- **Build-up che si riempiono fino alla fine.** In Jackin' House, Afro e Latin l’ultimo quarto si svuotava; ora il charleston chiuso o lo shaker lo riempie con sedicesimi leggeri che crescono.
+- **Hook più diversi.** GENERA confronta hook davvero diversi tra loro e non prende più sempre il primo per punteggio: tra quelli ugualmente buoni decide il seme del brano.
+- **La strofa resta sotto il drop** anche nel brano finito: in ogni genere il drop ha almeno tanti attacchi per battuta quanti le strofe.
+- **Il piano che lascia la fondamentale al basso** lo fa solo nelle battute in cui il basso la suona davvero.
+- **Con un cantante** tastiere, chitarra e archi non arretrano più di una quantità fissa: del tutto nel mezzo della frase, un po’ meno quando comincia, circa la metà quando si chiude.
+- Dopo GENERA BRANO la barra di stato dice quante versioni ha confrontato e quanto tempo ha impiegato.
+- La guida spiega che cosa GENERA decide per scelta: la cassa ferma, le parti insieme su un levare, l’armonia che cresce, l’hook annunciato nel build-up.
+- La cassa non cambia.
+
 ## 0.101.0
 
 - **Anche Afro e Latin tengono vivo l'hook.** Fuori dai drop il lead improvvisava su un'altra figura. Ora, dove già suona, ripete l'hook del drop: la testa alla fine dell'intro e all'apertura dell'outro, la frase intera nelle strofe e nel breakdown, e la risposta nel breakdown e dalla seconda strofa. Montuno, chitarra e percussioni restano interi.

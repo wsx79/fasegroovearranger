@@ -1,5 +1,21 @@
 # Changelog — Fase Groove Arranger
 
+## 0.102.0
+
+- **Order under the theme.** When the band states the hook, keys, guitar and lead could strike the same off-beat 16th together, mostly in Disco House. The limit of two parts at once (three in Afro and Latin) is now checked again on the finished parts, theme and phrase endings included.
+- **The accent at a phrase end also reaches the last bar of a section**, when the band makes no stop, breath or gap there.
+- **Latin House:** when the lead recalls the hook in the verses, the notes a 16th beside the clave move onto it.
+- **Afro House: a clap that leans.** It used to beat straight. Now most songs give it one of two figures: the 3+3+2, denser in the drops, or beats two and four with soft strokes between them and a small roll before beat four every four bars. One song in five keeps the straight clap. The soft claps fall a touch late, and the rim answers the conga in its gaps instead of striking with it.
+- **The hook comes home whole.** In about one song in six the last drop opened with a note less, or another note, than the first. Over the same chords it is now the same phrase.
+- **Build-ups that fill to the end.** In Jackin' House, Afro and Latin the last quarter used to get thinner; now the closed hat or the shaker fills it with soft, rising 16ths.
+- **More different hooks.** GENERATE compares hooks that are really different from each other and no longer always takes the first by score: among the equally good ones the song's seed decides.
+- **The verse stays below the drop** in the finished song too: in every genre the drop strikes at least as many attacks a bar as the verses.
+- **The piano that leaves the root to the bass** does it only in the bars where the bass really plays it.
+- **With a singer** keys, guitar and pad no longer step back by one fixed amount: fully in the middle of a phrase, a little less as it opens, about half where it closes.
+- After GENERATE SONG the status bar says how many versions were compared and how long it took.
+- The guide explains what GENERATE decides by design: the still kick, the parts together on an off-beat, the harmony that grows, the hook announced in the build-up.
+- The kick does not change.
+
 ## 0.101.0
 
 - **Afro and Latin keep the hook alive too.** Outside the drops the lead used to improvise around another figure. Now, where it already plays, it says the drop's hook again: its head late in the intro and as the outro opens, the whole call in the verses and in the breakdown, and the answer in the breakdown and from the second verse. Montuno, guitar and percussion stay whole.

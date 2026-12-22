@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "../Source/core/SongChoice.h"
 #include <algorithm>
+#include <chrono>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -30,6 +31,10 @@ int main(){try{
     }
     std::cout<<"CHOICE score "<<plain/songs<<" -> "<<chosen/songs<<" nearest "<<plainNear/(songs*.8)<<" -> "<<chosenNear/(songs*.8)<<" faults "<<chosenFaults<<" of "<<songs<<"\n";
     require(chosen>plain+.02*songs,"the choice keeps better songs");require(chosenNear>plainNear,"the choice keeps songs further apart");require(chosenFaults*50<=songs,"a faulty song is left aside");
+    // WHAT THE CHOICE COSTS: songCandidates songs written and read, a few at a time: never more than that many songs one after the other
+    {using clock=std::chrono::steady_clock;const auto ms=[](clock::time_point a){return std::chrono::duration<double,std::milli>(clock::now()-a).count();};double one=0,choice=0;
+     for(int genre:{0,4,10,15}){auto p=newProject(genre),q=p;const auto a=clock::now();for(unsigned k=1;k<=3;++k)generateNewTake(p,Scope::song,0,0,k*991u);one+=ms(a)/3;const auto b=clock::now();composeSong(q,991);choice+=ms(b);}
+     std::cout<<"COST one song "<<one/4<<" ms, GENERATE "<<choice/4<<" ms for "<<songCandidates<<" versions\n";require(choice<=one*songCandidates*1.6+400,"GENERATE costs no more than the versions it writes");}
     // ONE IDEA THROUGH THE SONG: outside Afro and Latin the hook's rhythm is met in the band away from the drops
     double theme=0;int n=0;for(int genre=0;genre<numGenres;++genre){for(unsigned seed=1;seed<=3;++seed){auto p=newProject(genre);generate(p,Scope::song,0,0,seed*7717u);theme+=reviewSong(p).value[SongReview::theme];++n;}}
     std::cout<<"THEME "<<theme/n<<"\n";require(theme/n>=.75,"the hook goes round the band");

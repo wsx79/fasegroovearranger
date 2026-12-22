@@ -793,12 +793,13 @@ void MainComponent::regenerate(Scope scope,bool newTake){
     auto seed=newTake?(std::uint32_t)juce::Random::getSystemRandom().nextInt():0u;
     if(newTake&&seed==0)seed=1;
     if(scope==Scope::clip)ensureTimelineClip(false);
-    const int target=scope==Scope::clip?clipIndex():selectedSection;
+    const int target=scope==Scope::clip?clipIndex():selectedSection;double choiceSeconds=0;
     // GENERATE on the whole song writes several and keeps one (SongChoice): the weak ones and those too close to the last songs heard are
     // left aside. APPLY, one part alone and a reopened project never go through the choice.
     if(newTake&&scope==Scope::song){
         if(recentSongs.empty())recentSongs.push_back(songPrint(project));
-        composeSong(project,seed,recentSongs);recentSongs.push_back(songPrint(project));
+        const auto began=juce::Time::getMillisecondCounterHiRes();
+        composeSong(project,seed,recentSongs);choiceSeconds=(juce::Time::getMillisecondCounterHiRes()-began)/1000.;recentSongs.push_back(songPrint(project));
         if(recentSongs.size()>8)recentSongs.erase(recentSongs.begin());
     }
     else if(newTake)generateNewTake(project,scope,selectedTrack,target,seed);
@@ -808,7 +809,8 @@ void MainComponent::regenerate(Scope scope,bool newTake){
     arrangement.selectedClips.clear();piano.clearSelection();changed();fitGeneratedView();
     if(newTake&&instrumentIsOpen())instrumentPanel.rebuildAsync();
     if(newTake&&scope==Scope::song)
-        message(tr(project.settings.key!=oldKey?"New key, tempo, form and patterns ready. Undo restores the previous song.":"New patterns ready. Locked harmonic parts keep the key and progression. Unlock them for a new harmony."));
+        message(tr(project.settings.key!=oldKey?"New key, tempo, form and patterns ready. Undo restores the previous song.":"New patterns ready. Locked harmonic parts keep the key and progression. Unlock them for a new harmony.")
+            +"  "+tr("Versions written and compared")+": "+juce::String(songCandidates)+" ("+juce::String(choiceSeconds,1)+" s)");   // what the choice cost on this machine
     else message("New part ready. Locks were kept. Undo restores the previous notes.");
 }
 void MainComponent::modifySelected(std::function<void(Clip&)> action){

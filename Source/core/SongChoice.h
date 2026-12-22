@@ -29,7 +29,8 @@ struct SongReview {
 };
 SongReview reviewSong(const Project&);
 
+inline constexpr int songCandidates=6;   // the versions GENERATE writes and reads: its cost is that many songs, a few at a time on half the machine's cores
 // The new song: `candidates` seeds drawn from `seed`, the weak and the ones too close to `recent` left aside. The chosen song is what
 // generateNewTake(project, song, seed returned) writes. Locked music is written around as always.
-std::uint32_t composeSong(Project&,std::uint32_t seed,const std::vector<SongPrint>& recent={},int candidates=6);
+std::uint32_t composeSong(Project&,std::uint32_t seed,const std::vector<SongPrint>& recent={},int candidates=songCandidates);
 }
