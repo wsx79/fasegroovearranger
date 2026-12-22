@@ -1,5 +1,14 @@
 # Changelog — Fase Groove Arranger
 
+## 0.105.0
+
+- **The hook comes back when its phrase starts again.** Without a singer, in nearly every genre the lead fell silent at the fifth bar of the drop, right where a listener waits for the tune. Now the head of the hook returns there with a varied ending, and the drop reads as question, answer, question, new answer. Techno and Electro House keep their own grammar.
+- **The hook arrives in time.** In Afro, Deep and Soulful the first drop could wait until the fourth minute of a six-minute song. Now it comes around the second minute, a little later in the styles that build slowly, sooner in Gospel, Neo Soul and Chill. What stands before it gets shorter, by whole phrases: never the drop. A form you wrote stays yours, and the length you ask for is met.
+- **Accents stay accents.** In the drops keys, bass and above all guitar reached the top of the velocity range and many strokes sounded all alike. The parts GENERATE writes now leave room above themselves: the strong strokes stay stronger than the others. The patterns you choose play as you set them.
+- **Stabs with a body.** In Jackin' House, Jackin' Piano, UK Garage and Dance Stabs many chords lasted less than a thirty-second note. A strong piano or guitar stroke now lasts almost a sixteenth, never touching the next stroke nor the rhythm-only end of the outro.
+- **Latin House:** when the rim plays the rumba clave, lead and guitar lean on that one and no longer on the son clave. With a singer, a note moved onto the clave no longer enters a sung bar.
+- The kick does not change. Saved songs do not change until you generate them again.
+
 ## 0.104.0
 
 - **With a singer GENERATE hears the hook again.** It looked for the tune only in the first two bars of the drop, just where the voice sings: every version seemed to have no hook and the melody no longer counted in the choice. Now it looks where the tune is played: after a late entry, in the bars the singer leaves free, in a three-note riff that comes back, or in the piano or the guitar when the lead is silent. Without a singer the choice changes little.

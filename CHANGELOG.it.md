@@ -1,5 +1,14 @@
 # Novità — Fase Groove Arranger
 
+## 0.105.0
+
+- **L’hook torna quando la frase ricomincia.** Senza voce, in quasi tutti i generi il lead taceva proprio alla quinta battuta del drop, dove chi ascolta aspetta di risentire la melodia. Ora la testa dell’hook torna lì, con una chiusura variata, e il drop si legge come domanda, risposta, domanda, nuova risposta. Techno ed Electro House tengono la loro grammatica.
+- **L’hook arriva in tempo.** In Afro, Deep e Soulful il primo drop poteva aspettare il quarto minuto, su brani di sei. Ora arriva intorno ai due minuti, poco dopo negli stili che crescono piano, prima in Gospel, Neo Soul e Chill. Si accorcia ciò che viene prima, a frasi intere: mai il drop. Una forma scritta da te resta tua e la durata che chiedi viene rispettata.
+- **Gli accenti restano accenti.** Nei drop tastiere, basso e soprattutto chitarra arrivavano al massimo della velocity e molti colpi suonavano tutti uguali. Ora le parti scritte da GENERA lasciano spazio sopra di sé: i colpi forti restano più forti degli altri. I pattern scelti da te suonano come li imposti.
+- **Stoccate con un corpo.** In Jackin' House, Jackin' Piano, UK Garage e Dance Stabs molti accordi duravano meno di un trentaduesimo. Ora un colpo forte di piano o chitarra dura quasi un sedicesimo, senza mai toccare il colpo dopo né la coda ritmica dell’outro.
+- **Latin House:** quando il rim suona la clave rumba, lead e chitarra si appoggiano su quella e non più sulla clave son. Con la voce attiva, una nota spostata sulla clave non entra più nella battuta cantata.
+- La cassa non cambia. I brani già salvati non cambiano finché non li rigeneri.
+
 ## 0.104.0
 
 - **Con la voce attiva GENERA sente di nuovo l’hook.** Cercava la melodia solo nelle prime due battute del drop, proprio dove canta la voce: così ogni versione sembrava senza hook e la melodia non contava più nella scelta. Ora la cerca dove viene suonata: dopo un ingresso tardivo, nelle battute lasciate libere dal canto, in un riff di tre note che torna, oppure nel piano o nella chitarra quando il lead tace. Senza voce la scelta cambia poco.

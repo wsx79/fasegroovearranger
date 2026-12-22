@@ -462,7 +462,9 @@ inline void verifyBand(){
             check(barNotes(90)==barNotes(106),"the hook's answer returns with its head: the signature is two bars");
             check(barNotes(94)!=barNotes(110)||barNotes(98)!=barNotes(114),"the inner statement after the return develops");
         }else{
-            check(!barNotes(178).empty(),"the final refrain sings");
+            // (the second bar of the last drop's third phrase, wherever the form puts it)
+            int refrain=-1;for(int si=0;si<int(song.sections.size());++si)if(song.sections[size_t(si)].type==Section::drop)refrain=si;
+            check(refrain>=0 && song.sections[size_t(refrain)].bars>=18 && !barNotes(int(std::lround(song.sectionStart(refrain)/4))+18).empty(),"the final refrain sings");
         }
         generate(song,Scope::track,leadTrack,0,0);
         check(song.tracks[leadTrack].clips==clips,"lead recall survives track regeneration");
@@ -484,13 +486,13 @@ inline void verifyBand(){
             return result;
         };
         if(genre==int(Genre::soulful)){
-            check(pitches(0,132,7)==std::set<int>{63,68,70,73} && pitches(0,132,9).empty(),
+            check(pitches(0,76,7)==std::set<int>{63,68,70,73} && pitches(0,76,9).empty(),
                   "one answering voice: where the hook's head answers, the piano keeps its chord whole");
         }else if(genre==technoGenre){
             check(pitches(1,78,6).count(39) && pitches(1,79,6).empty() && !pitches(0,79,6).empty(),
                   "Techno trades one beat between bass and keys");
         }else{
-            check(!pitches(0,71,10).empty() && pitches(1,71,15).empty() && pitches(1,72,15).count(32),
+            check(!pitches(0,70,11).empty() && pitches(1,70,15).empty() && pitches(1,71,15).count(30),
                   "Electro trades the second half of a bar");
         }
         for(int ti:{0,1,leadTrack}){
@@ -507,7 +509,7 @@ inline void verifyBand(){
         const auto keys=song.tracks[0].clips;
         for(int i=0;i<int(keys.size());++i){
             for(const auto& n:keys[i].notes){
-                const int pos=int(std::lround((song.clipStart(0,i)+n.start)*4))-139*16;
+                const int pos=int(std::lround((song.clipStart(0,i)+n.start)*4))-123*16;
                 if(pos==8)support.insert(n.pitch);
                 if(pos==10)answer.insert(n.pitch);
             }
@@ -519,7 +521,7 @@ inline void verifyBand(){
     }
 
     for(const auto& item:std::vector<std::pair<Genre,int>>{
-            {Genre::jackinHouse,126},{Genre::afroHouse,162},{Genre::latinHouse,99}}){
+            {Genre::jackinHouse,126},{Genre::afroHouse,130},{Genre::latinHouse,99}}){
         auto song=newProject(int(item.first));
         generate(song,Scope::song,0,0,831991);
         const auto guitar=song.tracks[3].clips;
@@ -710,9 +712,9 @@ inline void verifyBand(){
     }
     struct BreakCase { Genre genre; unsigned seed; int bar,step,pitch; };
     for(const auto& ex:std::vector<BreakCase>{
-        {Genre::ukGarage,474883,60,3,75},
-        {Genre::ninetiesHouse,831991,28,4,94},
-        {Genre::danceStabs,474883,68,10,69}}){
+        {Genre::ukGarage,474883,52,3,75},
+        {Genre::ninetiesHouse,831991,50,4,93},
+        {Genre::danceStabs,474883,60,10,69}}){
         auto song=newProject(int(ex.genre));
         generate(song,Scope::song,0,0,ex.seed);
         const auto keys=song.tracks[0].clips;
@@ -752,7 +754,7 @@ inline void verifyBand(){
     // attacks follow the style's own gesture instead of the full run.
     struct ReturnCase { Genre genre; int bar; std::vector<int> steps; };
     for(const auto& example:std::vector<ReturnCase>{
-            {Genre::soulful,38,{0,6,8,11,14}}, {Genre::gospel,21,{0,8,11,14}},
+            {Genre::soulful,30,{0,6,8,11,14}}, {Genre::gospel,21,{0,8,11,14}},
             {Genre::neoSoul,13,{0,10,14}}}){
         auto song=newProject(int(example.genre));
         generate(song,Scope::song,0,0,831991);
@@ -799,7 +801,7 @@ inline void verifyBand(){
     }
     struct PianoTurn { Genre genre; unsigned seed; int bar,step; std::set<int> pitches; };
     for(const auto& example:std::vector<PianoTurn>{
-            {Genre::pianoHouse,73191,100,10,{66,69,73}},
+            {Genre::pianoHouse,73191,76,10,{66,69,73}},
             {Genre::jackinHouse,831991,23,10,{68,72,75,77}},
             {Genre::pianoJack,289733,28,2,{61,65,72}}}){
         auto song=newProject(int(example.genre));
