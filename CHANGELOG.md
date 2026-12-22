@@ -1,5 +1,14 @@
 # Changelog — Fase Groove Arranger
 
+## 0.97.0
+
+- The opening differs from song to song. Every song used to start on the full kick and bring the whole band in on the same bar. Now:
+  - the kick is there from the first bar or comes in after 4, 8 or 16 bars, over hats and keys (in Afro and Latin over the hand drums): seldom in Jackin and Dance Stabs, often in Afro, Latin and Disco, never in Techno and Electro. It waits only as long as another part keeps the count and something sounds under it, so an intro is never empty. Keys that open alone play in the foreground, each chord held to the next;
+  - two harmony parts no longer enter together where there is room: the second comes in four bars later. Sometimes the clap or the open hat announces the band;
+  - the kick's level and pattern in the rest of the song are the same as before.
+- The played hi-hat, in Soulful, Deep, Gospel, Disco, Neo Soul and Chill: the inner 16ths no longer vanish under the 8ths, and three bars in every eight change a single light stroke. Bars identical to the one before go from almost nine in ten (Soulful, Deep, Disco) to about two in ten.
+- The snare of Neo Soul and Chill: between the two backbeats, which stay as they were, it plays a four-bar figure of soft strokes, the song's own. Every bar used to be identical.
+
 ## 0.96.0
 
 - The song's character: every song has one intention, drawn from the seed among those that suit its genre (driving, aggressive, relaxed, syncopated, minimal, elegant), and the whole band reads it from the first bar to the last:

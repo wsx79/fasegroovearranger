@@ -19,15 +19,18 @@ inline void verifyClubProject(const fga::Project& p,int genre,const std::string&
     }
     // The first/final phrase offers a rhythm-only blend. Musical layers are
     // introduced/removed within the same intro/outro, not outside the song.
+    // (a song may open on its keys, from the first bar: then the kick follows them)
+    double keysIn=1e9;for(auto n:p.tracks[0].clips.front().notes)keysIn=std::min(keysIn,n.start);
     for(int ti:{0,1,2,3,fga::leadTrack}){if(song)break;
-        for(auto n:p.tracks[(size_t)ti].clips.front().notes)check(n.start>=32,"melodic instrument enters before the first mix phrase ends");
+        for(auto n:p.tracks[(size_t)ti].clips.front().notes)check(n.start>=32||(ti==0&&keysIn<4),"melodic instrument enters before the first mix phrase ends");
         for(auto n:p.tracks[(size_t)ti].clips.back().notes)check(n.start+n.length<=outroEnd-32+1e-8,"held harmony crosses into the final mix phrase");
     }
     for(int bar=0;bar<8;++bar){
-        bool in=false,out=false;
+        bool in=false,out=false;   // the opening's reference is the kick, or a hat or percussion lane that keeps the count
         for(auto n:p.tracks[4].clips.front().notes)in=in||(n.start>=bar*4&&n.start<(bar+1)*4);
+        for(int ti=5;ti<16&&!in;++ti){int hits=0;for(auto n:p.tracks[(size_t)ti].clips.front().notes)hits+=n.start>=bar*4-.2&&n.start<(bar+1)*4-.2;in=hits>=3;}
         for(auto n:p.tracks[4].clips.back().notes)out=out||(n.start>=outroEnd-32+bar*4&&n.start<outroEnd-32+(bar+1)*4);
-        check(in&&out,"mix phrase has a whole bar without its kick reference");
+        check(in&&out,"mix phrase has a whole bar without its rhythmic reference");
     }
     bool theme=false,bass=false;
     for(size_t si=1;si<last;++si)if(p.sections[si].type==fga::Section::main||p.sections[si].type==fga::Section::drop){

@@ -204,6 +204,27 @@ inline void verify(){
      std::cout<<"PIANIST same voicing again="<<again/std::max(1.,pairs)<<" LAST DROP drums "<<firstDrop/std::max(1,songs)<<" -> "<<lastDrop/std::max(1,songs)<<" a bar, grown "<<grown<<'/'<<songs<<'\n';
      check(pairs>0&&again/pairs<.2,"the keys rarely strike the same voicing twice running inside a bar");
      check(songs>0&&lastDrop>firstDrop&&grown>=songs*3/4,"the last drop is fuller than the first");}
+    // THE DRUMMER'S HAT: in the played styles the hats (closed and open) repeat the bar before them now and then, the way a
+    // drummer does: neither a loop nor a new bar every time
+    {double same=0,pairs=0;for(int g:{(int)Genre::soulful,deepHouseGenre,(int)Genre::gospel,(int)Genre::discoHouse,(int)Genre::neoSoul,(int)Genre::chill})for(unsigned seed:{7717U,15434U,23151U}){
+        auto song=newProject(g);generate(song,Scope::song,0,0,seed);std::map<long,std::set<int>> bars;
+        for(int ti:{8,9})if(!song.tracks[(size_t)ti].mute)for(size_t ci=0;ci<song.tracks[(size_t)ti].clips.size();++ci){const auto type=song.sections[ci].type;if(type!=Section::main&&type!=Section::drop)continue;
+            const long at=std::lround(song.clipStart(ti,(int)ci)/4);for(const auto& n:song.tracks[(size_t)ti].clips[ci].notes){const long k=(long)std::floor(n.start*4+.36);bars[(long)ci*1000+at+k/16].insert((int)(k%16)+(ti==9?16:0));}}
+        for(auto it=bars.begin();it!=bars.end();++it){const auto next=std::next(it);if(next==bars.end()||next->first!=it->first+1)continue;++pairs;same+=it->second==next->second;}}
+     std::cout<<"DRUMMER'S HAT same bar again="<<same/std::max(1.,pairs)<<'\n';
+     check(pairs>0&&same/pairs>.08&&same/pairs<.5,"the hat varies like a drummer: neither a loop nor a new bar every time");}
+    // THE OPENING IS THE SONG'S OWN: some songs start on the kick, others bring it in on a four-bar line over hats that keep the count (never
+    // an empty bar, never a softer kick), and one lane regenerated alone lands on the same entrance. The snare of Neo Soul and Chill
+    // keeps its backbeats and plays soft strokes between them
+    {int late=0,onOne=0,songs=0;for(int g=0;g<(int)genres().size();++g)for(unsigned seed:{1U,2U,3U,4U}){auto song=newProject(g);generate(song,Scope::song,0,0,104729U*seed+7919U*(unsigned)g);if(song.sections[0].type!=Section::intro)continue;++songs;
+        const auto& kick=song.tracks[4].clips[0].notes;check(!kick.empty(),"the kick is in the intro");double in=1e9;for(const auto& n:kick)in=std::min(in,n.start);const int bar=(int)std::floor((in+.1)/4);(bar?late:onOne)++;
+        check(bar%4==0&&bar<song.sections[0].bars,"the kick comes in on a four-bar line");
+        for(int b=0;b<bar;++b){int best=0;for(int ti=5;ti<16;++ti){int hits=0;for(const auto& n:song.tracks[(size_t)ti].clips[0].notes)hits+=n.start>=b*4-.1&&n.start<b*4+3.9;best=std::max(best,hits);}check(best>=3,"an opening without the kick keeps the count");}
+        if(bar){auto again=song;generate(again,Scope::clip,4,0,0);double back=1e9;for(const auto& n:again.tracks[4].clips[0].notes)back=std::min(back,n.start);check(std::abs(back-in)<.1,"the kick regenerated alone comes in where the song has it");}}
+     std::cout<<"OPENINGS kick from the one "<<onOne<<" later "<<late<<" of "<<songs<<'\n';check(late*8>=songs&&onOne*3>=songs,"openings differ from song to song");
+     for(int g:{(int)Genre::neoSoul,(int)Genre::chill}){int soft=0,back=0,bars=0;for(unsigned seed:{7717U,15434U}){auto song=newProject(g);generate(song,Scope::song,0,0,seed);
+        for(size_t ci=0;ci<song.sections.size();++ci)if(song.sections[ci].type==Section::main||song.sections[ci].type==Section::drop){bars+=song.sections[ci].bars;for(const auto& n:song.tracks[5].clips[ci].notes)(n.velocity<72?soft:back)++;}}
+        std::cout<<"SNARE g"<<g<<" soft a bar="<<soft/(double)bars<<" loud="<<back/(double)bars<<'\n';check(soft>bars*.5&&soft<bars*4,"the drummer's soft snare strokes sit between the backbeats");}}
     // ONE RECALL POLICY, measured after the whole pipeline on every song of the samples: at each recall (the head of
     // every sixteen bars of a drop) the answer bar keeps the song's contour (intervals' direction and 16th rhythm of its
     // first notes) in nearly every recall, in every genre (Techno and Electro through their two-bar riff)

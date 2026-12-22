@@ -1,5 +1,14 @@
 # Novità — Fase Groove Arranger
 
+## 0.97.0
+
+- L'apertura è diversa da brano a brano. Prima ogni canzone partiva con la cassa piena e faceva entrare tutta la band sulla stessa battuta. Ora:
+  - la cassa c'è dalla prima battuta oppure entra dopo 4, 8 o 16 battute, sopra charleston e tastiere (in Afro e Latin sopra le percussioni a mano): di rado in Jackin e Dance Stabs, spesso in Afro, Latin e Disco, mai in Techno ed Electro. Tarda solo finché un'altra parte tiene il tempo e qualcosa suona sotto, quindi l'intro non resta mai vuota. Le tastiere che aprono da sole suonano in primo piano, con gli accordi tenuti fino al successivo;
+  - due parti armoniche non entrano più insieme quando c'è spazio: la seconda arriva quattro battute dopo. A volte il clap o il charleston aperto annunciano la band;
+  - livello e disegno della cassa nel resto del brano sono identici a prima.
+- Il charleston suonato, in Soulful, Deep, Gospel, Disco, Neo Soul e Chill: i sedicesimi interni non spariscono più sotto gli ottavi, e ogni otto battute tre cambiano un solo colpo leggero. La battuta identica alla precedente scende da quasi nove su dieci (Soulful, Deep, Disco) a circa due su dieci.
+- Il rullante di Neo Soul e Chill: tra i due colpi principali, che restano uguali, suona una frase di quattro battute di note leggere, propria del brano. Prima ogni battuta era identica.
+
 ## 0.96.0
 
 - Il carattere del brano: ogni canzone ha un'intenzione sola, pescata dal seed tra quelle adatte al genere (trascinante, aggressiva, rilassata, sincopata, minimale, elegante), e la legge tutta la band dalla prima all'ultima battuta:
