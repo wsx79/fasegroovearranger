@@ -1259,6 +1259,7 @@ void MainComponent::chooseFile(const juce::String& title,const juce::String& fil
     auto start=initial;const bool saving=(flags&juce::FileBrowserComponent::saveMode)!=0&&filter=="*.fga";
     if(start==juce::File()&&saving){const auto stored=Localisation::setting("lastSaveFolder");if(juce::File::isAbsolutePath(stored)&&juce::File(stored).isDirectory())start=juce::File(stored);}
     if(start==juce::File())start=projectFile.existsAsFile()?projectFile.getParentDirectory():juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
+    if(initial==juce::File()&&!start.isDirectory())start=juce::File::getSpecialLocation(juce::File::userHomeDirectory);   // (a computer without a Documents folder)
     if(saving&&start.isDirectory()){const auto name=juce::File::createLegalFileName(withoutFileStamp(utf(project.name)));start=start.getChildFile((name.isEmpty()?juce::String("Song"):name)+"_"+fileStamp()+".fga");}
     if((flags&juce::FileBrowserComponent::saveMode)!=0)callback=[given=std::move(callback)](juce::File file){given(stampedFile(file));};
 #if FGA_SELF_TESTS
