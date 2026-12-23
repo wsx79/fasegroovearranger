@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "../Source/StudioIO.h"
+#include "../Source/FileStamp.h"
 #include "../Source/ProjectIO.h"
 #include <stdexcept>
 namespace {void require(bool ok,const char* text){if(!ok)throw std::runtime_error(text);}}
@@ -52,8 +53,8 @@ void runStudioIOTests(){
     auto portable=dir.getChildFile("portable-empty");portable.createDirectory();auto sameName=dir.getChildFile("same-name");sameName.createDirectory();auto alpha=sameName.getChildFile("loop.wav");auto beta=sameName.getChildFile("other/loop.wav");beta.getParentDirectory().createDirectory();alpha.replaceWithText("alpha-sample");beta.replaceWithText("beta-sample");
     auto bundle=fga::newProject(1);bundle.tracks[0].instrument="sample";bundle.tracks[0].instrumentPath=alpha.getFullPathName().toStdString();bundle.tracks[1].instrument="sample";bundle.tracks[1].instrumentPath=beta.getFullPathName().toStdString();bundle.tracks[2].instrument="plugin";bundle.tracks[2].instrumentPath="/plugins/Missing.vst3";
     fga::PortableReport packed;require(fga::packagePortableProject(bundle,portable,packed).wasOk()&&packed.externalPlugins.size()==1,"portable copy keeps plugins external");
-    auto movedPack=dir.getChildFile("portable-moved");require(portable.moveFileTo(movedPack),"move portable folder");fga::Project opened;require(fga::loadProject(movedPack.getChildFile("Untitled groove.fga"),opened).wasOk(),"moved portable project opens");
-    require(fga::sampleFile(opened.tracks[0],movedPack.getChildFile("Untitled groove.fga")).loadFileAsString()=="alpha-sample"&&fga::sampleFile(opened.tracks[1],movedPack.getChildFile("Untitled groove.fga")).loadFileAsString()=="beta-sample","same basename with different content both survive");
+    auto movedPack=dir.getChildFile("portable-moved");require(portable.moveFileTo(movedPack),"move portable folder");const auto movedFile=movedPack.getChildFile(packed.project.getFileName());require(movedFile.getFileName().startsWith("Untitled groove_")&&fga::fileStampAt(movedFile.getFileName())==16,"portable project carries date and time");fga::Project opened;require(fga::loadProject(movedFile,opened).wasOk(),"moved portable project opens");
+    require(fga::sampleFile(opened.tracks[0],movedFile).loadFileAsString()=="alpha-sample"&&fga::sampleFile(opened.tracks[1],movedFile).loadFileAsString()=="beta-sample","same basename with different content both survive");
     auto missingPack=dir.getChildFile("portable-missing");missingPack.createDirectory();auto broken=bundle;broken.tracks[0].instrumentPath=dir.getChildFile("gone.wav").getFullPathName().toStdString();require(fga::packagePortableProject(broken,missingPack,packed).failed()&&missingPack.getNumberOfChildFiles(juce::File::findFilesAndDirectories)==0&&alpha.loadFileAsString()=="alpha-sample","a missing sample publishes nothing");
     auto occupied=dir.getChildFile("occupied");occupied.createDirectory();occupied.getChildFile("keep.txt").replaceWithText("KEEP");require(fga::packagePortableProject(bundle,occupied,packed).failed()&&occupied.getChildFile("keep.txt").loadFileAsString()=="KEEP","a non-empty destination is refused");
     bundle.tracks[0].instrumentPath=dir.getChildFile("kit.sfz").getFullPathName().toStdString();auto sfzFolder=dir.getChildFile("sfz-out");sfzFolder.createDirectory();require(fga::packagePortableProject(bundle,sfzFolder,packed).failed()&&sfzFolder.getNumberOfChildFiles(juce::File::findFilesAndDirectories)==0,"SFZ is not claimed as a bundled instrument");

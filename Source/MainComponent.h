@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include "RetiredJobs.h"
+#include "FileStamp.h"
 #include "SongJob.h"
 #include "SampleImport.h"
 #include "AudioEngine.h"

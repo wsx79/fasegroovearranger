@@ -574,7 +574,7 @@ Nel mixer, le dodici righe sono affiancate: **livello, ottava, mute, quota di sw
 
 ### PROGETTO, annulla e ripeti
 
-**SALVA / SALVA COME** salva un progetto `.fga`: sezioni, note, parametri, blocchi, mixer e stato dei VST. I campioni e i plugin restano nei loro percorsi: conserva i file usati dal brano.
+**SALVA / SALVA COME** salva un progetto `.fga`: sezioni, note, parametri, blocchi, mixer e stato dei VST. Il nome contiene **data e ora**, ad esempio `Brano_2026-12-23_18-05-42.fga`: se non le scrivi, le aggiunge Arranger. **SALVA** continua ad aggiornare lo stesso file; **SALVA COME** ne crea uno nuovo con l’ora di adesso. I campioni e i plugin restano nei loro percorsi: conserva i file usati dal brano.
 
 Dopo aver scelto o modificato un preset nell’editor VST, usa anche **SALVA** in Arranger per memorizzarlo insieme al brano, anche se hai già salvato il preset nel plugin.
 
@@ -635,7 +635,7 @@ Nella guida, **Ctrl/Cmd + F** porta alla ricerca. Le frecce accanto alla ricerca
 5. Ora parte il rendering: l’ascolto si ferma e compare l’avanzamento. L’audio del brano può continuare durante la sola scelta di codifica e percorso; viene sospeso durante l’elaborazione. Al termine il trasporto resta fermo; puoi riprendere con **AVVIA**.
 6. Apri il WAV in un lettore o nella DAW di destinazione e verifica suono, inizio e coda. **Annulla** interrompe l’export; se stavi esportando tutti gli stem, i file già completati restano nella cartella.
 
-I nomi dei MIDI e degli stem contengono **BPM e tonalità**, ad esempio `15-Piano_128bpm_Db.wav` o `Brano_128bpm_Db.mid`. I BPM decimali sono conservati. La cartella di ogni export separato contiene anche `Arrangiamento_128bpm_Db.txt`, con BPM, tonalità e gli intervalli delle sezioni al millisecondo: `00:00.000 - 00:30.000 Intro`, ecc. Gli orari descrivono la struttura musicale; le code audio possono proseguire oltre la fine.
+I nomi dei MIDI e degli stem contengono **BPM, tonalità, data e ora**, ad esempio `15-Piano_128bpm_Db_2026-12-23_18-05-42.wav` o `Brano_128bpm_Db_2026-12-23_18-05-42.mid`. Gli stem hanno tutti la data della loro cartella. Data e ora sono anche nei nomi dei mix, dei preset e delle registrazioni. I BPM decimali sono conservati. La cartella di ogni export separato contiene anche `Arrangiamento_128bpm_Db_2026-12-23_18-05-42.txt`, con BPM, tonalità e gli intervalli delle sezioni al millisecondo: `00:00.000 - 00:30.000 Intro`, ecc. Gli orari descrivono la struttura musicale; le code audio possono proseguire oltre la fine.
 
 L'app ricorda separatamente l'ultima cartella di export e quella di salvataggio, oltre a frequenza e bit scelti. Durante il rendering WAV/MP3 l’ascolto si ferma e il brano viene elaborato con gli **strumenti e gli effetti già caricati**. Al termine, dopo annullamento o errore, i comandi tornano disponibili e il trasporto resta fermo.
 

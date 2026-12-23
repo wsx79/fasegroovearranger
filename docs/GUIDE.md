@@ -573,7 +573,7 @@ The twelve lanes sit side by side in the mixer: **level, octave, mute, swing sha
 
 ### PROJECT, undo and redo
 
-**SAVE / SAVE AS** writes a `.fga` project: sections, notes, parameters, locks, mixer and VST state. Samples and plugins stay at their paths; keep the files used in the song.
+**SAVE / SAVE AS** writes a `.fga` project: sections, notes, parameters, locks, mixer and VST state. The name carries **date and time**, for example `Song_2026-12-23_18-05-42.fga`: if you do not type them, Arranger adds them. **SAVE** keeps updating the same file; **SAVE AS** makes a new one with the current time. Samples and plugins stay at their paths; keep the files used in the song.
 
 After choosing or editing a preset in the VST editor, also use **SAVE** in Arranger to retain it with the song, even if you have already saved the preset inside the plugin.
 
@@ -630,7 +630,7 @@ In this guide, **Ctrl/Cmd + F** focuses search. The arrows beside search move be
 5. Rendering now begins: playback stops and progress appears. Playback may continue while you are only choosing encoding and destination; it is suspended during rendering. Playback stays stopped when export finishes; resume with **PLAY**.
 6. Open the WAV in a player or the receiving DAW and check its sound, start and tail. **Cancel** interrupts export; when exporting all stems, completed files remain in the folder.
 
-MIDI and stem filenames include **BPM and key**, for example `15-Piano_128bpm_Db.wav` or `Song_128bpm_Db.mid`. Decimal BPM values are retained. Each separate-track export folder also includes `Arrangiamento_128bpm_Db.txt`, listing BPM, key and section time ranges to the millisecond. Times describe the musical arrangement; audio tails may continue after its end.
+MIDI and stem filenames include **BPM, key, date and time**, for example `15-Piano_128bpm_Db_2026-12-23_18-05-42.wav` or `Song_128bpm_Db_2026-12-23_18-05-42.mid`. All stems carry the date of their folder. Mixes, presets and recordings have date and time in the name too. Decimal BPM values are retained. Each separate-track export folder also includes `Arrangiamento_128bpm_Db_2026-12-23_18-05-42.txt`, listing BPM, key and section time ranges to the millisecond. Times describe the musical arrangement; audio tails may continue after its end.
 
 Export and project-save folders are remembered separately, along with the last WAV encoding. During WAV/MP3 rendering, playback stops and the song is processed with the **already loaded instruments and effects**. Controls become available again after success, cancellation or failure; playback remains stopped.
 

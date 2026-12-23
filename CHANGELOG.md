@@ -13,6 +13,7 @@
 - **The tune does not get stuck.** Where the hook said the same note four times, or swung between two, it now takes a step further. In Techno the riff stays.
 - **Low chords open up.** Down low the pad and the guitar held two notes too close together, and the chord turned muddy. Now one of the two goes up an octave.
 - **With VOCALS PRESENT the singer has an octave alone.** While the singer sings, piano and guitar stay under E5; in the free bars they come back to it and the answer is heard.
+- **Date and time in every file.** Projects, MIDI, mixes, stems, presets and recordings carry date and time in their name, for example `Song_128bpm_Db_2026-12-23_18-05-42.wav`. SAVE keeps updating the same project; SAVE AS makes a new one.
 
 The kick keeps its level and its figure. Where the stop before a drop is gone, it goes on playing.
 

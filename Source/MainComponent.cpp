@@ -1251,7 +1251,7 @@ void MainComponent::finishPendingSave(const juce::File& file,std::function<void(
 }
 bool MainComponent::writeProjectFile(const juce::File& target){
     flushGlobalFeel();instrumentPanel.flushRender();
-    captureProjectStates(audio,project,true);auto next=project;next.name=target.getFileNameWithoutExtension().toStdString();auto result=saveProject(next,target);
+    captureProjectStates(audio,project,true);auto next=project;next.name=withoutFileStamp(target.getFileNameWithoutExtension()).toStdString();auto result=saveProject(next,target);
     if(result.failed()){message(result.getErrorMessage(),true);return false;}
     projectFile=target;Localisation::setSetting("lastSaveFolder",target.getParentDirectory().getFullPathName());project.name=next.name;dirty=false;if(recoveryArmed)clearRecoverySnapshots(recoveryDirectory());message(tr("Project saved")+": "+projectFile.getFullPathName());repaint();return true;
 }
@@ -1259,6 +1259,8 @@ void MainComponent::chooseFile(const juce::String& title,const juce::String& fil
     auto start=initial;const bool saving=(flags&juce::FileBrowserComponent::saveMode)!=0&&filter=="*.fga";
     if(start==juce::File()&&saving){const auto stored=Localisation::setting("lastSaveFolder");if(juce::File::isAbsolutePath(stored)&&juce::File(stored).isDirectory())start=juce::File(stored);}
     if(start==juce::File())start=projectFile.existsAsFile()?projectFile.getParentDirectory():juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
+    if(saving&&start.isDirectory()){const auto name=juce::File::createLegalFileName(withoutFileStamp(utf(project.name)));start=start.getChildFile((name.isEmpty()?juce::String("Song"):name)+"_"+fileStamp()+".fga");}
+    if((flags&juce::FileBrowserComponent::saveMode)!=0)callback=[given=std::move(callback)](juce::File file){given(stampedFile(file));};
 #if FGA_SELF_TESTS
     if(fileChoiceForTest){juce::Component::SafePointer<MainComponent> safe(this);fileChoiceForTest(start,flags,[safe,callback=std::move(callback)](juce::File file){if(safe)callback(file);},[safe,cancelled=std::move(cancelled)]{if(safe&&cancelled)cancelled();});return;}
 #endif

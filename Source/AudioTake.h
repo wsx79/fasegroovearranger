@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cmath>
 #include "core/Project.h"
+#include "FileStamp.h"
 namespace fga {
 struct AudioTake {
     juce::File file;double rate=44100,start=0,tempo=120;juce::int64 frames=0;bool overflow=false,rateChanged=false;
@@ -19,7 +20,7 @@ inline int addAudioTake(Project& project,const AudioTake& take,bool muted){
     const double start=std::max(0.,take.start),duration=take.playableSeconds()*project.settings.bpm/60.,end=start+duration;
     int bars=(int)std::ceil(std::max(0.,end-project.length())/4.);if((int)project.sections.size()+(bars+127)/128>64)return -1;
     const int index=project.addMidiTrack();if(index<0)return -1;auto& track=project.tracks[(size_t)index];
-    track.name=take.file.getFileNameWithoutExtension().toStdString();track.instrument="sample";track.instrumentPath=take.file.getFullPathName().toStdString();track.sampleRoot=60;track.gain=1;track.mute=muted;track.freeTimeline=true;
+    track.name=withoutFileStamp(take.file.getFileNameWithoutExtension()).toStdString();track.instrument="sample";track.instrumentPath=take.file.getFullPathName().toStdString();track.sampleRoot=60;track.gain=1;track.mute=muted;track.freeTimeline=true;
     track.sampler.mode=1;track.sampler.start=(double)take.trimFrames()/take.frames;track.sampler.sourceBpm=take.tempo;track.sampler.attack=0;track.sampler.decay=0;track.sampler.sustain=1;track.sampler.fadeIn=0;track.sampler.fadeOut=0;track.sampler.velocity=0;
     track.clips.clear();Clip clip;clip.position=start;clip.span=duration;clip.audioOffset=take.trimFrames()/take.rate;clip.audioDuration=take.playableSeconds();clip.notes={{0,duration,60,127,0}};track.clips.push_back(std::move(clip));
     // Room for the take after the song, added once the clip exists (empty "Audio take" sections are dropped).

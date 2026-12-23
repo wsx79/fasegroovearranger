@@ -13,6 +13,7 @@
 - **La melodia non si incanta.** Dove l’hook ripeteva quattro volte la stessa nota, o dondolava fra due, ora fa un passo avanti. In Techno il riff resta.
 - **Accordi bassi più aperti.** Nel registro grave pad e chitarra tenevano due note troppo vicine, e l’accordo si impastava. Ora una delle due sale d’ottava.
 - **Con VOCE PRESENTE il cantante ha la sua ottava.** Mentre canta, piano e chitarra stanno sotto il Mi5; nelle battute libere ci tornano e la risposta si sente.
+- **Data e ora in ogni file.** Progetti, MIDI, mix, stem, preset e registrazioni hanno data e ora nel nome, ad esempio `Brano_128bpm_Db_2026-12-23_18-05-42.wav`. SALVA continua ad aggiornare lo stesso progetto; SALVA COME ne crea uno nuovo.
 
 La cassa tiene volume e figura. Dove prima del drop non c’è più la fermata, continua a suonare.
 

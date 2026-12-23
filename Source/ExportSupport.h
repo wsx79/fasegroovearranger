@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include "core/Project.h"
+#include "FileStamp.h"
 #include "../ThirdParty/fasegroovepiano/Source/engine/Theory.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <cmath>
@@ -12,10 +13,13 @@ inline juce::String exportTempo(const Project& project){
 inline juce::String exportKey(const Project& project){return juce::String::fromUTF8(sgk::spelledNote(project.settings.key,project.settings.key,project.settings.scale));}
 inline juce::String exportSuffix(const Project& project){return "_"+exportTempo(project)+"bpm_"+juce::File::createLegalFileName(exportKey(project));}
 inline juce::File exportNamedFile(const juce::File& chosen,const Project& project,const juce::String& extension){
-    auto name=chosen.getFileNameWithoutExtension();const auto suffix=exportSuffix(project);if(!name.endsWithIgnoreCase(suffix))name+=suffix;return chosen.getSiblingFile(name+"."+extension);
+    const auto given=chosen.getFileNameWithoutExtension(),when=fileStampIn(given);auto name=withoutFileStamp(given);const auto suffix=exportSuffix(project);if(!name.endsWithIgnoreCase(suffix))name+=suffix;
+    return chosen.getSiblingFile(name+"_"+(when.isEmpty()?fileStamp():when)+"."+extension);
 }
+// Every file of one stem export carries the date of its folder.
+inline juce::String exportFolderStamp(const juce::File& folder){const auto when=fileStampIn(folder.getFileName());return when.isEmpty()?when:"_"+when;}
 inline juce::File exportStemFile(const juce::File& folder,const Project& project,int track,const juce::String& extension){
-    return folder.getChildFile(juce::String(rowForTrack(track)+1).paddedLeft('0',2)+"-"+juce::File::createLegalFileName(juce::String::fromUTF8(project.tracks[(size_t)track].name.c_str()))+exportSuffix(project)+"."+extension);
+    return folder.getChildFile(juce::String(rowForTrack(track)+1).paddedLeft('0',2)+"-"+juce::File::createLegalFileName(withoutFileStamp(juce::String::fromUTF8(project.tracks[(size_t)track].name.c_str())))+exportSuffix(project)+exportFolderStamp(folder)+"."+extension);
 }
 inline juce::String exportTime(double seconds){
     const auto milliseconds=(juce::int64)std::llround(std::max(0.,seconds)*1000.);const auto hours=milliseconds/3600000;
@@ -27,7 +31,8 @@ inline juce::String exportArrangementText(const Project& project){
     if(project.tempoAutomation.active()){result+="\nMaster tempo / Tempo master (bar: BPM)\n";double last=-1;for(double b=0;b<project.length();b+=4){const double bpm=project.bpmAt(b);if(std::abs(bpm-last)>=.05){result+=juce::String((int)(b/4)+1)+": "+juce::String(bpm,1)+"\n";last=bpm;}}}
     result+="\nEnd / Fine: "+exportTime(project.secondsAt(project.length()))+"\nAudio tails may extend beyond the arrangement. / Le code audio possono proseguire oltre la fine.\n";return result;
 }
+inline juce::File exportArrangementFile(const juce::File& folder,const Project& project){return folder.getChildFile("Arrangiamento"+exportSuffix(project)+exportFolderStamp(folder)+".txt");}
 inline bool writeExportArrangement(const juce::File& folder,const Project& project){
-    juce::TemporaryFile temp(folder.getChildFile("Arrangiamento"+exportSuffix(project)+".txt"));return temp.getFile().replaceWithText(exportArrangementText(project))&&temp.overwriteTargetFileWithTemporary();
+    juce::TemporaryFile temp(exportArrangementFile(folder,project));return temp.getFile().replaceWithText(exportArrangementText(project))&&temp.overwriteTargetFileWithTemporary();
 }
 }

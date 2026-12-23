@@ -4,6 +4,7 @@
 #include "SampleNoteAnalysis.h"
 #include "MainComponent.h"
 #include "StudioIO.h"
+#include "FileStamp.h"
 #include "Localisation.h"
 #include "StudioTheme.h"
 namespace fga {
@@ -562,7 +563,7 @@ private:
     void integer(juce::String name,int SamplerSettings::*member,int lo,int hi){auto f=makeField(name,lo,hi,1);f.integer=member;f.root=!member;auto* slider=f.slider;slider->onValueChange=[this,slider,member]{if(updating||!selected())return;owner.checkpoint(slider);if(member)selected()->sampler.*member=(int)slider->getValue();else selected()->sampleRoot=(int)slider->getValue();commit();};fields.push_back(f);}
     void releasePads(){for(int i=0;i<16;++i)if(padHeld[(size_t)i]){padHeld[(size_t)i]=false;owner.audio.liveMidi(padTracks[(size_t)i],juce::MidiMessage::noteOff(1,padNotes[(size_t)i]));}}
     void commit(){if(!selected())return;selected()->sampler.normalise();owner.syncAudioRegions(track,committedSampler);remapVocalChops(owner.project,track,wave.settings);owner.changed(false);refresh();}
-    void choose(juce::String title,juce::String filter,bool save,std::function<void(juce::File)> fn,bool directory=false){const auto identity=trackSessionId;chooser=std::make_unique<juce::FileChooser>(tr(title),juce::File(),filter,true,false,this);juce::Component::SafePointer<Panel> safe(this);chooser->launchAsync((save?juce::FileBrowserComponent::saveMode|juce::FileBrowserComponent::warnAboutOverwriting:juce::FileBrowserComponent::openMode)|(directory?juce::FileBrowserComponent::canSelectDirectories:juce::FileBrowserComponent::canSelectFiles),[safe,fn,identity](const juce::FileChooser& c){if(!safe||c.getResult()==juce::File())return;if(!safe->selected()||safe->trackSessionId!=identity){safe->owner.message(tr("The selected track changed. Choose a track and try again."),true);return;}fn(c.getResult());});}
+    void choose(juce::String title,juce::String filter,bool save,std::function<void(juce::File)> fn,bool directory=false){const auto identity=trackSessionId;chooser=std::make_unique<juce::FileChooser>(tr(title),juce::File(),filter,true,false,this);juce::Component::SafePointer<Panel> safe(this);chooser->launchAsync((save?juce::FileBrowserComponent::saveMode|juce::FileBrowserComponent::warnAboutOverwriting:juce::FileBrowserComponent::openMode)|(directory?juce::FileBrowserComponent::canSelectDirectories:juce::FileBrowserComponent::canSelectFiles),[safe,fn,identity,save](const juce::FileChooser& c){if(!safe||c.getResult()==juce::File())return;if(!safe->selected()||safe->trackSessionId!=identity){safe->owner.message(tr("The selected track changed. Choose a track and try again."),true);return;}fn(save?stampedFile(c.getResult()):c.getResult());});}
     void refresh(){
         tabs.setTabName(0,tr("SAMPLER"));tabs.setTabName(1,Localisation::upper(tr("Recording")));tabs.setTabName(2,tr("MEDIA"));
         if(owner.project.tracks.empty())return;updating=true;

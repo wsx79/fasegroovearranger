@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "StudioIO.h"
 #include "ProjectIO.h"
+#include "FileStamp.h"
 #include <juce_cryptography/juce_cryptography.h>
 #include <map>
 namespace fga {
@@ -156,7 +157,7 @@ juce::Result packagePortableProject(const Project& source,const juce::File& fold
     if(folder.getNumberOfChildFiles(juce::File::findFilesAndDirectories)>0)return juce::Result::fail("Choose an empty folder. Existing files were not changed.");
     for(const auto& track:source.tracks)if(track.instrument=="sample"&&juce::String::fromUTF8(track.instrumentPath.c_str()).endsWithIgnoreCase(".sfz"))return juce::Result::fail("SFZ maps are not bundled. Only single audio files used by sample tracks can be copied.");
     if(auto made=folder.createDirectory();made.failed())return made;
-    auto name=juce::File::createLegalFileName(juce::String::fromUTF8(source.name.c_str()));if(name.isEmpty())name="Song";
+    auto name=juce::File::createLegalFileName(withoutFileStamp(juce::String::fromUTF8(source.name.c_str())));if(name.isEmpty())name="Song";name+="_"+fileStamp();
     const auto target=folder.getChildFile(name+".fga");const auto media=folder.getChildFile(name+".media");
     if(target.existsAsFile()||media.exists())return juce::Result::fail("The destination already contains this project.");
     Project collected;auto result=collectProjectMedia(source,target,collected);if(result.failed()){target.deleteFile();media.deleteRecursively();return result;}
