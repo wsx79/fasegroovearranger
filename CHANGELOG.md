@@ -11,7 +11,12 @@
 - **A hook one can sing.** The tune could jump more than an octave, sometimes twice running. Now no step is wider than an octave, but for very rare cases, and after a leap the line turns back by step or bounces to the note it left. Rhythm and repetitions stay.
 - **One hand on the guitar.** The same chord struck again moved a voice by an octave from one stroke to the next: in Disco House one time in two. Now the guitar picks one position per chord and keeps it for the phrase. In the piano of verses and drops the loudest note is the top one, except in the electronic styles.
 - **The last chorus comes in full.** In one song out of three the last drop opened without harmony for four bars. Now only some songs in the club styles do (Deep, Jackin', UK Garage, Afro, Techno, Electro House).
-- **Latin House:** when the rim plays the rumba clave, lead and guitar lean on that one and no longer on the son clave. With a singer, a note moved onto the clave no longer enters a sung bar.
+- **The last drop has the whole band.** In nearly every non-electronic style the guitar was silent for the first eight or twelve bars of the last drop, which was emptier than the first. Now it comes in with the others and goes on where it had stopped the first time.
+- **With a singer the riff stays whole.** In the singer's pauses the lead lost every note off the beat: in Techno one note was left every two bars. Now those pauses carry the complete figure, in every style.
+- **GENERATE recognises who carries the theme.** Lead, piano and guitar are compared on one scale: four lead strokes on one note no longer hide a piano riff. A figure counts when it comes back after two bars or more, on any instrument and even if it changes hands in the last drop; the same figure upside down, or an accompaniment that repeats, does not.
+- **The last answer is heard to its end.** The choice hears when the tune of the last drop dies on one note, in the middle or at the end. A theme that comes back as it was is fine when the rhythm section changes under it.
+- **Latin House:** when the rim plays the rumba clave, lead and guitar lean on that one and no longer on the son clave. The guitar follows the clave also when it comes back in the middle of a section. With a singer, a note moved onto the clave no longer enters a sung bar.
+- **Listening lab:** the bars and minutes left to rewrite are written for every version, and an empty field is not a zero. The comparison with a previous version uses the songs that version really wrote, checks that the files were not touched, and keeps isolated rounds apart from studio use.
 - The kick does not change. Saved songs do not change until you generate them again.
 
 ## 0.104.0

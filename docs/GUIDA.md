@@ -107,6 +107,7 @@ Vuoi un'altra versione? **RIGENERA TRACCIA** cambia solo lo strumento scelto; **
 - **L’armonia automatica cresce.** Dalla seconda strofa l’ultimo accordo può cambiare per preparare il ritorno al primo. Deep, Chill, Afro, Latin e gli stili elettronici tengono i loro accordi, e gli accordi che scrivi tu in una sezione restano come li hai scritti.
 - **Il build-up annuncia l’hook** dell’ultimo drop, piano, dove il lead riposa. Techno, Electro House e Dance Stabs lo annunciano con il loro pulse.
 - **Un drop può essere spoglio.** Lo fanno arrivare anche la cassa che torna, un silenzio prima, il registro, il basso e l’accordo, non solo più note.
+- **L’ultimo drop suona con tutta la band.** La chitarra entra con gli altri e prosegue dove nel primo drop si fermava. Negli stili da club alcuni brani lo aprono spoglio per quattro battute, apposta.
 - **Nell’ultimo drop di Deep House e Chill un accordo può cambiare** ogni secondo giro.
 
 > Hai trovato una parte che ti piace? Apri il suo pannello e accendi **BLOCCA TRACCIA** o **BLOCCA CLIP** prima di provare altre varianti.

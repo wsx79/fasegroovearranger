@@ -44,45 +44,6 @@ std::vector<Held> heldOf(const Project& p,int ti,double from,double to){
 bool rubs(int a,int b){const int d=std::abs(a-b);return d==1||d==13;}
 
 bool sungBy(const Project& p,int songBar){return p.settings.vocalsPresent&&singerSings(p,songBar);}
-// WHERE THE TUNE IS REALLY PLAYED. The phrase is two bars of the lead, from the first bar of a drop where it has something to say: a late entry
-// is a choice, and the bars kept for a singer are not silence of the lead's (they are stepped over, and the phrase goes on after them). Three
-// notes that come back are a riff. When the lead says nothing in any drop, a moving top line of the keys or the guitar that returns is the tune.
-struct Motif {int track=-1,section=-1,bar=0;long at=-1;std::array<long,2> bars{-1,-1};Line line;std::vector<double> when;double after=0;};   // line: steps 0 to 31, beats from the phrase's own start; when: each stroke in the song; after: the silence behind it
-Motif phraseFrom(const Project& p,const Line& line,int track,int si,int b){
-    Motif m;const int bars=p.sections[(size_t)si].bars;const long first=stepOf(p,si);const int songBar=(int)std::lround(p.sectionStart(si)/4);const auto sung=[&](int k){return track==leadTrack&&sungBy(p,songBar+k);};
-    if(sung(b))return m;int next=b+1;while(next<bars&&next<=b+4&&sung(next))++next;if(next>=bars||next>b+4)next=-1;m.track=track;m.section=si;m.bar=b;m.at=first+b*16L;m.bars={m.at,next<0?-1:first+next*16L};double end=0,stop=0;
-    for(int k=0;k<2;++k){const long from=m.bars[(size_t)k];if(from<0)continue;const double move=k*4.-from/4.;stop=from/4.+4;for(auto [x,y]=within(line,from,from+16);x!=y;++x){auto n=x->second;m.when.push_back(n.beat);end=std::max(end,n.end);n.beat+=move;n.end+=move;m.line[x->first-from+k*16]=std::move(n);}}
-    if(!m.line.empty()){const auto after=line.lower_bound(std::lround(stop*4));m.after=std::max(stop,after==line.end()?stop:after->second.beat)-end;}return m;
-}
-Motif findMotif(const Project& p,const Line& lead,const Line& keys,const Line& guitar){
-    const auto steps=[](const Motif& m){std::set<long> out;for(const auto& n:m.line)out.insert(n.first);return out;};
-    std::vector<int> drops;for(int si=0;si<(int)p.sections.size();++si)if(p.sections[(size_t)si].type==Section::drop)drops.push_back(si);
-    for(int si:drops){const int bars=p.sections[(size_t)si].bars;for(int b=0;b<bars;++b){if(attacksIn(lead,stepOf(p,si)+b*16L,stepOf(p,si)+b*16L+16)<1)continue;auto m=phraseFrom(p,lead,leadTrack,si,b);if(m.line.size()>=4)return m;
-            if(m.line.size()==3)for(int k=b+1;k<bars;++k)if(overlap(steps(m),steps(phraseFrom(p,lead,leadTrack,si,k)))>=.8)return m;}}
-    for(int si:drops)for(int track:{0,3}){const Line& line=track?guitar:keys;const int bars=p.sections[(size_t)si].bars;for(int b=0;b+6<=std::min(bars,16);++b){auto m=phraseFrom(p,line,track,si,b);if(m.line.size()<3||m.line.size()>16)continue;std::set<int> tops;for(const auto& n:m.line)tops.insert(n.second.high);if(tops.size()<3)continue;
-            for(int k:{4,8})if(b+k+2<=bars){const auto again=phraseFrom(p,line,track,si,b+k);int same=0;for(const auto& n:m.line){const auto twin=again.line.find(n.first);same+=twin!=again.line.end()&&std::abs(twin->second.high-n.second.high)<=2;}if(overlap(steps(m),steps(again))>=.8&&same*2>=(int)m.line.size())return m;}}}
-    return {};
-}
-// HOW FAR A BAR SAYS THE SAME THING, beyond the grid: where it strikes, then how it moves, how long it holds and how it ends. A stab on one or
-// two notes is its rhythm, and the rhythm is enough.
-double likeness(const Line& head,const Line& line,long from,bool stab){
-    std::vector<std::pair<const Stroke*,const Stroke*>> both;double other=0;const Stroke* last=nullptr;const Stroke* before=nullptr;
-    for(auto [x,y]=within(line,from,from+16);x!=y;++x){++other;before=last;last=&x->second;if(const auto twin=head.find(x->first-from);twin!=head.end())both.push_back({&twin->second,&x->second});}
-    if(head.empty()||other<1)return 0;const double rhythm=2.*(double)both.size()/((double)head.size()+other);if(stab||both.size()<2)return stab?rhythm:.5*rhythm;
-    double shape=0,length=0;for(size_t i=0;i<both.size();++i){const double a=std::max(.1,both[i].first->end-both[i].first->beat),b=std::max(.1,both[i].second->end-both[i].second->beat);length+=std::min(a,b)/std::max(a,b);
-        if(i){const int d=both[i].first->high-both[i-1].first->high,e=both[i].second->high-both[i-1].second->high;shape+=d*e<0?0.:std::max(0.,1-std::abs(d-e)/5.);}}
-    const auto end=std::prev(head.end());double close=.5*std::max(0.,1-std::abs(end->second.beat-(last->beat-from/4.)));
-    if(before&&head.size()>1){const int d=end->second.high-std::prev(end)->second.high,e=last->high-before->high;close+=(d>0)==(e>0)&&(d<0)==(e<0)?.5:0.;}
-    return rhythm*(.5+.5*(.6*shape/((double)both.size()-1)+.15*length/(double)both.size()+.25*close));
-}
-// WHAT TO COMPARE BETWEEN THE FIRST DROP AND THE LAST: the opening, an answer in the middle, the cadence, only where both have the same place.
-struct Passage {long a=0,b=0,steps=0;double weight=1;};
-std::vector<Passage> passagesOf(const Project& p,int first,int last){
-    std::vector<Passage> out;const bool inside2=first==last;long a=stepOf(p,first),b=stepOf(p,last);int x=p.sections[(size_t)first].bars,y=p.sections[(size_t)last].bars;if(inside2){x/=2;y=x;b=a+x*16L;}
-    const int common=std::min(x,y),head=std::min(8,common);if(head<1)return out;out.push_back({a,b,head*16L,.5});
-    if(common>=24)out.push_back({a+common/16*8*16L,b+common/16*8*16L,8*16L,.25});if(common>=12&&x%4==0&&y%4==0)out.push_back({a+(x-4)*16L,b+(y-4)*16L,4*16L,.25});return out;
-}
-
 // WHAT EACH STYLE LOOKS FOR, one row a style: how much every trait counts, the ranges a trait is good in and which hooks belong. They are
 // working values of the arranger, read off the way the parts of each style are played, and the listening protocol (docs) is what corrects them.
 struct Taste {
@@ -111,6 +72,76 @@ const Taste& tasteOf(int genre){
         {{ .9, .8, .7,1.1, .7, .6,1.0,1.0, .5,1.3,1.9},{.08,.50},{.30,.80},{.20,.65},{.00,.12},{1.00,.95, .90},.95}}};   // Latin House
     return rows[(size_t)normaliseGenre(genre)];
 }
+// WHERE THE TUNE IS REALLY PLAYED. The phrase is two bars of the lead, from the first bar of a drop where it has something to say: a late entry
+// is a choice, and the bars kept for a singer are not silence of the lead's (they are stepped over, and the phrase goes on after them). Three
+// notes that come back are a riff. When the lead says nothing in any drop, a moving top line of the keys or the guitar that returns is the tune.
+struct Motif {int track=-1,section=-1,bar=0;long at=-1;std::array<long,2> bars{-1,-1};Line line;std::vector<double> when;double after=0;};   // line: steps 0 to 31, beats from the phrase's own start; when: each stroke in the song; after: the silence behind it
+Motif phraseFrom(const Project& p,const Line& line,int track,int si,int b){
+    Motif m;const int bars=p.sections[(size_t)si].bars;const long first=stepOf(p,si);const int songBar=(int)std::lround(p.sectionStart(si)/4);const auto sung=[&](int k){return track==leadTrack&&sungBy(p,songBar+k);};
+    if(sung(b))return m;int next=b+1;while(next<bars&&next<=b+4&&sung(next))++next;if(next>=bars||next>b+4)next=-1;m.track=track;m.section=si;m.bar=b;m.at=first+b*16L;m.bars={m.at,next<0?-1:first+next*16L};double end=0,stop=0;
+    for(int k=0;k<2;++k){const long from=m.bars[(size_t)k];if(from<0)continue;const double move=k*4.-from/4.;stop=from/4.+4;for(auto [x,y]=within(line,from,from+16);x!=y;++x){auto n=x->second;m.when.push_back(n.beat);end=std::max(end,n.end);n.beat+=move;n.end+=move;m.line[x->first-from+k*16]=std::move(n);}}
+    if(!m.line.empty()){const auto after=line.lower_bound(std::lround(stop*4));m.after=std::max(stop,after==line.end()?stop:after->second.beat)-end;}return m;
+}
+// How much of a phrase another one says again: the strokes on the grid, then the way the line moves between those they share. An upside-down
+// outline on the same strokes is an answer, not a return. A machine's riff is its rhythm.
+double saidAgain(const Motif& m,const Motif& other,bool machine){
+    std::vector<std::pair<int,int>> both;for(const auto& n:m.line)if(const auto twin=other.line.find(n.first);twin!=other.line.end())both.push_back({n.second.high,twin->second.high});
+    if(m.line.empty()||other.line.empty())return 0;const double rhythm=2.*(double)both.size()/double(m.line.size()+other.line.size());if(machine||both.size()<2)return machine?rhythm:0;
+    double shape=0;for(size_t i=1;i<both.size();++i){const int d=both[i].first-both[i-1].first,e=both[i].second-both[i-1].second;shape+=d*e<0?0.:std::max(0.,1-std::abs(d-e)/5.);}shape/=double(both.size()-1);
+    return shape<.5?.5*rhythm*shape:rhythm*(.6+.4*shape);
+}
+// WHO CARRIES THE TUNE. The phrases of the lead, the keys and the guitar are weighed on the same scale: does it come back (after its own length, two
+// bars or more, or in a later drop, even in the hands of another player), does it move, and whose part is it. The lead is the one expected to
+// sing, but four strokes on one note said once do not take the theme from a riff the band is playing. A riff on one note is a hook where the style
+// is made of them. An accompaniment is not a tune: its top must move while the chord holds.
+Motif findMotif(const Project& p,const Line& lead,const Line& keys,const Line& guitar){
+    const bool machine=isElectronicGenre(p.settings.genre);const double insists=tasteOf(p.settings.genre).form[SongReview::riff];constexpr int reach=16;
+    std::vector<int> drops;for(int si=0;si<(int)p.sections.size();++si)if(p.sections[(size_t)si].type==Section::drop)drops.push_back(si);
+    const std::array<std::pair<int,const Line*>,3> players{{{leadTrack,&lead},{0,&keys},{3,&guitar}}};
+    // every phrase of the first half of each drop (the whole of it for a lead that waits), written down once
+    std::vector<std::array<std::vector<Motif>,3>> said(drops.size());
+    for(size_t d=0;d<drops.size();++d)for(size_t k=0;k<players.size();++k){const int bars=p.sections[(size_t)drops[d]].bars,to=k?std::min(bars,reach+8):bars;for(int b=0;b<to;++b)said[d][k].push_back(phraseFrom(p,*players[k].second,players[k].first,drops[d],b));}
+    Motif best;double most=0;
+    for(size_t d=0;d<drops.size();++d)for(size_t k=0;k<players.size();++k){const bool sings=k==0;const auto& own=said[d][k];
+        for(size_t b=0;b<own.size()&&(sings||b<(size_t)reach);++b){const auto& m=own[b];if(m.line.size()<3||(!sings&&m.line.size()>16))continue;
+            if(attacksIn(*players[k].second,m.at,m.at+16)<1)continue;
+            std::set<int> tops;int moves=0;const Stroke* last=nullptr;const auto h=activeHarmony(p,m.section);size_t i=0;double was=0;
+            for(const auto& n:m.line){tops.insert(n.second.high);const double at=m.when[i++];if(last&&last->high!=n.second.high){const auto x=chordAtBeat(h,was+.01),y=chordAtBeat(h,at+.01);moves+=sings||(x.rootPc==y.rootPc&&x.third==y.third);}last=&n.second;was=at;}
+            if(!sings&&(tops.size()<3||!moves))continue;
+            double back=0;for(size_t o=b+1;o<own.size();++o)if(o>=b+2||(sings&&p.settings.vocalsPresent))back=std::max(back,saidAgain(m,own[o],machine)-(o-b>8?.1:0.));
+            for(size_t e=d+1;e<drops.size()&&back<.95;++e)for(size_t q=0;q<players.size();++q)for(size_t o=0;o<said[e][q].size()&&o<(size_t)reach;++o)back=std::max(back,saidAgain(m,said[e][q][o],machine)-.05);
+            const bool returns=back>=.75;if(!returns&&(!sings||m.line.size()<4))continue;
+            const double moving=tops.size()>=3?1.:tops.size()==2?.6:0.,riff=returns&&insists>=1?.6+.4*(insists>=1&&machine):0.;
+            if(!returns&&tops.size()<2)continue;   // one note, said once, by nobody else's leave: a signal, not a hook
+            const double claim=back+std::max(moving,riff)+(sings?.45:0.)-.15*(double)d-.01*(double)std::min<size_t>(b,8);
+            if(claim>most+1e-9){most=claim;best=m;}}}
+    return best;
+}
+// HOW FAR A BAR SAYS THE SAME THING, beyond the grid: where it strikes, then how it moves, how long it holds and how it ends. A stab on one or
+// two notes is its rhythm, and the rhythm is enough.
+double likeness(const Line& head,const Line& line,long from,bool stab){
+    std::vector<std::pair<const Stroke*,const Stroke*>> both;double other=0;const Stroke* last=nullptr;const Stroke* before=nullptr;
+    for(auto [x,y]=within(line,from,from+16);x!=y;++x){++other;before=last;last=&x->second;if(const auto twin=head.find(x->first-from);twin!=head.end())both.push_back({&twin->second,&x->second});}
+    if(head.empty()||other<1)return 0;const double rhythm=2.*(double)both.size()/((double)head.size()+other);if(stab||both.size()<2)return stab?rhythm:.5*rhythm;
+    double shape=0,length=0;for(size_t i=0;i<both.size();++i){const double a=std::max(.1,both[i].first->end-both[i].first->beat),b=std::max(.1,both[i].second->end-both[i].second->beat);length+=std::min(a,b)/std::max(a,b);
+        if(i){const int d=both[i].first->high-both[i-1].first->high,e=both[i].second->high-both[i-1].second->high;shape+=d*e<0?0.:std::max(0.,1-std::abs(d-e)/5.);}}
+    const auto end=std::prev(head.end());double close=.5*std::max(0.,1-std::abs(end->second.beat-(last->beat-from/4.)));
+    if(before&&head.size()>1){const int d=end->second.high-std::prev(end)->second.high,e=last->high-before->high;close+=(d>0)==(e>0)&&(d<0)==(e<0)?.5:0.;}
+    return rhythm*(.5+.5*(.6*shape/((double)both.size()-1)+.15*length/(double)both.size()+.25*close));
+}
+// HOW A MELODY GOES ON, in a stretch of it: how much its line still moves, from 0 (one note, however often) to 1 (three notes or more, moving)
+double alive(const Line& line,long from,long steps){
+    std::set<int> tops;int moves=0,n=0;const Stroke* last=nullptr;for(auto [x,y]=within(line,from,from+steps);x!=y;++x){tops.insert(x->second.high);moves+=last&&last->high!=x->second.high;last=&x->second;++n;}
+    return n<2?0.:.5*std::min(1.,((double)tops.size()-1)/2.)+.5*std::min(1.,2.*moves/double(n-1));
+}
+// WHAT TO COMPARE BETWEEN THE FIRST DROP AND THE LAST: the opening, an answer in the middle, the cadence, only where both have the same place.
+struct Passage {long a=0,b=0,steps=0;double weight=1;};
+std::vector<Passage> passagesOf(const Project& p,int first,int last){
+    std::vector<Passage> out;const bool inside2=first==last;long a=stepOf(p,first),b=stepOf(p,last);int x=p.sections[(size_t)first].bars,y=p.sections[(size_t)last].bars;if(inside2){x/=2;y=x;b=a+x*16L;}
+    const int common=std::min(x,y),head=std::min(8,common);if(head<1)return out;out.push_back({a,b,head*16L,.5});
+    if(common>=24)out.push_back({a+common/16*8*16L,b+common/16*8*16L,8*16L,.25});if(common>=12&&x%4==0&&y%4==0)out.push_back({a+(x-4)*16L,b+(y-4)*16L,4*16L,.25});return out;
+}
+
 // WHAT THE SONG SETS OUT TO DO, from its own character: bare, insistent or tense on purpose, and then judged for it.
 struct Intent {double spare=0,insistent=0,tense=0;};
 Intent intentOf(const Project& p){
@@ -324,13 +355,24 @@ SongReview reviewSong(const Project& p){
     // THE DEVELOPMENT: the last drop keeps the hook and changes what surrounds it, in the notes or in the chords under them
     // (a song with one drop develops inside it: its second half against its first)
     const bool within2=firstDrop>=0&&lastDrop==firstDrop&&p.sections[(size_t)firstDrop].bars>=16;
-    // Not only as it opens: a change may wait for the middle of the drop or for its cadence.
-    if(firstDrop>=0&&(lastDrop>firstDrop||within2)){const auto where=passagesOf(p,firstDrop,lastDrop);const long turn=motif.track>=0&&motif.section==firstDrop&&motif.bar<8?motif.bar*16L:0;const Line& tune=motif.track==0?keys:motif.track==3?guitar:lead;
-        const double hook=overlap(cell(tune,where[0].a+turn,32),cell(tune,where[0].b+turn,32));const auto h1=activeHarmony(p,firstDrop),h2=activeHarmony(p,lastDrop);double change=0,all=0;
-        for(const auto& w:where){double same=0;int n=0,moved=0,beats=0;for(const Line* l:{&keys,&bass,&guitar}){const auto x=cell(*l,w.a,w.steps),y=cell(*l,w.b,w.steps);if(x.empty()&&y.empty())continue;same+=overlap(x,y);++n;}
+    // Not only as it opens: a change may wait for the middle of the drop or for its cadence, and the tune itself is heard to its last note.
+    if(firstDrop>=0&&(lastDrop>firstDrop||within2)){const auto where=passagesOf(p,firstDrop,lastDrop);const long turn=motif.track>=0&&motif.section==firstDrop&&motif.bar<8?motif.bar*16L:0;const auto lineOf=[&](int ti)->const Line&{return ti==0?keys:ti==3?guitar:lead;};
+        // the tune is followed where it goes: another player may bring it back
+        int teller=motif.track>=0?motif.track:leadTrack;const Line& tune=lineOf(teller);const auto opening=cell(tune,where[0].a+turn,32);double hook=0;
+        for(int ti:{teller,leadTrack,0,3}){const double x=overlap(opening,cell(lineOf(ti),where[0].b+turn,32));if(x>hook+(ti==motif.track?0.:.2)){hook=x;teller=ti;}}
+        const Line& told=lineOf(teller);const auto h1=activeHarmony(p,firstDrop),h2=activeHarmony(p,lastDrop);double change=0,all=0;
+        Line kit;for(int ti:{5,6,7,8,9,10,11,12,13,14,15})for(const auto& n:strokesOf(p,ti,p.sectionStart(firstDrop),p.sectionStart(lastDrop+1)))kit.insert(n);   // the drums count too: a loop may stay as it is while they renew it
+        for(const auto& w:where){double same=0;int n=0,moved=0,beats=0;for(const Line* l:{&keys,&bass,&guitar,const_cast<const Line*>(&kit)}){const auto x=cell(*l,w.a,w.steps),y=cell(*l,w.b,w.steps);if(x.empty()&&y.empty())continue;same+=overlap(x,y);++n;}
             for(double t=0;t<w.steps/4.;t+=1){++beats;const auto x=chordAtBeat(h1,w.a/4.+t+.01),y=chordAtBeat(h2,w.b/4.+t+.01);moved+=x.rootPc!=y.rootPc||x.third!=y.third;}
             change+=w.weight*((n?1-same/n:0)+.5*(beats?double(moved)/beats:0));all+=w.weight;}
-        v[SongReview::development]=.5*std::min(1.,hook/.8)+.5*inside(change/all,.08-.05*intent.insistent,.6,.25);}
+        // HOW IT GOES ON AND HOW IT ENDS: past the opening the line of the last drop is still a line, half by half of what is left, and its last note
+        // rests on the chord or closes as the first drop did. Said again as it was is no fault; gone flat is.
+        double ending=1;if(motif.track>=0){std::set<int> notes;for(const auto& n:motif.line)notes.insert(n.second.high);const long from=stepOf(p,lastDrop)+(within2?p.sections[(size_t)firstDrop].bars*8L:0),to=stepOf(p,lastDrop+1),middle=from+32+(to-from-32)/2,first=stepOf(p,firstDrop),size=within2?from-first:stepOf(p,firstDrop+1)-first;
+            const double model=alive(tune,first+32,size-32);double goes=0;int parts=0;
+            for(const auto& [a,b]:{std::pair<long,long>{from+32,middle},{middle,to}}){if(b-a<32)continue;++parts;goes+=notes.size()<=2||model<=0?1.:std::min(1.,alive(told,a,b-a)/(.75*model));}
+            double close=1;if(const auto end=told.lower_bound(to);end!=told.begin()){const auto last=std::prev(end);if(last->first>=from)close=notes.size()<=2||chordTone(chordAtBeat(h2,last->second.beat+.01),last->second.high)||[&]{const auto e=tune.lower_bound(first+size);return e!=tune.begin()&&std::prev(e)->second.high%12==last->second.high%12;}()?1.:.5;}
+            ending=.8*(parts?goes/parts:1.)+.2*close;}
+        v[SongReview::development]=.4*std::min(1.,hook/.8)+.25*ending+.35*inside(change/all,.08-.05*intent.insistent,.6,.25);}
     // CONSONANCE: a tension that resolves is a colour, one that stays is a wrong note
     {const auto x=voiceClashes(p);if(x.notes){const double stuck=double(x.persistent)/x.notes,lean=double(x.expressive)/x.notes;v[SongReview::consonance]=.8*std::max(0.,1-6.*stuck)+.2*inside(lean,taste.tension[0],taste.tension[1]+.06*intent.tense,.08);if(x.longest>=2&&x.persistent>=6&&stuck>.12)broken(SongReview::collision,kept(leadTrack)&&kept(0)&&kept(2)&&kept(3));}}
     // THE TOP LINE of the keys moves like a second melody: neither frozen nor jumping

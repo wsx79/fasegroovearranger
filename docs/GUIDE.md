@@ -107,6 +107,7 @@ Want another take? **REGENERATE TRACK** changes just the selected instrument; **
 - **The automatic harmony grows.** From the second verse on, the last chord may change to prepare the return to the first. Deep, Chill, Afro, Latin and the electronic styles keep their chords, and the chords you write in a section stay as you wrote them.
 - **The build-up announces the hook** of the last drop, softly, where the lead rests. Techno, Electro House and Dance Stabs announce it with their pulse instead.
 - **A drop may be bare.** The kick that returns, a silence before it, the register, the bass and the chord make it land too, not only more notes.
+- **The last drop plays with the whole band.** The guitar comes in with the others and goes on where it stopped in the first drop. In the club styles some songs open it bare for four bars, on purpose.
 - **In the last drop of Deep House and Chill one chord may change** every second time round.
 
 > Found a part you like? Open its panel and enable **LOCK TRACK** or **LOCK CLIP** before trying other takes.

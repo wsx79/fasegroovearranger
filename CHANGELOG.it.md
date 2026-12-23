@@ -11,7 +11,12 @@
 - **Un hook che si canta.** La melodia poteva fare salti di oltre un’ottava, a volte due di fila. Ora nessun passo supera l’ottava, salvo rarissimi casi, e dopo un salto la linea torna indietro per gradi o rimbalza sulla nota di partenza. Ritmo e ripetizioni restano.
 - **Una mano sola sulla chitarra.** Lo stesso accordo ripetuto spostava una voce di un’ottava da un colpo all’altro: nella Disco House una volta su due. Ora la chitarra sceglie una posizione per accordo e la tiene per la frase. Nel piano di strofe e drop la nota più forte è quella in alto, salvo negli stili elettronici.
 - **L’ultimo ritornello entra pieno.** In un brano su tre l’ultimo drop si apriva senza armonia per quattro battute. Ora lo fanno solo alcuni brani negli stili da club (Deep, Jackin’, UK Garage, Afro, Techno, Electro House).
-- **Latin House:** quando il rim suona la clave rumba, lead e chitarra si appoggiano su quella e non più sulla clave son. Con la voce attiva, una nota spostata sulla clave non entra più nella battuta cantata.
+- **L’ultimo drop ha tutta la band.** In quasi tutti gli stili non elettronici la chitarra taceva per le prime otto o dodici battute dell’ultimo drop, che così era più vuoto del primo. Ora entra con gli altri e prosegue dove la prima volta si fermava.
+- **Con la voce attiva il riff resta intero.** Nelle pause del canto il lead perdeva tutte le note fuori dal battere: in Techno restava una nota ogni due battute. Ora in quelle pause si sente l’inciso completo, in tutti gli stili.
+- **GENERA riconosce chi porta il tema.** Lead, piano e chitarra si confrontano sulla stessa scala: quattro colpi del lead sulla stessa nota non nascondono più un riff del piano. Una figura conta quando torna dopo due battute o più, su qualsiasi strumento e anche se passa di mano nell’ultimo drop; la stessa figura capovolta o un accompagnamento che si ripete no.
+- **L’ultima risposta si ascolta fino in fondo.** La scelta sente se la melodia dell’ultimo drop si spegne su una nota sola, a metà o alla fine. Un tema che torna uguale va bene quando sotto cambia la ritmica.
+- **Latin House:** quando il rim suona la clave rumba, lead e chitarra si appoggiano su quella e non più sulla clave son. La chitarra segue la clave anche quando rientra a metà sezione. Con la voce attiva, una nota spostata sulla clave non entra più nella battuta cantata.
+- **Laboratorio d’ascolto:** battute e minuti da riscrivere si segnano per ogni versione, e un campo vuoto non vale zero. Il confronto con una versione precedente usa i brani scritti davvero da quella, controlla che i file non siano stati toccati e tiene separati i giri isolati dall’uso in studio.
 - La cassa non cambia. I brani già salvati non cambiano finché non li rigeneri.
 
 ## 0.104.0

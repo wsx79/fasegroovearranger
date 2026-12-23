@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "../Source/core/SongChoice.h"
+#include "../Source/core/ElectronicStyles.h"
+#include "../ThirdParty/fasegroovepiano/Source/engine/GrooveEngine.h"
 #include <algorithm>
 #include <chrono>
 #include <iostream>
@@ -54,6 +56,35 @@ static void motifs(){
      p.tracks[leadTrack].locked=true;const auto kept=reviewSong(p);require(kept.fault[SongReview::noHook]&&kept.cause[SongReview::noHook]==SongReview::imposed&&kept.faults==r.faults-1,"an empty lead kept by a lock is not the version's fault");}
     {auto once=blank(0);const int drop=sectionLike(once,Section::drop);auto back=once;lead(once,drop,2,cell);lead(back,drop,2,cell);lead(back,drop,6,cell);require(reviewSong(once).fault[SongReview::noHook]&&!reviewSong(back).fault[SongReview::noHook]&&reviewSong(back).hookBar==2,"three notes are a riff when they come back");}
     {auto p=blank(0);const int drop=sectionLike(p,Section::drop);lead(p,drop,0,tune,0);require(reviewSong(p).fault[SongReview::noHook],"four chords are not a tune");lead(p,drop,4,tune,0);const auto r=reviewSong(p);require(!r.fault[SongReview::noHook]&&r.hookTrack==0,"the piano may say the hook");}
+    // WHO CARRIES THE TUNE: the three players are read on one scale
+    {const std::initializer_list<std::pair<double,int>> rise{{0,72},{1.5,75},{2.5,79}},fall{{0,79},{1.5,75},{2.5,72}},knock{{0,76},{.25,76},{.5,76},{.75,76}};const auto drop=[](const Project& p){return sectionLike(p,Section::drop);};
+     // four strokes on one note do not take the theme from a riff the piano is playing, and the riff keeps its marks
+     {auto p=blank(1);const int d=drop(p);lead(p,d,0,rise,0);lead(p,d,4,rise,0);const auto plain=reviewSong(p);lead(p,d,0,knock);const auto r=reviewSong(p);require(plain.hookTrack==0&&r.hookTrack==0&&r.value[SongReview::tune]==plain.value[SongReview::tune],"a knocking lead does not hide the piano's riff");}
+     // while a lead that sings takes it back
+     {auto p=blank(1);const int d=drop(p);for(int b:{0,4}){lead(p,d,b,rise,0);lead(p,d,b,tune);}require(reviewSong(p).hookTrack==leadTrack,"a lead that sings carries the tune");}
+     // and an insistent note is a hook where the style is made of them
+     {auto p=blank(13);const int d=drop(p);for(int b=0;b<8;b+=2)lead(p,d,b,{{0,76},{.75,76},{1.5,76},{2.5,76}});const auto r=reviewSong(p);require(r.hookTrack==leadTrack&&!r.fault[SongReview::noHook],"a machine's riff may stay on its note");}
+     // a phrase comes back after its own length, whoever plays it
+     for(int ti:{(int)leadTrack,0,3})for(int after:{2,3,4,8}){auto p=blank(1);const int d=drop(p);lead(p,d,0,rise,ti);lead(p,d,after,rise,ti);const auto r=reviewSong(p);require(!r.fault[SongReview::noHook]&&r.hookTrack==ti&&r.hookBar==0,"a figure is recognised when it comes back, on any instrument");}
+     // the same strokes upside down are not a return
+     {auto p=blank(1);const int d=drop(p);lead(p,d,0,rise);lead(p,d,2,fall);require(reviewSong(p).fault[SongReview::noHook],"an upside-down outline is not the figure again");}
+     // the theme may change hands in the last drop
+     {auto p=blank(1);p.sections={{Section::main,8,"Main"},{Section::drop,16,"Drop"},{Section::breakdown,8,"Break"},{Section::drop,16,"Drop"}};p.normalise();lead(p,1,0,rise,0);lead(p,3,0,rise,3);const auto r=reviewSong(p);require(!r.fault[SongReview::noHook]&&r.hookTrack==0,"a theme that changes instrument is the same theme");}
+     // chords that come back are an accompaniment, whether their top stays or follows the harmony
+     {auto still=blank(1);const int d=drop(still);auto moving=still;const auto h=activeHarmony(moving,d);const double from=moving.sectionStart(d);for(int b=0;b<16;++b)for(double k:{0.,1.5,2.5}){const int root=60+chordAtBeat(h,from+b*4.+k+.01).rootPc;for(int q:{0,4,7}){still.tracks[0].clips[(size_t)d].notes.push_back({b*4.+k,.4,60+q,90,0});moving.tracks[0].clips[(size_t)d].notes.push_back({b*4.+k,.4,root+q,90,0});}}
+      require(reviewSong(still).fault[SongReview::noHook]&&reviewSong(moving).fault[SongReview::noHook],"an accompaniment is not promoted to a tune");}}
+    // THE LAST ANSWER IS HEARD: the lead of the last drop held on one note past its first two bars
+    for(unsigned seed:{19791u,415627u}){auto p=newProject(1);generateNewTake(p,Scope::song,0,0,seed);auto flat=p;int last=-1;for(int i=0;i<(int)p.sections.size();++i)if(p.sections[(size_t)i].type==Section::drop)last=i;for(auto& n:flat.tracks[leadTrack].clips[(size_t)last].notes)if(n.start>=8)n.pitch=76;
+        require(reviewSong(flat).value[SongReview::development]<reviewSong(p).value[SongReview::development]-.1,"an answer gone flat is heard in the development");}
+    // and a tune said again as it was is no fault when the rhythm section changes under it
+    {auto p=blank(1);p.sections={{Section::main,8,"Main"},{Section::drop,16,"Drop"},{Section::breakdown,8,"Break"},{Section::drop,16,"Drop"}};p.normalise();for(int si:{1,3})for(int b=0;b<16;b+=2)lead(p,si,b,tune);auto renewed=p;for(int b=0;b<16;++b)for(double k:{0.,1.,2.5})for(int si:{1,3}){p.tracks[1].clips[(size_t)si].notes.push_back({b*4.+k,.4,36,100,0});renewed.tracks[1].clips[(size_t)si].notes.push_back({b*4.+k+(si==3&&k>0?.25:0.),.4,36,100,0});}
+     require(reviewSong(renewed).value[SongReview::development]>reviewSong(p).value[SongReview::development]&&reviewSong(renewed).value[SongReview::development]>.9,"a tune may come back as it was over a renewed groove");}
+    // A SINGER'S PAUSE KEEPS THE RIFF WHOLE: in a machine's drop the free bars hold a figure, not its downbeat
+    for(unsigned seed:{70394475u,70656853u,3241510119u}){auto p=newProject(13);p.settings.vocalsPresent=true;p.settings.vocalPhrase=4;generateNewTake(p,Scope::song,0,0,seed);const auto r=reviewSong(p);require(!r.fault[SongReview::noHook]&&r.leadNotes>=2*p.sections[(size_t)sectionLike(p,Section::drop)].bars/3&&r.value[SongReview::tune]>.4,"the riff is heard in the singer's pauses");}
+    // THE LAST DROP DOES NOT START WITH A PLAYER LESS than the first had: the guitar is there within its first eight bars (a club drop may strip
+    // itself on purpose for the first four, and everybody comes back together)
+    {int worse=0,all=0;for(int g:{0,1,3,7,10,11})for(bool voice:{false,true}){auto p=newProject(g);p.settings.vocalsPresent=voice;p.settings.vocalPhrase=4;generateNewTake(p,Scope::song,0,0,19791);int first=-1,last=-1;for(int i=0;i<(int)p.sections.size();++i)if(p.sections[(size_t)i].type==Section::drop){if(first<0)first=i;last=i;}const auto early=[&](int si){for(const auto& n:p.tracks[3].clips[(size_t)si].notes)if(!n.articulationKey&&n.start<32)return true;return false;};if(last>first&&early(first)){++all;worse+=!early(last);}}
+     require(all>=8&&worse==0,"the last drop opens with the whole band");}
     // with a singer the lead's bars are the ones left to it: the phrase waits for them, and goes on after the next words
     {auto p=blank(0);p.settings.vocalsPresent=true;p.settings.vocalPhrase=0;const int drop=sectionLike(p,Section::drop);lead(p,drop,2,tune);const auto r=reviewSong(p);require(!r.fault[SongReview::noHook]&&r.leadRoom==2&&r.hookBar==2,"the singer's bars are not the lead's silence");}
     int hooks=0,all=0;for(int g=0;g<numGenres;++g)for(int phrase:{0,4}){auto p=newProject(g);p.settings.vocalsPresent=true;p.settings.vocalPhrase=phrase;SongChoice seen;std::vector<SongPrint> heard;rememberOpenSong(heard,p);composeSong(p,19791,heard,3,&seen);for(const auto& e:seen.entries){++all;hooks+=!e.review.fault[SongReview::noHook];}

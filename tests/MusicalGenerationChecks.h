@@ -521,18 +521,19 @@ inline void verifyBand(){
         check(keys==song.tracks[0].clips,"Rhodes stable on piano Apply");
     }
 
-    for(const auto& item:std::vector<std::pair<Genre,int>>{
-            {Genre::jackinHouse,126},{Genre::afroHouse,130},{Genre::latinHouse,99}}){
-        auto song=newProject(int(item.first));
+    // when the drop returns the guitar is back within its first phrase, not eight bars later
+    for(const auto genre:{Genre::jackinHouse,Genre::afroHouse,Genre::latinHouse}){
+        auto song=newProject(int(genre));
         generate(song,Scope::song,0,0,831991);
         const auto guitar=song.tracks[3].clips;
-        int first=-1,drops=0;
+        int first=-1,opens=-1,drops=0;
         for(int i=0;i<int(song.sections.size());++i){
             if(song.sections[i].type!=Section::drop || ++drops!=2)continue;
+            opens=1+int(std::lround(song.sectionStart(i)/4));
             if(!guitar[i].notes.empty())
                 first=1+int((song.clipStart(3,i)+guitar[i].notes.front().start+.1)/4);
         }
-        check(first==item.second,"guitar answers within returning phrase");
+        check(first>=opens && first<opens+4,"guitar answers within returning phrase");
         generate(song,Scope::track,3,0,0);
         check(guitar==song.tracks[3].clips,"return stable on guitar Apply");
     }

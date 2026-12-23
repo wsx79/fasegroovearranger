@@ -5278,7 +5278,8 @@ static void repeatVariations(Project& p,const std::function<bool(int,int)>& fres
             if(ti==0&&identity(p).soloist(si)==0){auto clear=[&](double s,double e){return std::none_of(c.notes.begin(),c.notes.end(),[&](const Note& o){return o.start<e-1e-6&&o.start+o.length>s+1e-6;});};   // only into an eighth the piano leaves silent
                 std::vector<size_t> push;for(size_t i=0;i<c.notes.size();++i){const auto& n=c.notes[i];const double rel=at+n.start-from;const int bar=(int)std::floor(rel/4+1e-9);if(bar%2==1&&std::abs(rel-bar*4)<1./32.&&n.start>=.5&&clear(n.start-.5,n.start))push.push_back(i);}
                 for(size_t i:push){c.notes[i].start-=.5;c.notes[i].length+=.5;}}
-            const bool layerOut=p.sections[(size_t)si].bars>=16&&((ti==3&&k%2==1&&!p.settings.guitarLead)||(ti==2&&k>=2&&k%2==0));
+            // (not in the last drop: the song's summit does not start with a player less than the first one had)
+            const bool layerOut=p.sections[(size_t)si].bars>=16&&!(ti==3&&finalDrop)&&((ti==3&&k%2==1&&!p.settings.guitarLead)||(ti==2&&k>=2&&k%2==0));
             if(layerOut){
                 const int entry=ti==3 && p.sections[si].type==Section::drop ? guitarEntry(p,c,si,at) : -1;
                 c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){
@@ -5408,7 +5409,7 @@ static void vocalSpace(Project& p,const std::function<bool(int,int)>& fresh){
                     }
                     if(type==Section::main&&std::fmod(rel,4.)<2.-1./32.)continue;   // and answers: the first half of a free bar is the singer's breath and pickup
 
-                    if(type==Section::drop){const double beat=std::fmod(rel,1.);if(beat>.05&&beat<.95&&n.length<.5)continue;n.velocity=std::max(1,(int)std::lround(n.velocity*.88));}
+                    if(type==Section::drop)n.velocity=std::max(1,(int)std::lround(n.velocity*.88));   // where the singer rests the hook keeps its syncopations: without them a riff was one note a bar
                     if(ti!=leadTrack&&(type==Section::main||type==Section::drop))while(n.pitch>=84)n.pitch-=12;   // a solo guitar answers under the voice's range too
                 }else if(type==Section::main||type==Section::drop){
                     if(n.pitch>=84){
@@ -6165,6 +6166,7 @@ static void rhythmSection(Project& p,Scope scope,int track,int section,int lastC
 // - registers: the pad stays between C3 and G4 and the rhythm guitar under C5, under the keys and the lead;
 // - the pad: three voices (root, third, seventh or fifth), each moving to the nearest note of the next chord.
 // Only the takes this generation wrote change; the decisions read the whole band, so a single regeneration agrees.
+static int lastDropSection(const Project& p);
 static void ensemblePlan(Project& p,const std::function<bool(int,int)>& fresh){
     if((int)p.tracks.size()<=leadTrack||isElectronicGenre(p.settings.genre))return;
     const auto g=(Genre)normaliseGenre(p.settings.genre);const bool guitarGroove=p.settings.guitarLead||g==Genre::jackinHouse||g==Genre::pianoJack||g==Genre::discoHouse;
@@ -6182,7 +6184,8 @@ static void ensemblePlan(Project& p,const std::function<bool(int,int)>& fresh){
             const bool exchange=band && !guitarGroove && type==Section::drop && k>=2
                 && !playsIn(p,3,s0,s0+32.) && playsIn(p,2,s0,s0+32.);
             const auto plan=identity(p);
-            const int rest=guitarGroove || plan.soloist(si)==3 || (((k+plan.peak)%2==1)!=exchange) ? 2 : 3;
+            const bool summit=type==Section::drop&&k==1&&si==lastDropSection(p);   // the last drop: the guitar goes on into the second phrase, where the first drop had let it go
+            const int rest=summit || guitarGroove || plan.soloist(si)==3 || (((k+plan.peak)%2==1)!=exchange) ? 2 : 3;
             auto& t=p.tracks[(size_t)rest];if(t.locked)continue;
             for(size_t ci=0;ci<t.clips.size();++ci){if(!fresh(rest,(int)ci))continue;auto& c=t.clips[ci];if(c.locked||c.loopLength>0)continue;const double at=p.clipStart(rest,(int)ci);
                 const size_t before=c.notes.size();std::vector<Note> kept;for(const auto& n:c.notes){const double b=at+n.start;if(b>=from-1./32.&&b<to-1./32.)continue;Note m=n;if(b<from&&b+m.length>from)m.length=std::max(1./16.,from-b);kept.push_back(m);}
@@ -8206,14 +8209,16 @@ static void guitarStream(Project& p,const std::function<bool(int,int)>& fresh){
             if(from<0)continue;const double end=(b+1)*4.-1./32.;for(auto n:played[(size_t)from]){n.start+=(b-from)*4.;if(n.start<b*4.||n.start>=end)continue;n.length=std::min(n.length,end-n.start);if(rubsAgainst(others,n.pitch,at+n.start,at+n.start+n.length))continue;n.velocity=std::max(1,n.velocity-3);c.notes.push_back(n);any=true;}}
         if(any)tidyNotes(c,p.clipLength(3,(int)ci));}
 }
-// THE GUITAR HOLDS THE CLAVE TO THE LAST BAR (Latin): at the edges of a section, where the fills and the entries are, a guitar stroke a 16th or two
-// beside a clave stroke nobody plays moves onto it, whole and never over another stroke.
+// THE GUITAR HOLDS THE CLAVE TO THE LAST BAR (Latin): at the edges of a section, where the fills and the entries are, and in the two bars where the
+// guitar itself comes back after a rest, a guitar stroke a 16th or two beside a clave stroke nobody plays moves onto it, whole and never over
+// another stroke. A section where the rim rests is still in the song's clave.
 static void guitarClave(Project& p,const std::function<bool(int,int)>& fresh){
     if(p.settings.genre!=latinHouseGenre||!writtenByBand(p,3)||p.tracks[(size_t)(4+(int)fgd::Lane::rim)].mute)return;auto& t=p.tracks[3];const auto song=songClaveOf(p);
     for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(!fresh(3,(int)ci)||c.locked||c.loopLength>0||c.audioOffset>=0)continue;const double at=p.clipStart(3,(int)ci),len=p.clipLength(3,(int)ci);const int si=p.sectionAtBeat(at+.01);if(si<0)continue;
-        const auto type=p.sections[(size_t)si].type;const int bars=p.sections[(size_t)si].bars;if((type!=Section::main&&type!=Section::drop)||bars<4)continue;const auto stroke=bars>=8?claveOf(p,{(size_t)si}):song;
-        const long first=std::lround(p.sectionStart(si)*4);const auto line=compStrokes(c,at);std::set<long> on;for(const auto& a:line)on.insert(a.k-first);const double swing=takeFeel(t.engine.swing,c.feel[1],p.settings.swing)/12.;bool any=false;
-        for(size_t i=0;i<line.size();++i){const long k=line[i].k-first,bar=k/16;if(k<=0||(bar>=2&&bar<bars-2)||stroke[(size_t)(k%32)])continue;long to=-1;for(long d:{1L,-1L,2L,-2L}){const long q=k+d;if(q<0||q/16!=bar||!stroke[(size_t)(q%32)]||on.count(q))continue;if(std::abs(d)==2&&on.count(k+d/2))continue;to=q;break;}
+        const auto type=p.sections[(size_t)si].type;const int bars=p.sections[(size_t)si].bars;if((type!=Section::main&&type!=Section::drop)||bars<4)continue;auto stroke=bars>=8?claveOf(p,{(size_t)si}):song;if(std::none_of(stroke.begin(),stroke.end(),[](bool x){return x;}))stroke=song;
+        const long first=std::lround(p.sectionStart(si)*4);const auto line=compStrokes(c,at);std::set<long> on;std::set<long> spoken;for(const auto& a:line){on.insert(a.k-first);spoken.insert((a.k-first)/16);}
+        const auto entering=[&](long b){return !spoken.count(b-1)||(!spoken.count(b-2)&&b>=2);};const double swing=takeFeel(t.engine.swing,c.feel[1],p.settings.swing)/12.;bool any=false;
+        for(size_t i=0;i<line.size();++i){const long k=line[i].k-first,bar=k/16;if(k<=0||(bar>=2&&bar<bars-2&&!entering(bar))||stroke[(size_t)(k%32)])continue;long to=-1;for(long d:{1L,-1L,2L,-2L}){const long q=k+d;if(q<0||q/16!=bar||!stroke[(size_t)(q%32)]||on.count(q))continue;if(std::abs(d)==2&&on.count(k+d/2))continue;to=q;break;}
             if(to<0)continue;const double shift=(to-k)*.25+(to%2?swing:0.)-(k%2?swing:0.);const double next=i+1<line.size()?line[i+1].start:len,before=i?line[i-1].start:-1;if(line[i].start+shift>=next-.1||line[i].start+shift<=before+.1)continue;
             const auto x=chordAtBeat(activeHarmony(p,si),(first+k)/4.+.01),y=chordAtBeat(activeHarmony(p,si),(first+to)/4.+.01);if(x.rootPc!=y.rootPc||x.third!=y.third)continue;
             for(size_t j:line[i].v){auto& n=c.notes[j];n.start+=shift;n.length=std::max(.06,std::min(n.length,next-n.start-1./64.));}
