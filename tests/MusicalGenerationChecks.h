@@ -176,7 +176,7 @@ inline void verify(){
     // A phrase-ending stress can revoice the groove without moving
     // the kick. The next hook replies in the player's own vocabulary.
     for(const auto& item:std::vector<std::pair<Genre,std::vector<int>>>{
-            {Genre::ukGarage,{210,213,217,221}},
+            {Genre::ukGarage,{210,216,218}},
             {Genre::pianoHouse,{210,212,214,218}}}){
         auto song=newProject(int(item.first));
         generate(song,Scope::song,0,0,90001u);

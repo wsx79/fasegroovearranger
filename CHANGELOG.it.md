@@ -1,5 +1,21 @@
 # Novità — Fase Groove Arranger
 
+## 0.109.0
+
+- **Il basso dialoga con la band.** A fine frase le tastiere si appoggiano su un colpo nuovo, e il basso spesso tirava dritto: nel Neo Soul c’era una volta su venti. Ora sposta lì il colpo più vicino, oppure lascia la nota che tiene e risponde, e un tocco leggero di rullante o di conga segna lo stesso punto. In Deep House, Neo Soul e Chill le sue note brevi si fermano prima della cassa; quelle lunghe continuano a suonare.
+- **L’ultimo drop dell’Electro House cresce fino alla fine.** Si apriva pieno e poi restava fermo. Ora attorno al riff tastiere e chitarra cambiano una frase alla volta, il basso lancia la sua ottava verso la battuta dopo sempre più spesso e nelle ultime otto battute il ride prende il tempo.
+- **La seconda strofa ha vissuto.** In Techno ed Electro era di nuovo la prima, basso e chitarra compresi. Ora un colpo del basso si sposta, sempre lo stesso, e tastiere e chitarra si sviluppano. Il riff resta.
+- **Nessun salto oltre l’ottava.** Quando la chiamata del primo drop tornava nell’ultimo, poteva cadere lontano dalle note vicine. Ora tutta la frase prende l’ottava che unisce i due lati; se nessuna va bene, la linea resta com’era.
+- **Più melodie per Garage, Deep House e Chill,** gli stili con le aperture più simili fra loro.
+- **Il drop atterra tutto insieme.** In quasi metà dei drop sul primo colpo mancava il basso o l’accordo. Ora il primo colpo li ha tutti, poi ognuno torna alla sua figura. La Techno tiene il riff nudo sulla cassa, e i brani che aprono l’ultimo drop spogli lo fanno ancora.
+- **Due drop, due ingressi.** Nello stesso brano si arrivava spesso ai drop con la stessa fermata. Ora uno su due arriva in un altro modo: con il fill che passa sopra la battuta, oppure con il fill e poi un solo tempo di silenzio.
+- **Le parti cambiano accordo insieme.** Quando le tastiere anticipano l’accordo nuovo, pad e chitarra lasciano andare il vecchio o suonano anche loro il nuovo. Dove l’anticipo stride con la melodia, le tastiere tolgono quella nota.
+- **La melodia non si incanta.** Dove l’hook ripeteva quattro volte la stessa nota, o dondolava fra due, ora fa un passo avanti. In Techno il riff resta.
+- **Accordi bassi più aperti.** Nel registro grave pad e chitarra tenevano due note troppo vicine, e l’accordo si impastava. Ora una delle due sale d’ottava.
+- **Con VOCE PRESENTE il cantante ha la sua ottava.** Mentre canta, piano e chitarra stanno sotto il Mi5; nelle battute libere ci tornano e la risposta si sente.
+
+La cassa tiene volume e figura. Dove prima del drop non c’è più la fermata, continua a suonare.
+
 ## 0.108.0
 
 - **Ogni stile ha le sue melodie.** Più generi pescavano l’hook dagli stessi disegni: con lo stesso seme, Soulful e Gospel potevano aprire il drop con lo stesso ritmo. Ora quattordici stili hanno frasi scritte apposta: le corse che salgono nel Gospel, le note lunghe del Soulful, gli incisi tagliati del Jackin’, i salti larghi dei Dance Stabs, le tre contro due in Afro. Techno ed Electro House tengono i loro riff.

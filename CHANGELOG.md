@@ -1,5 +1,21 @@
 # Changelog — Fase Groove Arranger
 
+## 0.109.0
+
+- **The bass talks with the band.** At the end of a phrase the keys lean on a new stroke, and the bass often walked past it: in Neo Soul it was there one time in twenty. Now it moves its nearest stroke there, or lets go of the note it holds and answers, and a soft touch of the snare or the conga marks the same place. In Deep House, Neo Soul and Chill its short notes let go before the kick; the long ones ring on.
+- **Electro House's last drop grows to its end.** It opened full and then stood still. Now keys and guitar change one phrase at a time around the riff, the bass throws its octave into the next bar more and more often, and for the last eight bars the ride takes the beat.
+- **The second verse has lived.** In Techno and Electro it was the first one again, bass and guitar included. Now one stroke of the bass moves, always the same one, and keys and guitar develop. The riff stays.
+- **No leap wider than an octave.** When the call of the first drop came back in the last one, it could land far from the notes around it. Now the whole phrase takes the octave that joins both sides; if none does, the line stays as it was.
+- **More tunes for Garage, Deep House and Chill,** the styles whose openings were most alike.
+- **The drop lands together.** In almost half of the drops the first stroke was missing the bass or the chord. Now the first stroke has them all, then each goes back to its figure. Techno keeps its riff bare over the kick, and the songs that open their last drop bare still do.
+- **Two drops, two ways in.** The drops of a song were often reached through the same stop. Now every other one is reached another way: with the fill running over the bar line, or with the fill first and one beat of silence after it.
+- **The parts change chord together.** When the keys push the new chord, the pad and the guitar let go of the old one or play the new one too. Where the push rubs the tune, the keys leave that note out.
+- **The tune does not get stuck.** Where the hook said the same note four times, or swung between two, it now takes a step further. In Techno the riff stays.
+- **Low chords open up.** Down low the pad and the guitar held two notes too close together, and the chord turned muddy. Now one of the two goes up an octave.
+- **With VOCALS PRESENT the singer has an octave alone.** While the singer sings, piano and guitar stay under E5; in the free bars they come back to it and the answer is heard.
+
+The kick keeps its level and its figure. Where the stop before a drop is gone, it goes on playing.
+
 ## 0.108.0
 
 - **Every style has its own tunes.** Several genres drew the hook from the same shapes: from the same seed, Soulful and Gospel could open the drop on the same rhythm. Now fourteen styles have phrases written for them: runs that climb in Gospel, long notes in Soulful, chopped cells in Jackin', wide leaps in Dance Stabs, threes over the beat in Afro. Techno and Electro House keep their riffs.

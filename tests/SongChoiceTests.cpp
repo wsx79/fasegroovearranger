@@ -4,6 +4,7 @@
 #include "../ThirdParty/fasegroovepiano/Source/engine/GrooveEngine.h"
 #include <algorithm>
 #include <chrono>
+#include <future>
 #include <cmath>
 #include <iostream>
 #include <map>
@@ -116,7 +117,8 @@ static void motifs(){
 static void exchange(){
     struct Hit{double at,end;int low,high,level;};using Part=std::map<long,Hit>;
     const auto part=[](const Project& p,int ti,int si){Part out;const double a=p.sectionStart(si),b=a+p.sections[(size_t)si].bars*4.;const auto& t=p.tracks[(size_t)ti];for(size_t ci=0;ci<t.clips.size();++ci){const double o=p.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes){const double x=o+n.start;if(n.articulationKey||n.velocity<45||x<a-.06||x>=b-.06)continue;const long k=(long)std::floor((x-a)*4+.35);auto [e,fresh]=out.insert({k,{x-a,x-a+n.length,n.pitch,n.pitch,n.velocity}});if(!fresh){e->second.low=std::min(e->second.low,n.pitch);e->second.high=std::max(e->second.high,n.pitch);e->second.level=std::max(e->second.level,n.velocity);e->second.end=std::max(e->second.end,x-a+n.length);}}}return out;};
-    int songs=0,handed=0,kept=0,wide=0,replies=0,covered=0,sunk=0;double spread=0;int parts=0;double late=0;int leaned=0;std::array<double,2> climb{};
+    int songs=0,handed=0,kept=0,wide=0,replies=0,covered=0,sunk=0;double spread=0;int parts=0;double late=0;int leaned=0;std::array<double,2> climb{};int climbs=0;
+    const auto rise=[&](const Project& p,int last){const auto line=part(p,leadTrack,last);const long bars=p.sections[(size_t)last].bars,from=bars/8*64;std::array<double,2> sum{};std::array<int,2> n{};for(const auto& e:line){const int k=e.first<64?0:e.first>=from&&e.first<from+std::max(4L,bars/16*4)*16?1:-1;if(k>=0){sum[(size_t)k]+=e.second.high;++n[(size_t)k];}}if(n[0]&&n[1])for(size_t k:{0,1})climb[k]+=sum[k]/n[k];++climbs;};
     for(int g:{0,1,3,8,10,11,13,14})for(unsigned seed:{19791u,415627u,8263917u,5748931u}){auto p=newProject(g);p.settings.vocalsPresent=false;generateNewTake(p,Scope::song,0,0,seed);std::vector<int> drops;for(int i=0;i<(int)p.sections.size();++i)if(p.sections[(size_t)i].type==Section::drop)drops.push_back(i);
         const int first=drops.front(),last=drops.back();const auto tune=part(p,leadTrack,first);const bool machine=isElectronicGenre(g);
         const auto count=[](const Part& l,long a,long b){return (int)std::distance(l.lower_bound(a),l.lower_bound(b));};
@@ -127,12 +129,14 @@ static void exchange(){
             for(const auto& e:keys){if(e.second.high-e.second.low<3||count(line,e.first-1,e.first+2))continue;++replies;for(long d:{0,1,-1})if(const auto q=guitar.find(e.first+d);q!=guitar.end()){covered+=q->second.high>=e.second.high-1&&q->second.low<=e.second.high+4;break;}}
             if(keys.size()>=8){double mean=0,sum=0;for(const auto& e:keys)mean+=e.second.level;mean/=(double)keys.size();for(const auto& e:keys)sum+=(e.second.level-mean)*(e.second.level-mean);spread+=std::sqrt(sum/(double)keys.size());++parts;}}
         if(g==10)for(const auto& e:tune)if(e.first%2==0){late+=e.second.at-e.first/4.;++leaned;}
-        if(g==1||g==11){const auto line=part(p,leadTrack,last);const long bars=p.sections[(size_t)last].bars,from=bars/8*64;std::array<double,2> sum{};std::array<int,2> n{};for(const auto& e:line){const int k=e.first<64?0:e.first>=from&&e.first<from+std::max(4L,bars/16*4)*16?1:-1;if(k>=0){sum[(size_t)k]+=e.second.high;++n[(size_t)k];}}if(n[0]&&n[1])for(size_t k:{0,1})climb[k]+=sum[k]/n[k];}}
+        if(g==1||g==11)rise(p,last);}
     require(handed>=songs/5&&kept>=songs/4&&handed+kept==songs,"the hook's second question goes round the band ("+std::to_string(handed)+" handed, "+std::to_string(kept)+" kept of "+std::to_string(songs)+")");
     require(wide<=2,"the lead keeps its phrase in one register ("+std::to_string(wide)+")");require(sunk==0,"a machine's lead stays above the bass");
     require(replies>200&&covered*100<=replies*8,"an answer of the keys is heard past the guitar ("+std::to_string(covered)+" of "+std::to_string(replies)+")");
     require(parts&&spread/parts>=15.5,"the strong strokes stand out from the others ("+std::to_string(spread/parts)+")");
-    require(leaned&&late/leaned>=.03,"the Neo Soul lead leans back");require(climb[1]-climb[0]>=8*1.2,"the last drop of the sung styles climbs");
+    require(leaned&&late/leaned>=.03,"the Neo Soul lead leans back");// (on twenty-eight songs: a hook that opens on its highest note cannot climb over it, and eight songs were too few to tell)
+    for(int g:{1,11})for(unsigned seed=1;seed<=10;++seed){auto p=newProject(g);p.settings.vocalsPresent=false;generateNewTake(p,Scope::song,0,0,seed);int last=-1;for(int i=0;i<(int)p.sections.size();++i)if(p.sections[(size_t)i].type==Section::drop)last=i;if(last>=0)rise(p,last);}
+    require(climbs==28&&climb[1]-climb[0]>=climbs*1.2,"the last drop of the sung styles climbs ("+std::to_string((climb[1]-climb[0])/climbs)+")");
 }
 // the theme passes from hand to hand as a melody, the hook's answer rhymes with its question, and the players are people: each song's own
 static void hands(){
@@ -207,8 +211,56 @@ static void voices(){
     require(beats>500&&beatsUp*50<=beats&&offs>300&&offsUp*10>=offs*8,"the guitar strums down on the beat and up between ("+std::to_string(beatsUp)+" of "+std::to_string(beats)+", "+std::to_string(offsUp)+" of "+std::to_string(offs)+")");
     require(told>=12&&again*2<=told,"Techno's last drop goes somewhere ("+std::to_string(again)+" of "+std::to_string(told)+")");
 }
-int main(){try{
-    readings();motifs();exchange();hands();voices();percussion();drafts();
+// THE BAND TALKS, on whole songs: the lead steps no wider than an octave (three known songs with it), the bass is there where the band turns its phrase, the machines' second verse is
+// not the first one again, and Electro's last drop does not stand still.
+static void talks(){
+    const auto stepOf=[](double b){return (long)std::floor(b*4+.36);};const auto wideSteps=[](const Project& p){int wide=0;for(const auto& c:p.tracks[(size_t)leadTrack].clips){auto n=c.notes;std::stable_sort(n.begin(),n.end(),[](const Note& a,const Note& b){return a.start<b.start;});
+        for(size_t i=1;i<n.size();++i)wide+=n[i].start-n[i-1].start<=2.05&&std::abs(n[i].pitch-n[i-1].pitch)>12;}return wide;};
+    std::mutex door;std::atomic<int> next{0};int wide=0,turns=0,met=0,verses=0,copied=0,told=0,stood=0;double rideFirst=0,rideLast=0;int doors=0,sameDoor=0,drops0=0,bassLands=0,comped=0,chordLands=0,rubs=0,figures=0,stuck=0;std::vector<std::thread> hands;
+    static constexpr std::pair<int,unsigned> known[]{{8,15485871u},{9,30971735u},{12,61943464u},{11,15485873u}};constexpr int extra=(int)std::size(known),count=4;
+    for(int w=0;w<4;++w)hands.emplace_back([&]{for(int i;(i=next++)<extra+numGenres*count;){const int g=i<extra?known[i].first:(i-extra)/count;const unsigned seed=i<extra?known[i].second:77231u*(unsigned)((i-extra)%count+1)+13u;
+        auto p=newProject(g);p.settings.vocalsPresent=false;generate(p,Scope::song,0,0,seed);const int w0=wideSteps(p);int n=0,m=0,v=0,c0=0,t0=0,s0=0;double r0=0,r1=0;
+        const auto figure=[&](int ti,int si,int from,int bars){std::set<std::pair<long,int>> e;for(const auto& x:p.tracks[(size_t)ti].clips[(size_t)si].notes)if(const long k=stepOf(x.start)-from*16L;k>=0&&k<bars*16L&&x.velocity>40)e.insert({k,x.pitch});return e;};
+        const unsigned home=songAccentCell(p);int firstVerse=-1,lastVerse=-1,lastDrop=-1,drops=0;
+        for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;if(type==Section::main){if(firstVerse<0)firstVerse=si;lastVerse=si;}if(type==Section::drop){lastDrop=si;++drops;}
+            if((type!=Section::main&&type!=Section::drop)||isElectronicGenre(g)||g==latinHouseGenre)continue;std::set<long> on;for(const auto& x:p.tracks[1].clips[(size_t)si].notes)if(x.velocity>40)on.insert(stepOf(x.start));
+            for(int bar=0;bar<p.sections[(size_t)si].bars;++bar){const unsigned added=phraseAccentCell(p,si,bar)&~home;for(int k=0;k<16;++k)if((added>>k)&1u){++n;m+=(int)on.count(bar*16L+k);}}}
+        if(isElectronicGenre(g)&&lastVerse!=firstVerse&&p.sections[(size_t)lastVerse].bars>=8&&p.sections[(size_t)lastVerse].bars<=p.sections[(size_t)firstVerse].bars){const int both=p.sections[(size_t)lastVerse].bars;++v;c0+=figure(1,firstVerse,0,both)==figure(1,lastVerse,0,both);}
+        if(g==electroHouseGenre&&drops>1){const int bars=p.sections[(size_t)lastDrop].bars;for(int ti:{0,3})for(int bar=8;bar+4<bars;bar+=4){const auto was=figure(ti,lastDrop,bar-8,4),now=figure(ti,lastDrop,bar,4);if(was.empty()&&now.empty())continue;++t0;s0+=was==now;}
+            for(const auto& x:p.tracks[10].clips[(size_t)lastDrop].notes){const int bar=(int)(x.start/4);r0+=bar<7;r1+=bar>=bars-8&&bar<bars-1;}}
+        // the drops: how each is reached, and who strikes its first stroke (a last drop that opens on drums, bass and hook alone has no chord on purpose; Techno never has)
+        int dr=0,pairs=0,twice=0,bl=0,cm=0,cl=0,rb=0,fg=0,st=0,before=0;for(int si=1;si<(int)p.sections.size();++si){if(p.sections[(size_t)si].type!=Section::drop||p.sections[(size_t)si-1].type==Section::drop)continue;const int gap=p.sections[(size_t)si-1].dropGap;if(dr++){++pairs;twice+=gap>0&&gap==before;}before=gap;
+            const auto strikes=[&](int ti,double to){for(const auto& x:p.tracks[(size_t)ti].clips[(size_t)si].notes)if(x.start<to&&x.velocity>40)return true;return false;};bl+=strikes(1,.14);if(g!=technoGenre&&(strikes(0,15)||strikes(2,15)||strikes(3,15))){++cm;cl+=strikes(0,.14)||strikes(2,.14)||strikes(3,.14);}}
+        // the pad against a chord the keys push over the bar line; and the tune, where it says four times the same note or swings five times between two
+        for(size_t si=0;si<p.sections.size();++si){for(const auto& k:p.tracks[0].clips[si].notes)if(std::fmod(k.start+.02,4.)>=3.4)for(const auto& x:p.tracks[2].clips[si].notes){const int d=std::abs(x.pitch-k.pitch);rb+=(d==1||d==13)&&x.start<k.start+.13&&std::min(x.start+x.length,k.start+k.length)-k.start>=.2;}
+            if(p.sections[si].type!=Section::drop||g==technoGenre)continue;std::vector<Note> l;for(const auto& x:p.tracks[(size_t)leadTrack].clips[si].notes)if(x.velocity>40&&!x.articulationKey)l.push_back(x);std::stable_sort(l.begin(),l.end(),[](const Note& a,const Note& b){return a.start<b.start;});
+            for(size_t k=3;k<l.size();++k){++fg;const auto q=[&](size_t b){return l[k-b].pitch;};st+=l[k].start-l[k-3].start<=6&&q(0)==q(1)&&q(0)==q(2)&&q(0)==q(3);if(k>3)st+=l[k].start-l[k-4].start<=6&&q(0)!=q(1)&&q(0)==q(2)&&q(0)==q(4)&&q(1)==q(3);}}
+        std::lock_guard<std::mutex> lock(door);wide+=w0;if(i<extra)continue;drops0+=dr;doors+=pairs;sameDoor+=twice;bassLands+=bl;comped+=cm;chordLands+=cl;rubs+=rb;figures+=fg;stuck+=st;turns+=n;met+=m;verses+=v;copied+=c0;told+=t0;stood+=s0;rideFirst+=r0;rideLast+=r1;}});
+    for(auto& h:hands)h.join();
+    std::cout<<"TALKS lead steps over an octave "<<wide<<"; the bass at the band's turn "<<met<<" of "<<turns<<"; machine verses said again "<<copied<<" of "<<verses<<"; Electro's last drop, phrases that stand still "<<stood<<" of "<<told<<", ride "<<rideFirst<<" to "<<rideLast<<"\n";
+    std::cout<<"DROPS reached twice the same way "<<sameDoor<<" of "<<doors<<"; bass on the first stroke "<<bassLands<<" of "<<drops0<<", chord "<<chordLands<<" of "<<comped<<"; pad against a pushed chord "<<rubs<<"; hook notes that stand still "<<stuck<<" of "<<figures<<"\n";
+    require(doors>50&&sameDoor==0,"two drops of a song are not reached through the same stop ("+std::to_string(sameDoor)+" of "+std::to_string(doors)+")");
+    require(bassLands*20>=drops0*19&&chordLands*20>=comped*19,"the drop lands with its bass and its chord (bass "+std::to_string(bassLands)+" of "+std::to_string(drops0)+", chord "+std::to_string(chordLands)+" of "+std::to_string(comped)+")");
+    require(rubs<=90,"the pad lets go where the keys push the next chord ("+std::to_string(rubs)+")");require(figures>5000&&stuck*500<=figures,"the hook says a figure twice and moves on ("+std::to_string(stuck)+" of "+std::to_string(figures)+")");
+    require(wide==0,"no step of the lead is wider than an octave ("+std::to_string(wide)+")");
+    require(turns>200&&met*100>=turns*60,"the bass is there where the band turns ("+std::to_string(met)+" of "+std::to_string(turns)+")");
+    require(verses>3&&copied==0,"a machine's verse comes back changed ("+std::to_string(copied)+" of "+std::to_string(verses)+")");
+    require(told>0&&stood*5<=told&&rideLast>=rideFirst*1.3,"Electro's last drop grows to its end ("+std::to_string(stood)+" of "+std::to_string(told)+")");
+}
+// while the singer sings, the piano and the guitar stay under the octave of the words; in the bars left free they come back to it
+static void underSinger(){int sung=0,answers=0;for(int g:{(int)Genre::pianoHouse,(int)Genre::pianoJack,(int)Genre::ninetiesHouse})for(unsigned seed:{77244u,154475u}){auto p=newProject(g);p.settings.vocalsPresent=true;generate(p,Scope::song,0,0,seed);
+        for(int ti:{0,3})for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;if(type!=Section::main&&type!=Section::drop)continue;for(const auto& n:p.tracks[(size_t)ti].clips[(size_t)si].notes)if(n.pitch>=76)++(singerSings(p,(int)std::floor((p.sectionStart(si)+n.start+.09)/4.))?sung:answers);}}
+    std::cout<<"UNDER THE SINGER notes in the octave of the words "<<sung<<", in the free bars "<<answers<<"\n";
+    require(sung==0&&answers>100,"the band leaves the singer the octave of the words ("+std::to_string(sung)+", free "+std::to_string(answers)+")");}
+// a third held under E3 growls: the pad and the guitar open the chord there
+static void openLow(){int close=0,held=0;for(int g:{(int)Genre::soulful,(int)Genre::pianoJack,(int)Genre::discoHouse})for(unsigned seed:{19791u,415627u}){auto p=newProject(g);p.settings.vocalsPresent=false;generate(p,Scope::song,0,0,seed);
+        for(int ti:{2,3})for(const auto& c:p.tracks[(size_t)ti].clips)for(size_t i=0;i<c.notes.size();++i)for(size_t j=0;j<c.notes.size();++j){const auto& a=c.notes[i];const auto& b=c.notes[j];if(a.articulationKey||b.articulationKey||a.pitch>=52||b.pitch<=a.pitch||std::abs(a.start-b.start)>=.12||a.length<.5||b.length<.5)continue;++held;close+=b.pitch-a.pitch<5;}}
+    std::cout<<"OPEN BELOW held pairs under E3 "<<held<<", a third or less "<<close<<"\n";
+    require(held>100&&close*50<=held,"held chords open under E3 ("+std::to_string(close)+" of "+std::to_string(held)+")");}
+// two halves that do not depend on each other, two tests: how the band plays together (--band) and what the choice of a song keeps (--choice)
+int main(int argc,char** argv){const std::string part=argc>1?argv[1]:"";try{
+    if(part!="--choice"){std::vector<std::future<void>> parts;for(auto* f:{readings,motifs,exchange,hands,percussion,drafts,underSinger,openLow})parts.push_back(std::async(std::launch::async,f));voices();talks();for(auto& x:parts)x.get();}
+    if(part=="--band"){std::cout<<"Band checks passed\n";return 0;}
     double chosen=0,plain=0,chosenNear=0,plainNear=0;int chosenFaults=0,songs=0;
     for(int genre=0;genre<numGenres;++genre){
         auto start=newProject(genre);start.settings.randomAutomation=false;
