@@ -1,5 +1,15 @@
 # Novità — Fase Groove Arranger
 
+## 0.111.0
+
+- **L’ultimo drop va avanti.** In due brani su tre le sue prime quattro battute cambiavano al massimo due note rispetto al primo drop. Ora la chiamata resta e la risposta si sviluppa: prosegue la frase, la porta un grado più in là o sale e torna a casa. Succede di nuovo alla nona battuta e nelle ultime otto dei drop lunghi, ogni volta in un altro modo. La Techno tiene il suo riff.
+- **La band raccoglie la risposta nuova.** In circa metà dei brani tastiere o chitarra la suonano insieme alla melodia, una volta sola. Afro, Latin, Techno ed Electro restano come prima.
+- **Gospel e Neo Soul non chiudono sempre sulle stesse due note.** La stessa discesa poteva tornare fino a sette volte in un brano. Ora dopo due volte la melodia prende un’altra strada, poi può tornare.
+- **Il basso non fa sempre lo stesso gesto.** Nella Disco poteva rispondere alla band tredici volte di fila allo stesso modo. Ora ricorda cosa ha appena suonato: dopo due o tre fine frase uguali cambia. Rullante e conga ascoltano le note che il basso suona davvero.
+- **Ingressi dei drop più vari**, soprattutto in Gospel, Soulful, Deep House e Chill: i brani in cui tutti i drop entrano allo stesso modo sono quasi dimezzati.
+
+La cassa tiene volume e figura. Con VOCE PRESENTE la melodia dell’ultimo drop lascia spazio al cantante e non si sviluppa.
+
 ## 0.110.0
 
 - **Il basso suona con la band o le risponde.** Dalla 0.109 a fine frase il basso cadeva quasi sempre insieme alle tastiere, e il botta e risposta si era perso. Ora sceglie: insieme, oppure un attimo dopo. In Soulful, Garage, Disco, Deep House e Chill risponde più spesso. Rullante e conga gli lasciano il posto.

@@ -1,5 +1,15 @@
 # Changelog — Fase Groove Arranger
 
+## 0.111.0
+
+- **The last drop goes on.** In two songs out of three its first four bars changed two notes at most from the first drop. Now the call stays and the answer develops: it carries the phrase on, moves it a step away, or climbs and comes home. It happens again at bar nine and in the last eight bars of the long drops, each time in another way. Techno keeps its riff.
+- **The band takes the new answer up.** In about half of the songs the keys or the guitar play it with the melody, once. Afro, Latin, Techno and Electro stay as they were.
+- **Gospel and Neo Soul do not always close on the same two notes.** The same fall could come back up to seven times in a song. Now after two times the melody goes another way, and later it may return.
+- **The bass does not always make the same gesture.** In Disco it could answer the band thirteen times in a row in the same way. Now it remembers what it has just played: after two or three phrase ends alike it changes. Snare and conga listen to the notes the bass really plays.
+- **More varied ways into the drops**, above all in Gospel, Soulful, Deep House and Chill: the songs whose drops all come in the same way are almost halved.
+
+The kick keeps its level and its figure. With VOCALS PRESENT the melody of the last drop leaves the singer room and does not develop.
+
 ## 0.110.0
 
 - **The bass plays with the band or answers it.** Since 0.109 the bass fell with the keys at almost every end of phrase, and the call and answer was lost. Now it chooses: together, or a moment later. In Soulful, Garage, Disco, Deep House and Chill it answers more often. Snare and conga leave it the room.
