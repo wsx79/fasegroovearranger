@@ -30,7 +30,7 @@ family genres: pick a key, chords and a groove, listen with the guide sounds, th
 - [Export](#4-exporting-midi-and-audio-to-your-daw)
 - [Saving and checking plugin presets](#saving-and-checking-plugin-presets)
 
-This guide is current for **0.109.0**. Screenshots accompany the procedures; some use English control names. The app’s **?** icon opens the same manual with search, contents and enlargeable images.
+This guide is current for **0.110.0**. Screenshots accompany the procedures; some use English control names. The app’s **?** icon opens the same manual with search, contents and enlargeable images.
 
 **0.57.0** writes the lead melody per genre: its own rhythms, phrases with motif, answer and cadence, stepwise or repeated or leaping lines in the style's balance. **0.56.0** makes the band play together (in Latin the piano montuno leads and guitar and lead answer in its gaps; in Afro guitar and lead take turns by phrase), voices strings and guitar around the lead and the bass, adds DEVELOP (answers to your own theme), VST articulation profiles, a path bar on every plugin editor, AUTO/TRIM badges, a readable mixer and clickable sources in Bus & Send. **0.55.0** makes the Mix and Mastering Assistants process the sound, not only the levels: per-track EQ, compressors inserted where missing, reverb and delay sends, the kick sidechain, and on the master an EQ, a glue compressor and a lookahead limiter that reaches the LUFS target under the dBTP ceiling (every change selectable, A/B and one Undo). **0.53.0** adds front-edge clip trimming and reads the tempo saved in loops (ACID, Apple loops, file names). **0.52.0** let the Studio edit stems and loops on the timeline: trims, speed and gain follow on the clip. **0.51.0** gave buttons and knobs a 3D hardware look and stops knobs and faders from following the mouse wheel. **0.50.0** brought fluid clip dragging with SNAP on/off and finer grids, audio clips from dropped files with tempo and key detection, section Energy, and a Target duration that builds the song to the requested length.
 
@@ -114,8 +114,9 @@ Want another take? **REGENERATE TRACK** changes just the selected instrument; **
 - **In Soulful and Chill the last drop rises** by about a third, then comes back: where it does changes from song to song. In Neo Soul the lead sits slightly behind the beat.
 - **Each song has its own players:** piano, guitar and bass each have their own way of sitting on the beat. HUMANIZE sets how free they are; at zero they play the written time. Techno and Electro stay exact.
 - **Every style has its own tunes**, and the guitar strums down on the beat, up between the beats. If you set the strum direction yourself, your choice stays.
-- **The bass turns the phrase with the band:** where the keys lean on a new stroke at the end of a phrase, the bass is often there too. In Techno and Electro the second verse and the last drop develop phrase by phrase.
-- **The drop lands together:** kick, bass and chord on the first stroke. The exceptions are Techno, which keeps its riff bare, and the songs that open their last drop bare. In a song with several drops, two in a row are never reached through the same stop.
+- **The comp listens to the tune:** under the melody, or under the singer, piano, pad and guitar play softer; in its rests they come forward again. Techno and Electro keep their level.
+- **The bass turns the phrase with the band:** where the keys lean on a new stroke at the end of a phrase, the bass plays it with them or answers right after. The choice changes from style to style and from phrase to phrase. In Techno and Electro the second verse and the last drop develop phrase by phrase.
+- **Every drop has its own way in:** almost every song has a full one, with kick, bass and chord on the first stroke; in the others the bass or the chord may come in right after. In a song with several drops, two in a row are never reached through the same stop.
 
 > Found a part you like? Open its panel and enable **LOCK TRACK** or **LOCK CLIP** before trying other takes.
 

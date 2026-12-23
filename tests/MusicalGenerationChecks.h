@@ -59,8 +59,10 @@ inline void verify(){
         // The first shared stroke can be too late in bar one for the
         // entire question. In that case the next bass turn owns the call.
         check(std::any_of(keys.begin(),keys.end(),[&](int origin){
-            // (a hook too long for the two bars: the piano asks with its first three notes)
-            return std::all_of(head.begin(),head.back()-head.front()>13?head.begin()+3:head.end(),[&](int step){
+            // (the guitar enters on the third bar: of a hook that begins too late to be whole, the piano asks with all the
+            // notes that come before it, three at least)
+            const auto end=std::find_if(head.begin(),head.end(),[&](int step){return origin+step-head.front()>=31;});
+            return (end==head.end()||end-head.begin()>=3)&&std::all_of(head.begin(),end,[&](int step){
                 return keys.count(origin+step-head.front())>0;
             });
         }),"piano preserves the hook spacing before the guitar enters");
@@ -98,7 +100,7 @@ inline void verify(){
     }
     // Two different lead releases give the bass different reply rhythms.
     struct Reply {unsigned seed;int step,spacing;};
-    for(const auto& example:{Reply{816657u,54,3},Reply{110866u,55,7}}){
+    for(const auto& example:{Reply{816657u,54,6},Reply{110866u,55,7}}){
         auto song=newProject(deepHouseGenre);
         generate(song,Scope::song,0,0,example.seed);
         int si=0;
@@ -176,8 +178,8 @@ inline void verify(){
     // A phrase-ending stress can revoice the groove without moving
     // the kick. The next hook replies in the player's own vocabulary.
     for(const auto& item:std::vector<std::pair<Genre,std::vector<int>>>{
-            {Genre::ukGarage,{210,216,218}},
-            {Genre::pianoHouse,{210,212,214,218}}}){
+            {Genre::ukGarage,{210,213,218,221}},
+            {Genre::pianoHouse,{208,210,214,216}}}){
         auto song=newProject(int(item.first));
         generate(song,Scope::song,0,0,90001u);
         int si=0;
@@ -1243,13 +1245,17 @@ inline void verifyBand(){
             for(unsigned seed=1;seed<=12;++seed){const auto& p=samples::song(genre,seed);std::vector<Note> line;
                 for(size_t ci=0;ci<p.tracks[leadTrack].clips.size();++ci){const double at=p.clipStart(leadTrack,(int)ci);for(auto n:p.tracks[leadTrack].clips[ci].notes){n.start+=at;line.push_back(n);}}
                 std::stable_sort(line.begin(),line.end(),[](const Note& a,const Note& b){return a.start<b.start;});
-                for(size_t i=0;i+1<line.size();++i){const int si=p.sectionAtBeat(line[i].start+.01);if(si<0)continue;const auto ch=chordAtBeat(activeHarmony(p,si),line[i+1].start+.01);
-                    const int r=((line[i].pitch-ch.rootPc)%12+12)%12,r2=((line[i+1].pitch-ch.rootPc)%12+12)%12;
-                    if((r==5||r==2)&&line[i].pitch>line[i+1].pitch&&line[i].pitch-line[i+1].pitch<=2&&(r2==0||r2==ch.third%12)&&line[i+1].start-line[i].start<=1.1&&line[i].length>=.4)++count;}}
+                // (held means held: the note rings into the new chord, a 4 or a 9 of it, and falls within a beat. A scale walking down through the 9 was counted
+                // too, and by that count Piano House suspended as much as Neo Soul)
+                for(size_t i=0;i+1<line.size();++i){const int si=p.sectionAtBeat(line[i].start+.01);if(si<0||line[i].velocity<=40)continue;const auto h=activeHarmony(p,si);const double end=std::min(p.sectionStart(si)+p.sections[(size_t)si].bars*4.,line[i].start+line[i].length-.2);
+                    const auto key=[&](double b){const auto c=chordAtBeat(h,b+.01);return c.rootPc*1000+c.third*10+c.fifth;};
+                    for(double b=std::floor(line[i].start*2+.3)/2+.5;b<end;b+=.5){if(key(b)==key(b-.5))continue;const auto ch=chordAtBeat(h,b+.01);
+                        const int r=((line[i].pitch-ch.rootPc)%12+12)%12,r2=((line[i+1].pitch-ch.rootPc)%12+12)%12,fall=line[i].pitch-line[i+1].pitch;
+                        count+=((r==5&&ch.third!=5)||r==2)&&fall>0&&fall<=2&&(r2==0||r2==ch.third%12)&&line[i+1].start>=b+.2&&line[i+1].start<=b+1.1;break;}}}
             return count;};
         const int gospel=suspensions(int(Genre::gospel)),neo=suspensions(int(Genre::neoSoul)),house=suspensions(int(Genre::pianoHouse)),techno=suspensions(technoGenre);
-        // (the order of the styles, not a factor: over sixty songs Gospel leads Piano House by a tenth to a fifth, twelve songs can show twice as many by chance)
-        check(gospel>house&&neo>house&&techno==0,"suspension frequency follows the genre grammar");
+        std::cout<<"HELD OVER THE CHANGE in twelve songs: Gospel "<<gospel<<", Neo Soul "<<neo<<", Piano House "<<house<<", Techno "<<techno<<"\n";
+        check(gospel>=12&&neo>=12&&gospel>=3*house&&neo>=3*house&&techno==0,"suspension frequency follows the genre grammar");
         auto meanLength=[&](int genre,int track){double sum=0;int n=0;
             for(unsigned seed=1;seed<=12;++seed){const auto& p=samples::song(genre,seed);
                 for(size_t ci=0;ci<p.tracks[(size_t)track].clips.size();++ci){const int si=p.sectionAtBeat(p.clipStart(track,(int)ci)+.01);if(si<0||p.sections[(size_t)si].type!=Section::main)continue;

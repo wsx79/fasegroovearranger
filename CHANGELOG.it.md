@@ -1,5 +1,20 @@
 # Novità — Fase Groove Arranger
 
+## 0.110.0
+
+- **Il basso suona con la band o le risponde.** Dalla 0.109 a fine frase il basso cadeva quasi sempre insieme alle tastiere, e il botta e risposta si era perso. Ora sceglie: insieme, oppure un attimo dopo. In Soulful, Garage, Disco, Deep House e Chill risponde più spesso. Rullante e conga gli lasciano il posto.
+- **Ogni drop entra a modo suo.** Tutti i drop atterravano con tutta la band sul primo colpo. Ora in quasi ogni brano ce n’è uno pieno, di solito l’ultimo; negli altri il basso o l’accordo entrano subito dopo la cassa. La Latin ritrova il tumbao che entra in levare.
+- **La melodia è una linea sola.** I salti oltre l’ottava restavano nei passaggi da una sezione all’altra. Ora la nota di passaggio segue la frase che arriva, e il controllo legge la linea così come esce nel MIDI.
+- **L’ultimo drop risponde in un altro modo.** In un brano su quattro le sue prime quattro battute erano quelle del primo drop. Ora la chiamata resta e la risposta finisce su un’altra nota. In Techno il riff lancia l’ultimo colpo all’ottava.
+- **Chi riprende l’hook lo dice intero.** Quando alla quinta battuta la chiamata passa a piano o chitarra, ora parte sul battere e arriva fino all’ultimo colpo in levare.
+- **L’accompagnamento ascolta la melodia.** Le tastiere suonavano più forte sotto il lead che nelle sue pause. Ora sotto la melodia, o sotto il cantante, piano, pad e chitarra fanno un passo indietro e nelle pause tornano avanti.
+- **Gospel e Neo Soul cantano sul cambio d’accordo.** Il lead tiene la nota dentro l’accordo nuovo e poi scende di un grado. Succedeva meno di una volta ogni due brani; ora circa due volte a brano nel Gospel e tre nel Neo Soul.
+- **Più melodie per nove stili,** e le frasi con un salto seguono il ritmo del loro stile: due brani dello stesso genere aprono uguali più di rado.
+- **Accordi più puliti.** Il pad non tiene quasi più due note a un semitono, e una nota tenuta lascia il posto quando le tastiere le suonano accanto.
+- **La melodia non si incanta** nemmeno quando la ripetizione passa da una frase alla successiva.
+
+La cassa tiene volume e figura.
+
 ## 0.109.0
 
 - **Il basso dialoga con la band.** A fine frase le tastiere si appoggiano su un colpo nuovo, e il basso spesso tirava dritto: nel Neo Soul c’era una volta su venti. Ora sposta lì il colpo più vicino, oppure lascia la nota che tiene e risponde, e un tocco leggero di rullante o di conga segna lo stesso punto. In Deep House, Neo Soul e Chill le sue note brevi si fermano prima della cassa; quelle lunghe continuano a suonare.

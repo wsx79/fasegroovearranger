@@ -1,5 +1,20 @@
 # Changelog — Fase Groove Arranger
 
+## 0.110.0
+
+- **The bass plays with the band or answers it.** Since 0.109 the bass fell with the keys at almost every end of phrase, and the call and answer was lost. Now it chooses: together, or a moment later. In Soulful, Garage, Disco, Deep House and Chill it answers more often. Snare and conga leave it the room.
+- **Every drop comes in its own way.** All the drops landed with the whole band on the first stroke. Now almost every song has a full one, usually the last; in the others the bass or the chord comes in right after the kick. Latin gets back the tumbao that enters off the beat.
+- **The tune is one line.** Leaps wider than an octave were left where one section passes into the next. Now the pickup follows the phrase that is coming, and the check reads the line as it leaves in the MIDI.
+- **The last drop answers in another way.** In one song out of four its first four bars were those of the first drop. Now the call stays and the answer ends on another note. In Techno the riff throws its last stroke up an octave.
+- **Whoever takes the hook up says all of it.** When the call passes to piano or guitar on the fifth bar, it now starts on the beat and goes on to its last stroke off the beat.
+- **The comp listens to the tune.** The keys played louder under the lead than in its rests. Now, under the melody or the singer, piano, pad and guitar step back, and in the rests they come forward.
+- **Gospel and Neo Soul sing over the chord change.** The lead holds its note into the new chord and then falls a step. It happened less than once in two songs; now about twice a song in Gospel and three times in Neo Soul.
+- **More tunes for nine styles,** and the phrases with a leap follow the rhythm of their own style: two songs of the same genre open alike less often.
+- **Cleaner chords.** The pad hardly ever holds two notes a semitone apart now, and a held note makes room when the keys play right beside it.
+- **The tune does not get stuck,** not even when the repetition runs from one phrase into the next.
+
+The kick keeps its level and its figure.
+
 ## 0.109.0
 
 - **The bass talks with the band.** At the end of a phrase the keys lean on a new stroke, and the bass often walked past it: in Neo Soul it was there one time in twenty. Now it moves its nearest stroke there, or lets go of the note it holds and answers, and a soft touch of the snare or the conga marks the same place. In Deep House, Neo Soul and Chill its short notes let go before the kick; the long ones ring on.
