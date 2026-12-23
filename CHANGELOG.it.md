@@ -1,5 +1,15 @@
 # Novità — Fase Groove Arranger
 
+## 0.108.0
+
+- **Ogni stile ha le sue melodie.** Più generi pescavano l’hook dagli stessi disegni: con lo stesso seme, Soulful e Gospel potevano aprire il drop con lo stesso ritmo. Ora quattordici stili hanno frasi scritte apposta: le corse che salgono nel Gospel, le note lunghe del Soulful, gli incisi tagliati del Jackin’, i salti larghi dei Dance Stabs, le tre contro due in Afro. Techno ed Electro House tengono i loro riff.
+- **La chitarra ha una mano.** Le pennate andavano spesso al contrario. Ora scendono sul tempo e salgono in levare, come un braccio che oscilla; negli stili fitti seguono i sedicesimi e le salite leggere toccano solo le corde alte. Se scegli tu la direzione della pennata, resta la tua.
+- **Il tema passato di mano è una frase intera.** Quando il piano o la chitarra riprendono l’hook, le note si scelgono guardando tutta la linea: se la melodia sale, sale anche la loro. Gli altri accorgimenti della chitarra non la coprono più.
+- **L’ultimo drop della Techno va da qualche parte.** Il riff resta, ma attorno tastiere e chitarra cambiano una frase alla volta: un’eco più piano, una voce che sale d’ottava.
+- **La promessa è mantenuta.** L’anticipo dell’hook nel break e la sua ripresa nel drop dicono le stesse note. Nella strofa degli stili cantati il piano entra in tempo e pone la domanda per intero, senza perderne l’inizio. La risposta dell’ultimo drop segue la direzione dell’hook.
+
+Cassa, batteria ed effetti non cambiano.
+
 ## 0.107.0
 
 - **Il tema passa di mano con la sua melodia.** Quando il piano o la chitarra dicono l’hook al posto del lead, ne ripetevano il ritmo, ma spesso su una sola nota ferma in alto. Ora suonano le note dell’hook, con l’accordo sistemato sotto.

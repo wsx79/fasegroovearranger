@@ -16,22 +16,22 @@ using namespace fga;
 namespace {
 struct Style {const char* name;const char* question;};
 const Style styles[numGenres]{
-    {"Piano House","Il ritmo del piano basta a ricordare la linea di apertura?"},
-    {"Soulful","La discesa del lead risponde alla salita del Rhodes?"},
-    {"Deep House","Quando il lead resta uguale, il basso cambia il rientro?"},
-    {"Gospel","Nella ripresa del piano le voci interne lasciano emergere la melodia?"},
-    {"Jackin' House","Il piano ribattuto da' slancio al basso in levare?"},
-    {"Jackin' Piano","La ripresa del piano e' distinguibile dagli accordi di base?"},
-    {"UK Garage","La risposta del lead lascia respirare il ritmo spezzato?"},
-    {"Afro House","Con il salto corretto, il lead dialoga ancora con le mani?"},
-    {"Disco House","La melodia ripresa dalla chitarra si segue come una linea?"},
-    {"'90s House","La linea del piano alla quinta battuta valorizza il motivo iniziale?"},
-    {"Neo Soul","Il ritardo del lead aiuta anche le frasi piu' fitte?"},
-    {"Chill","La salita dell'ultimo drop e' prevedibile gia' al secondo brano?"},
-    {"Dance Stabs","Gli stacchi restano leggibili quando si ripete la nota alta?"},
-    {"Techno","Il riff fisso cambia funzione mentre si muovono gli altri strati?"},
-    {"Electro House","Il cambio di registro conserva la tensione della risposta?"},
-    {"Latin House","Le anticipazioni del basso lasciano spazio al montuno?"}};
+    {"Piano House","Il piano distingue il proprio richiamo dagli stabs?"},
+    {"Soulful","La risposta del Rhodes lascia spazio al basso?"},
+    {"Deep House","Il basso sviluppa il ritorno dove il lead resta uguale?"},
+    {"Gospel","Le voci interne distinguono il tema dal Soulful?"},
+    {"Jackin' House","Il levare conserva il suo carattere rispetto al Funky?"},
+    {"Jackin' Piano","Il pianoforte guida ancora quando risponde al lead?"},
+    {"UK Garage","Il rientro interagisce con il ritmo spezzato?"},
+    {"Afro House","Il basso anticipa senza coprire le percussioni?"},
+    {"Disco House","La chitarra conserva la direzione del motivo?"},
+    {"'90s House","La nuova nota alta si distingue dal resto dell'accordo?"},
+    {"Neo Soul","Il ritardo del lead si riduce nei passaggi piu' fitti?"},
+    {"Chill","La salita e' diversa dopo un'intera frase di attesa?"},
+    {"Dance Stabs","Gli stacchi si distinguono dal piano anni Novanta?"},
+    {"Techno","Con il riff stabile, il resto della base evolve?"},
+    {"Electro House","Il riff conserva slancio nei cambi di registro?"},
+    {"Latin House","Il montuno lascia leggibili clave e anticipi del basso?"}};
 // WHERE TWO SONGS DIFFER, by levels: the notes as they are written, the time they are played in, and everything else the exported MIDI file holds
 // (sustain, expression, names apart). The same notes at another tempo are not the same song.
 juce::String difference(const Project& a,const Project& b){

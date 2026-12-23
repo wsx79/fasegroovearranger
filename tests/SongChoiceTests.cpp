@@ -7,6 +7,10 @@
 #include <cmath>
 #include <iostream>
 #include <map>
+#include <thread>
+#include <mutex>
+#include <atomic>
+#include <array>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -175,8 +179,36 @@ static void drafts(){
     std::vector<SongPrint> heard;rememberOpenSong(heard,untouched);rememberOpenSong(heard,draft);require(heard.size()==1,"the song that was open is remembered once");for(int i=0;i<12;++i)rememberSong(heard,seen.entries[0].print);require(heard.size()==songsRemembered,"the last eight songs are remembered");auto other=untouched;require(composeSong(other,5,heard)!=seed,"the song just heard is not offered again");
     adoptPluginStates(draft,open);require(draft.tracks[0].instrumentState==big&&draft.masterEffects.instrumentState=="m"&&open.tracks[0].instrumentState.empty(),"the new song takes the states over");
 }
+// EVERY STYLE HAS ITS OWN VOICE: from the same seed two styles do not open on the same rhythm (a chance in hundreds, not one
+// in twenty); the guitar's hand swings (down on the beat, up between the beats); Techno's last drop is not its first one again
+static void voices(){
+    const auto stepOf=[](double b){return (long)std::floor(b*4+.36);};
+    constexpr unsigned seeds[]{4242u,90001u,60013u,77244u};constexpr int count=4;
+    std::array<std::array<std::set<long>,count>,numGenres> opening;int beats=0,beatsUp=0,offs=0,offsUp=0,told=0,again=0;std::mutex door;
+    std::atomic<int> next{0};std::vector<std::thread> hands;
+    for(int w=0;w<4;++w)hands.emplace_back([&]{for(int i;(i=next++)<numGenres*count;){const int g=i/count;auto p=newProject(g);p.settings.vocalsPresent=false;generate(p,Scope::song,0,0,seeds[i%count]);
+        int first=-1,last=-1;for(int k=0;k<(int)p.sections.size();++k)if(p.sections[(size_t)k].type==Section::drop){if(first<0)first=k;last=k;}if(first<0)continue;
+        for(const auto& n:p.tracks[(size_t)leadTrack].clips[(size_t)first].notes)if(const long k=stepOf(n.start);k>=0&&k<64&&n.velocity>40)opening[(size_t)g][(size_t)(i%count)].insert(k);
+        int b=0,bu=0,o=0,ou=0,t=0,a=0;
+        if(!isElectronicGenre(g))for(size_t ci=0;ci<p.sections.size();++ci){const auto type=p.sections[ci].type;if(type!=Section::main&&type!=Section::drop)continue;auto notes=p.tracks[3].clips[ci].notes;
+            std::stable_sort(notes.begin(),notes.end(),[](const Note& x,const Note& y){return x.start<y.start;});
+            for(size_t x=0;x<notes.size();){size_t y=x+1;while(y<notes.size()&&notes[y].start-notes[x].start<.11)++y;const auto by=[](const Note& l,const Note& r){return l.pitch<r.pitch;};
+                const auto low=std::min_element(notes.begin()+(long)x,notes.begin()+(long)y,by),high=std::max_element(notes.begin()+(long)x,notes.begin()+(long)y,by);
+                if(y-x>1&&high->velocity>40&&std::abs(high->start-low->start)>.003){const bool up=high->start<low->start;const long k=stepOf(notes[x].start)%4;if(k==0){++b;bu+=up;}else if(k==2&&high->length<.9&&g!=(int)Genre::ukGarage&&g!=(int)Genre::jackinHouse&&g!=(int)Genre::pianoJack&&g!=(int)Genre::discoHouse){++o;ou+=up;}}
+                x=y;}}
+        if(g==technoGenre&&last!=first)for(int ti:{0,3}){const auto four=[&](int si,int bar){std::set<std::pair<long,int>> e;for(const auto& n:p.tracks[(size_t)ti].clips[(size_t)si].notes)if(const long k=stepOf(n.start)-bar*16L;k>=0&&k<64&&n.velocity>40)e.insert({k,n.pitch});return e;};
+            for(int bar=0;bar+4<=std::min(p.sections[(size_t)first].bars,p.sections[(size_t)last].bars);bar+=4){const auto was=four(first,bar),now=four(last,bar);if(was.empty()&&now.empty())continue;++t;a+=was==now;}}
+        std::lock_guard<std::mutex> lock(door);beats+=b;beatsUp+=bu;offs+=o;offsUp+=ou;told+=t;again+=a;}});
+    for(auto& h:hands)h.join();
+    int pairs=0,bar=0,four=0;for(int s=0;s<count;++s)for(int g=0;g<numGenres;++g)for(int o=g+1;o<numGenres;++o){const auto &x=opening[(size_t)g][(size_t)s],&y=opening[(size_t)o][(size_t)s];if(x.empty()||y.empty())continue;++pairs;four+=x==y;
+        bar+=std::set<long>(x.begin(),x.lower_bound(16))==std::set<long>(y.begin(),y.lower_bound(16));}
+    std::cout<<"VOICES same four bars "<<four<<", same bar "<<bar<<" of "<<pairs<<"; strums up on the beat "<<beatsUp<<" of "<<beats<<", off it "<<offsUp<<" of "<<offs<<"; Techno told again "<<again<<" of "<<told<<"\n";
+    require(pairs>400&&four*200<=pairs&&bar*50<=pairs,"two styles do not open on the same rhythm ("+std::to_string(four)+", "+std::to_string(bar)+" of "+std::to_string(pairs)+")");
+    require(beats>500&&beatsUp*50<=beats&&offs>300&&offsUp*10>=offs*8,"the guitar strums down on the beat and up between ("+std::to_string(beatsUp)+" of "+std::to_string(beats)+", "+std::to_string(offsUp)+" of "+std::to_string(offs)+")");
+    require(told>=12&&again*2<=told,"Techno's last drop goes somewhere ("+std::to_string(again)+" of "+std::to_string(told)+")");
+}
 int main(){try{
-    readings();motifs();exchange();hands();percussion();drafts();
+    readings();motifs();exchange();hands();voices();percussion();drafts();
     double chosen=0,plain=0,chosenNear=0,plainNear=0;int chosenFaults=0,songs=0;
     for(int genre=0;genre<numGenres;++genre){
         auto start=newProject(genre);start.settings.randomAutomation=false;

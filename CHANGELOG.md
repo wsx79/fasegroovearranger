@@ -1,5 +1,15 @@
 # Changelog — Fase Groove Arranger
 
+## 0.108.0
+
+- **Every style has its own tunes.** Several genres drew the hook from the same shapes: from the same seed, Soulful and Gospel could open the drop on the same rhythm. Now fourteen styles have phrases written for them: runs that climb in Gospel, long notes in Soulful, chopped cells in Jackin', wide leaps in Dance Stabs, threes over the beat in Afro. Techno and Electro House keep their riffs.
+- **The guitar has a hand.** Strums often went the wrong way. Now they go down on the beat and up between the beats, like a swinging arm; in the busy styles they follow the sixteenths, and light upstrokes touch only the top strings. If you choose the strum direction, it stays yours.
+- **The theme that changes hands is a whole phrase.** When the piano or the guitar takes up the hook, its notes are chosen by looking at the whole line: where the tune rises, theirs rises too. The guitar's other habits no longer cover it.
+- **Techno's last drop goes somewhere.** The riff stays, while the keys and the guitar around it change one phrase at a time: a softer echo, a voice that rises an octave.
+- **The promise is kept.** The hook announced in the break and the one that returns in the drop say the same notes. In the verses of the sung styles the piano comes in on time and asks the whole question, without losing its beginning. The reply of the last drop follows the direction of the hook.
+
+Kick, drums and effects do not change.
+
 ## 0.107.0
 
 - **The theme changes hands with its melody.** When the piano or the guitar said the hook in the lead's place, they repeated its rhythm, but often on a single held top note. Now they play the notes of the hook, with the chord placed underneath.
