@@ -130,6 +130,29 @@ static void exchange(){
     require(parts&&spread/parts>=15.5,"the strong strokes stand out from the others ("+std::to_string(spread/parts)+")");
     require(leaned&&late/leaned>=.03,"the Neo Soul lead leans back");require(climb[1]-climb[0]>=8*1.2,"the last drop of the sung styles climbs");
 }
+// the theme passes from hand to hand as a melody, the hook's answer rhymes with its question, and the players are people: each song's own
+static void hands(){
+    const auto stepOf=[](double b){return (long)std::floor(b*4+.36);};
+    int handed=0,still=0,moves=0,followed=0,hooks=0,rhymed=0,players=0,early=0;double loose=0;std::map<long,int> entries;std::set<long> places;
+    for(int g:{0,1,2,3,4,5,6,8,9,10,11,12})for(unsigned seed:{4242u,90001u,1717u,60013u}){auto p=newProject(g);p.settings.vocalsPresent=false;generate(p,Scope::song,0,0,seed);int drop=0;while(p.sections[(size_t)drop].type!=Section::drop)++drop;
+        std::map<long,int> line;bool fifth=false;long in=99;for(const auto& n:p.tracks[(size_t)leadTrack].clips[(size_t)drop].notes){const long k=stepOf(n.start);if(n.velocity<=40)continue;if(k<32)line[k]=std::max(line[k],n.pitch);fifth=fifth||(k>=64&&k<76);if(k>=76&&k<96)in=std::min(in,k-80);}
+        std::vector<std::pair<long,int>> head;int again=0;for(const auto& e:line)if(e.first<16){head.push_back(e);again+=(int)line.count(e.first+16);}++hooks;rhymed+=again*2>=(int)head.size();
+        if(!fifth){++handed;++entries[in];std::vector<std::pair<int,int>> said;for(int ti:{0,3}){std::map<long,int> top;for(const auto& n:p.tracks[(size_t)ti].clips[(size_t)drop].notes)if(const long k=stepOf(n.start)-64;k>=0&&k<16&&n.velocity>40)top[k]=std::max(top[k],n.pitch);
+                std::vector<std::pair<int,int>> now;for(const auto& e:head)if(top.count(e.first))now.push_back({e.second,top[e.first]});if(now.size()>said.size())said=now;}
+            std::set<int> asked,heard;for(const auto& e:said){asked.insert(e.first);heard.insert(e.second);}still+=asked.size()>1&&heard.size()<2;
+            for(size_t i=1;i<said.size();++i){const int x=said[i].first-said[i-1].first,y=said[i].second-said[i-1].second;++moves;followed+=(x>0)==(y>0)&&(x<0)==(y<0);}}
+        const auto keys=[&](const Project& q){std::vector<double> at;for(size_t ci=0;ci<q.sections.size();++ci){if(q.sections[ci].type!=Section::drop&&q.sections[ci].type!=Section::main)continue;auto notes=q.tracks[0].clips[ci].notes;std::stable_sort(notes.begin(),notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});double last=-1;
+                for(const auto& n:notes){if(n.start-last<.11)continue;last=n.start;const long k=stepOf(n.start);early+=k%16==0&&n.start<k/4.-.02;if(k%2==0)at.push_back(n.start-k/4.);}}return at;};
+        const auto at=keys(p);if(at.size()<20)continue;double mean=0,sum=0;for(double x:at)mean+=x;mean/=(double)at.size();for(double x:at)sum+=(x-mean)*(x-mean);loose+=std::sqrt(sum/(double)at.size());++players;places.insert(std::lround(mean*200));}
+    require(handed>=10&&still==0&&followed*10>=moves*8,"the hand that takes the theme says its melody ("+std::to_string(followed)+" of "+std::to_string(moves)+", "+std::to_string(still)+" still)");
+    int most=0;for(const auto& e:entries)most=std::max(most,e.second);require(entries.size()>=4&&most<=6+handed/4,"the lead does not always answer on the same stroke");
+    require(rhymed*10>=hooks*7,"the hook's answer rhymes with its question ("+std::to_string(rhymed)+" of "+std::to_string(hooks)+")");
+    require(players&&loose/players>=.008&&loose/players<=.03&&places.size()>=9&&early==0,"the keys are a player, another one in every song ("+std::to_string(loose/players)+", "+std::to_string(places.size())+")");
+    // HUMANIZE at zero: the same song with nobody off the written time
+    auto strict=newProject(4);generate(strict,Scope::song,0,0,4242u);auto free=strict;strict.settings.humanize=0;applyGlobalFeel(strict,humanizeFeel);free.settings.humanize=.2;applyGlobalFeel(free,humanizeFeel);
+    const auto spreadOf=[&](const Project& q){std::map<long,std::vector<double>> by;for(size_t ci=0;ci<q.sections.size();++ci)if(q.sections[ci].type==Section::drop)for(const auto& n:q.tracks[0].clips[ci].notes)by[stepOf(n.start)%2].push_back(n.start-stepOf(n.start)/4.);double worst=0;for(auto& e:by){double m=0,v=0;for(double x:e.second)m+=x;m/=(double)e.second.size();for(double x:e.second)v+=(x-m)*(x-m);worst=std::max(worst,std::sqrt(v/(double)e.second.size()));}return worst;};
+    require(spreadOf(strict)<spreadOf(free)*.6,"HUMANIZE at zero keeps the hands on the written time ("+std::to_string(spreadOf(strict))+" against "+std::to_string(spreadOf(free))+")");
+}
 static void percussion(){
     // an answer that keeps its distance is a dialogue, the same gaps at random are only gaps
     const auto pair=[](bool random){auto p=blank(7);const int drop=sectionLike(p,Section::drop);const int bars=p.sections[(size_t)drop].bars;unsigned x=77;for(int b=0;b<bars;++b){for(int k:{0,8}){p.tracks[13].clips[(size_t)drop].notes.push_back({b*4.+k*.25,.1,60,100,0});x=x*1103515245u+12345u;const int far=random?1+int((x>>16)%7):4;p.tracks[14].clips[(size_t)drop].notes.push_back({b*4.+(k+far)*.25,.1,60,90,0});}}return drumTalk(p);};
@@ -153,7 +176,7 @@ static void drafts(){
     adoptPluginStates(draft,open);require(draft.tracks[0].instrumentState==big&&draft.masterEffects.instrumentState=="m"&&open.tracks[0].instrumentState.empty(),"the new song takes the states over");
 }
 int main(){try{
-    readings();motifs();exchange();percussion();drafts();
+    readings();motifs();exchange();hands();percussion();drafts();
     double chosen=0,plain=0,chosenNear=0,plainNear=0;int chosenFaults=0,songs=0;
     for(int genre=0;genre<numGenres;++genre){
         auto start=newProject(genre);start.settings.randomAutomation=false;

@@ -1,5 +1,16 @@
 # Novità — Fase Groove Arranger
 
+## 0.107.0
+
+- **Il tema passa di mano con la sua melodia.** Quando il piano o la chitarra dicono l’hook al posto del lead, ne ripetevano il ritmo, ma spesso su una sola nota ferma in alto. Ora suonano le note dell’hook, con l’accordo sistemato sotto.
+- **Il lead risponde secondo come finisce la domanda.** Rientrava quasi sempre sullo stesso colpo. Ora una domanda che finisce presto viene ripresa con una nota d’attacco, prima della nuova battuta; una che arriva in fondo viene lasciata finire, e il lead entra dopo un respiro.
+- **Un hook che si ricorda meglio.** La seconda battuta dell’hook ora riprende di solito il ritmo della prima con altre note, a volte tenendo o ritardando l’ultima. Le due battute insieme restano più spesso entro un’ottava. In Afro e Latin la risposta segue ancora la clave.
+- **Mani, non griglia.** Il piano suonava ogni accordo quasi nello stesso punto, in tutti i brani. Ora ogni brano ha i suoi musicisti: c’è chi spinge, chi sta sul tempo e chi si appoggia dietro, chi arpeggia l’accordo e chi lo batte tutto insieme. Le stesse note della figura cadono sempre un filo prima o dopo, la frase va avanti e si rilassa alla fine. Il primo colpo della battuta non è mai in anticipo, il basso resta con la cassa. HUMANIZE regola tutto, e a zero si torna al tempo scritto. Techno ed Electro restano macchine.
+- **L’ultimo drop non sale sempre nello stesso punto.** In Soulful e Chill ogni brano sceglie: a metà, una frase più tardi, oppure salgono solo le risposte e la domanda resta a casa.
+- **Neo Soul: le frasi fitte scorrono.** Il lead sta ancora dietro al tempo, ma meno nei passaggi veloci, e a fine frase torna verso la griglia.
+
+Cassa, batteria ed effetti non cambiano.
+
 ## 0.106.0
 
 - **La seconda domanda passa di mano.** Senza voce, il lead diceva l’hook, taceva una battuta e rientrava sempre alla quinta. Ora in circa un brano su tre degli stili non elettronici (Afro e Latin esclusi) la quinta battuta del primo drop la dice il piano, o la chitarra, e il lead risponde dalla sesta. Quando è il lead a dare continuità, resta lui; nell’ultimo drop la melodia torna sempre a casa.

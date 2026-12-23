@@ -1,5 +1,16 @@
 # Changelog — Fase Groove Arranger
 
+## 0.107.0
+
+- **The theme changes hands with its melody.** When the piano or the guitar said the hook in the lead's place, they repeated its rhythm, but often on a single held top note. Now they play the notes of the hook, with the chord placed underneath.
+- **The lead answers according to how the question ends.** It nearly always came back on the same stroke. Now a question that ends early is taken up by a leading note, before the new bar; one that runs to the bar line is let finish, and the lead enters after a breath.
+- **A hook that is easier to remember.** The second bar of the hook now usually takes up the rhythm of the first with other notes, sometimes holding or delaying the last one. The two bars together stay within an octave more often. In Afro and Latin the answer still follows the clave.
+- **Hands, not a grid.** The piano played every chord at almost the same point, in every song. Now each song has its own players: one pushes, one sits on the beat, one lies back; one rolls the chord, another strikes it at once. The same notes of the figure always fall slightly early or late, and the phrase moves forward and settles at its end. The first stroke of a bar is never early, and the bass stays with the kick. HUMANIZE controls all of it, and at zero the written time returns. Techno and Electro stay machines.
+- **The last drop no longer climbs always at the same point.** In Soulful and Chill each song chooses: halfway, a phrase later, or only the answers rise while the question stays at home.
+- **Neo Soul: busy phrases flow.** The lead still sits behind the beat, but less so in fast passages, and at the end of a phrase it moves back towards the grid.
+
+Kick, drums and effects do not change.
+
 ## 0.106.0
 
 - **The second question changes hands.** Without a singer, the lead said the hook, rested for a bar and always came back on the fifth. Now in about one song in three of the non-electronic styles (Afro and Latin apart) the fifth bar of the first drop belongs to the piano, or the guitar, and the lead answers from the sixth. Where the lead is what carries on, it stays; in the last drop the tune always comes home.
