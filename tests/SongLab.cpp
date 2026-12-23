@@ -16,22 +16,22 @@ using namespace fga;
 namespace {
 struct Style {const char* name;const char* question;};
 const Style styles[numGenres]{
-    {"Piano House","Segui la nota superiore del piano: la seconda frase risponde alla prima anche se il lead entra tardi?"},
-    {"Soulful","Confronta il primo e l'ultimo drop: la chitarra lascia spazio al canto o spezza il dialogo?"},
-    {"Deep House","Togli il lead: il movimento di basso e accordi basta a sostenere due cicli senza perdere slancio?"},
-    {"Gospel","Segui la risoluzione di una voce interna: si distingue dalla linea che dovrebbe cantare la voce?"},
-    {"Jackin' House","Basso e chitarra mantengono lo slancio anche nelle pause dei colpi principali?"},
-    {"Jackin' Piano","Un riff di due battute resta protagonista quando il lead aggiunge un breve inciso?"},
-    {"UK Garage","Confronta lo shuffle dei piatti e il basso: gli anticipi del basso preparano davvero il colpo successivo?"},
-    {"Afro House","Rim e conga si scambiano il ruolo di guida tra due frasi o ripetono sempre la stessa distanza?"},
-    {"Disco House","La chitarra mantiene il movimento lasciando emergere le sincopi del basso anche nelle battute piu' dense?"},
-    {"'90s House","La ripresa del riff si riconosce a orecchio se cambia la chiusura del piano?"},
-    {"Neo Soul","Il ritardo di una voce interna contro il basso crea una tensione che si risolve nella battuta successiva?"},
-    {"Chill","Segui 16 battute con suoni neutri: una variazione di registro da' direzione alle note lunghe?"},
-    {"Dance Stabs","Le pause tra gli stab fanno riconoscere il motivo anche quando la nota superiore resta ferma?"},
-    {"Techno","Confronta due cicli da otto battute: il cambio di una sola parte rinnova il movimento senza spezzare il loop?"},
-    {"Electro House","La risposta del basso riprende il ritmo del riff oppure ne raddoppia gli accenti nel medesimo registro?"},
-    {"Latin House","La chitarra resta coerente con la clave all'ingresso della sezione e lascia udire il tumbao?"}};
+    {"Piano House","Quando il piano riprende il tema alla quinta battuta, il riff regge anche con il lead in pausa?"},
+    {"Soulful","Dove il Rhodes risponde al lead, la chitarra gli lascia spazio o copre il motivo?"},
+    {"Deep House","L'assenza di chitarra all'inizio dell'ultimo drop lascia spazio al basso o impoverisce il ritorno?"},
+    {"Gospel","Le voci interne preparano il rientro anche quando il primo drop arriva presto?"},
+    {"Jackin' House","Gli accordi piu' lunghi lasciano ancora spazio al levare del basso?"},
+    {"Jackin' Piano","Il piano resta protagonista se il lead insiste su una nota?"},
+    {"UK Garage","La coda degli accordi sostiene lo shuffle senza frenare il ritmo spezzato?"},
+    {"Afro House","I cambi di registro del lead rispondono alle percussioni o interrompono la frase?"},
+    {"Disco House","Con una posizione piu' stabile della chitarra si sentono ancora accenti e stoppati?"},
+    {"'90s House","Il piano sostiene l'ultimo rientro anche se la chitarra non entra subito?"},
+    {"Neo Soul","Il fraseggio dietro al tempo si distingue dal Gospel, a parita' di strumenti?"},
+    {"Chill","L'ultimo drop aggiunge un arco musicale o ripete una crescita gia' completa?"},
+    {"Dance Stabs","Le stoccate sono incisive anche con un suono dal rilascio lento?"},
+    {"Techno","Le ottave del riff sono richiami intenzionali? Con la voce, le sincopi funzionano nelle pause?"},
+    {"Electro House","Il riff e la sua risposta suonano come una sola linea o come due ruoli separati?"},
+    {"Latin House","La chitarra rientra in modo coerente sia sulla clave son sia sulla rumba?"}};
 // WHERE TWO SONGS DIFFER, by levels: the notes as they are written, the time they are played in, and everything else the exported MIDI file holds
 // (sustain, expression, names apart). The same notes at another tempo are not the same song.
 juce::String difference(const Project& a,const Project& b){

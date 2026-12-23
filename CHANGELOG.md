@@ -1,5 +1,15 @@
 # Changelog — Fase Groove Arranger
 
+## 0.106.0
+
+- **The second question changes hands.** Without a singer, the lead said the hook, rested for a bar and always came back on the fifth. Now in about one song in three of the non-electronic styles (Afro and Latin apart) the fifth bar of the first drop belongs to the piano, or the guitar, and the lead answers from the sixth. Where the lead is what carries on, it stays; in the last drop the tune always comes home.
+- **The piano's answer is heard.** Where the lead rests and the piano replies, the guitar often struck the same instants on top of its melody. In that exchange it now moves to a lower register, or leaves out the voices that cover the reply, and plays lighter. In the rest of the drop it plays as before.
+- **Accents that stand out.** Leaving room below the maximum had brought the strong strokes closer to the weak ones. In verses and drops the strong strokes of keys, bass and guitar now stay where they were and the others step back. Ghosts, muted strokes and the kick do not change.
+- **The lead changes register by phrases.** A leap wider than an octave is smoothed by moving together the notes that lead to it, not a single one: the figure keeps its outline. In Electro House the riff's answer no longer falls among the bass notes, and in Techno and Electro the riff is never softer than the line that develops it.
+- **The last drop climbs in Soulful and Chill too.** The second arc repeated the first at the same height. Without a singer, halfway through the last drop the tune now rises by about a third, then returns to where it began.
+- **Neo Soul behind the beat.** The lead leans slightly after the grid, piano and guitar a little less; bass and drums hold the time.
+- **GENERATE hears who takes up the theme.** When the hook changes player in the last drop, the choice tells apart the faithful return, the answer on the same rhythm and an unrelated line. In percussive riffs the rhythm still decides.
+
 ## 0.105.0
 
 - **The hook comes back when its phrase starts again.** Without a singer, in nearly every genre the lead fell silent at the fifth bar of the drop, right where a listener waits for the tune. Now the head of the hook returns there with a varied ending, and the drop reads as question, answer, question, new answer. Techno and Electro House keep their own grammar.

@@ -4,7 +4,10 @@
 #include "../ThirdParty/fasegroovepiano/Source/engine/GrooveEngine.h"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <iostream>
+#include <map>
+#include <set>
 #include <stdexcept>
 #include <string>
 using namespace fga;
@@ -70,6 +73,11 @@ static void motifs(){
      {auto p=blank(1);const int d=drop(p);lead(p,d,0,rise);lead(p,d,2,fall);require(reviewSong(p).fault[SongReview::noHook],"an upside-down outline is not the figure again");}
      // the theme may change hands in the last drop
      {auto p=blank(1);p.sections={{Section::main,8,"Main"},{Section::drop,16,"Drop"},{Section::breakdown,8,"Break"},{Section::drop,16,"Drop"}};p.normalise();lead(p,1,0,rise,0);lead(p,3,0,rise,3);const auto r=reviewSong(p);require(!r.fault[SongReview::noHook]&&r.hookTrack==0,"a theme that changes instrument is the same theme");}
+     // passed to another player it is a return, an answer or a third voice, and they are not worth the same; a riff on its rhythm is the riff whatever its notes
+     {const std::initializer_list<std::pair<double,int>> other{{.5,75},{1.,72},{2.,75},{3.25,72}},hit{{0,72},{.75,72},{1.5,72},{2.5,75}},turned{{0,75},{.75,75},{1.5,75},{2.5,72}};
+      const auto passed=[&](const std::initializer_list<std::pair<double,int>>& call,const std::initializer_list<std::pair<double,int>>& back,int ti){auto p=blank(1);p.sections={{Section::main,8,"Main"},{Section::drop,16,"Drop"},{Section::breakdown,8,"Break"},{Section::drop,16,"Drop"}};p.normalise();lead(p,1,0,call);lead(p,1,4,call);lead(p,3,0,back,ti);return reviewSong(p).value[SongReview::development];};
+      for(int ti:{(int)leadTrack,0,3}){const double same=passed(rise,rise,ti),answer=passed(rise,fall,ti),third=passed(rise,other,ti);require(same>answer+.1&&answer>third+.1,"a return, an answer and a third voice are told apart");
+        require(std::abs(passed(hit,hit,ti)-passed(hit,turned,ti))<1e-9&&passed(hit,hit,ti)>passed(hit,other,ti)+.2,"a rhythmic riff is known by its strokes");}}
      // chords that come back are an accompaniment, whether their top stays or follows the harmony
      {auto still=blank(1);const int d=drop(still);auto moving=still;const auto h=activeHarmony(moving,d);const double from=moving.sectionStart(d);for(int b=0;b<16;++b)for(double k:{0.,1.5,2.5}){const int root=60+chordAtBeat(h,from+b*4.+k+.01).rootPc;for(int q:{0,4,7}){still.tracks[0].clips[(size_t)d].notes.push_back({b*4.+k,.4,60+q,90,0});moving.tracks[0].clips[(size_t)d].notes.push_back({b*4.+k,.4,root+q,90,0});}}
       require(reviewSong(still).fault[SongReview::noHook]&&reviewSong(moving).fault[SongReview::noHook],"an accompaniment is not promoted to a tune");}}
@@ -100,6 +108,28 @@ static void motifs(){
      const auto same=songPrint(p);require(reviewSong(late).value[SongReview::development]>reviewSong(p).value[SongReview::development]&&reviewSong(cadence).value[SongReview::development]>reviewSong(p).value[SongReview::development],"a drop may change after its opening");
      require(songDistance(same,songPrint(late))>0&&songDistance(same,songPrint(cadence))>0,"and the distance hears it");}
 }
+// THE BAND SHARES THE TUNE, on whole songs: who asks again at the fifth bar, how the lead moves, how the accents stand and whether an answer is heard.
+static void exchange(){
+    struct Hit{double at,end;int low,high,level;};using Part=std::map<long,Hit>;
+    const auto part=[](const Project& p,int ti,int si){Part out;const double a=p.sectionStart(si),b=a+p.sections[(size_t)si].bars*4.;const auto& t=p.tracks[(size_t)ti];for(size_t ci=0;ci<t.clips.size();++ci){const double o=p.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes){const double x=o+n.start;if(n.articulationKey||n.velocity<45||x<a-.06||x>=b-.06)continue;const long k=(long)std::floor((x-a)*4+.35);auto [e,fresh]=out.insert({k,{x-a,x-a+n.length,n.pitch,n.pitch,n.velocity}});if(!fresh){e->second.low=std::min(e->second.low,n.pitch);e->second.high=std::max(e->second.high,n.pitch);e->second.level=std::max(e->second.level,n.velocity);e->second.end=std::max(e->second.end,x-a+n.length);}}}return out;};
+    int songs=0,handed=0,kept=0,wide=0,replies=0,covered=0,sunk=0;double spread=0;int parts=0;double late=0;int leaned=0;std::array<double,2> climb{};
+    for(int g:{0,1,3,8,10,11,13,14})for(unsigned seed:{19791u,415627u,8263917u,5748931u}){auto p=newProject(g);p.settings.vocalsPresent=false;generateNewTake(p,Scope::song,0,0,seed);std::vector<int> drops;for(int i=0;i<(int)p.sections.size();++i)if(p.sections[(size_t)i].type==Section::drop)drops.push_back(i);
+        const int first=drops.front(),last=drops.back();const auto tune=part(p,leadTrack,first);const bool machine=isElectronicGenre(g);
+        const auto count=[](const Part& l,long a,long b){return (int)std::distance(l.lower_bound(a),l.lower_bound(b));};
+        if(!machine&&p.sections[(size_t)first].bars>=16){++songs;if(count(tune,64,79)>=2)++kept;else{std::set<long> head;for(const auto& e:tune)if(e.first<14)head.insert(e.first);int most=0;for(int ti:{0,3}){const auto other=part(p,ti,first);int said=0;for(long k:head)said+=(int)other.count(64+k);most=std::max(most,said);}
+                handed+=most*3>=(int)head.size()*2&&count(tune,79,96)>0;}}
+        for(int si:drops){const auto line=part(p,leadTrack,si);const Hit* was=nullptr;for(const auto& e:line){if(was&&e.second.at-was->at<=2.05)wide+=std::abs(e.second.high-was->high)>12;sunk+=machine&&e.second.low<48;was=&e.second;}
+            if(machine)continue;const auto keys=part(p,0,si),guitar=part(p,3,si);
+            for(const auto& e:keys){if(e.second.high-e.second.low<3||count(line,e.first-1,e.first+2))continue;++replies;for(long d:{0,1,-1})if(const auto q=guitar.find(e.first+d);q!=guitar.end()){covered+=q->second.high>=e.second.high-1&&q->second.low<=e.second.high+4;break;}}
+            if(keys.size()>=8){double mean=0,sum=0;for(const auto& e:keys)mean+=e.second.level;mean/=(double)keys.size();for(const auto& e:keys)sum+=(e.second.level-mean)*(e.second.level-mean);spread+=std::sqrt(sum/(double)keys.size());++parts;}}
+        if(g==10)for(const auto& e:tune)if(e.first%2==0){late+=e.second.at-e.first/4.;++leaned;}
+        if(g==1||g==11){const auto line=part(p,leadTrack,last);const long bars=p.sections[(size_t)last].bars,from=bars/8*64;std::array<double,2> sum{};std::array<int,2> n{};for(const auto& e:line){const int k=e.first<64?0:e.first>=from&&e.first<from+std::max(4L,bars/16*4)*16?1:-1;if(k>=0){sum[(size_t)k]+=e.second.high;++n[(size_t)k];}}if(n[0]&&n[1])for(size_t k:{0,1})climb[k]+=sum[k]/n[k];}}
+    require(handed>=songs/5&&kept>=songs/4&&handed+kept==songs,"the hook's second question goes round the band ("+std::to_string(handed)+" handed, "+std::to_string(kept)+" kept of "+std::to_string(songs)+")");
+    require(wide<=2,"the lead keeps its phrase in one register ("+std::to_string(wide)+")");require(sunk==0,"a machine's lead stays above the bass");
+    require(replies>200&&covered*100<=replies*8,"an answer of the keys is heard past the guitar ("+std::to_string(covered)+" of "+std::to_string(replies)+")");
+    require(parts&&spread/parts>=15.5,"the strong strokes stand out from the others ("+std::to_string(spread/parts)+")");
+    require(leaned&&late/leaned>=.03,"the Neo Soul lead leans back");require(climb[1]-climb[0]>=8*1.2,"the last drop of the sung styles climbs");
+}
 static void percussion(){
     // an answer that keeps its distance is a dialogue, the same gaps at random are only gaps
     const auto pair=[](bool random){auto p=blank(7);const int drop=sectionLike(p,Section::drop);const int bars=p.sections[(size_t)drop].bars;unsigned x=77;for(int b=0;b<bars;++b){for(int k:{0,8}){p.tracks[13].clips[(size_t)drop].notes.push_back({b*4.+k*.25,.1,60,100,0});x=x*1103515245u+12345u;const int far=random?1+int((x>>16)%7):4;p.tracks[14].clips[(size_t)drop].notes.push_back({b*4.+(k+far)*.25,.1,60,90,0});}}return drumTalk(p);};
@@ -123,7 +153,7 @@ static void drafts(){
     adoptPluginStates(draft,open);require(draft.tracks[0].instrumentState==big&&draft.masterEffects.instrumentState=="m"&&open.tracks[0].instrumentState.empty(),"the new song takes the states over");
 }
 int main(){try{
-    readings();motifs();percussion();drafts();
+    readings();motifs();exchange();percussion();drafts();
     double chosen=0,plain=0,chosenNear=0,plainNear=0;int chosenFaults=0,songs=0;
     for(int genre=0;genre<numGenres;++genre){
         auto start=newProject(genre);start.settings.randomAutomation=false;

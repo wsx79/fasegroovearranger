@@ -1,5 +1,15 @@
 # Novità — Fase Groove Arranger
 
+## 0.106.0
+
+- **La seconda domanda passa di mano.** Senza voce, il lead diceva l’hook, taceva una battuta e rientrava sempre alla quinta. Ora in circa un brano su tre degli stili non elettronici (Afro e Latin esclusi) la quinta battuta del primo drop la dice il piano, o la chitarra, e il lead risponde dalla sesta. Quando è il lead a dare continuità, resta lui; nell’ultimo drop la melodia torna sempre a casa.
+- **La risposta del piano si sente.** Dove il lead tace e il piano risponde, la chitarra colpiva spesso negli stessi istanti, sopra la sua melodia. Ora in quello scambio scende di registro, o lascia le voci che coprono, e tocca più leggera. Nel resto del drop suona come prima.
+- **Accenti che si staccano.** Lasciare spazio sotto il massimo aveva avvicinato i colpi forti a quelli deboli. Ora in strofe e drop i colpi forti di piano, basso e chitarra restano dov’erano e gli altri fanno un passo indietro. Ghost, stoppati e cassa non cambiano.
+- **Il lead cambia registro a frasi.** Un salto oltre l’ottava si corregge spostando insieme le note che ci portano, non una nota sola: la figura conserva il suo profilo. In Electro House la risposta del riff non scende più tra le note del basso, e in Techno ed Electro il riff non è mai più piano della linea che lo sviluppa.
+- **L’ultimo drop sale anche in Soulful e Chill.** Il secondo arco ripeteva il primo alla stessa altezza. Ora, senza voce, a metà dell’ultimo drop la melodia sale di circa una terza e poi torna dove era partita.
+- **Neo Soul dietro al tempo.** Il lead si appoggia un filo dopo la griglia, piano e chitarra un po’ meno; basso e batteria tengono il tempo.
+- **GENERA distingue chi riprende il tema.** Quando l’hook cambia strumento nell’ultimo drop, la scelta separa la ripresa fedele, la risposta con lo stesso ritmo e una linea estranea. Nei riff percussivi continua a contare il ritmo.
+
 ## 0.105.0
 
 - **L’hook torna quando la frase ricomincia.** Senza voce, in quasi tutti i generi il lead taceva proprio alla quinta battuta del drop, dove chi ascolta aspetta di risentire la melodia. Ora la testa dell’hook torna lì, con una chiusura variata, e il drop si legge come domanda, risposta, domanda, nuova risposta. Techno ed Electro House tengono la loro grammatica.

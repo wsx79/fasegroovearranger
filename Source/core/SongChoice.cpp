@@ -90,6 +90,16 @@ double saidAgain(const Motif& m,const Motif& other,bool machine){
     double shape=0;for(size_t i=1;i<both.size();++i){const int d=both[i].first-both[i-1].first,e=both[i].second-both[i-1].second;shape+=d*e<0?0.:std::max(0.,1-std::abs(d-e)/5.);}shape/=double(both.size()-1);
     return shape<.5?.5*rhythm*shape:rhythm*(.6+.4*shape);
 }
+// THE TUNE CHANGES HANDS: a phrase of one drop heard again in another. The same outline on the same strokes is the return, full marks; the same strokes
+// with another outline are an answer, half of them; a line with a rhythm of its own is a third voice, however busy. Where the hook is a rhythm (a machine,
+// a figure on one or two notes) the strokes say it all.
+double handedOn(const Line& tune,long from,const Line& other,long to,bool rhythmic){
+    std::vector<std::pair<int,int>> both;int own=0,theirs=0;for(auto [x,y]=within(tune,from,from+32);x!=y;++x){++own;if(const auto twin=other.find(x->first-from+to);twin!=other.end())both.push_back({x->second.high,twin->second.high});}
+    for(auto [x,y]=within(other,to,to+32);x!=y;++x)++theirs;if(!own||!theirs)return 0;const double strokes=2.*(double)both.size()/double(own+theirs);
+    if(rhythmic||both.size()<3)return rhythmic?strokes:.5*strokes;
+    double shape=0;for(size_t i=1;i<both.size();++i){const int d=both[i].first-both[i-1].first,e=both[i].second-both[i-1].second;shape+=(d==0)!=(e==0)?.3:d*e<0?0.:std::max(0.,1-std::abs(d-e)/5.);}shape/=double(both.size()-1);
+    const double said=std::clamp((shape-.3)/.35,0.,1.);return strokes*(strokes<.6?.35+.65*said:.5+.5*said);
+}
 // WHO CARRIES THE TUNE. The phrases of the lead, the keys and the guitar are weighed on the same scale: does it come back (after its own length, two
 // bars or more, or in a later drop, even in the hands of another player), does it move, and whose part is it. The lead is the one expected to
 // sing, but four strokes on one note said once do not take the theme from a riff the band is playing. A riff on one note is a hook where the style
@@ -109,6 +119,7 @@ Motif findMotif(const Project& p,const Line& lead,const Line& keys,const Line& g
             for(const auto& n:m.line){tops.insert(n.second.high);const double at=m.when[i++];if(last&&last->high!=n.second.high){const auto x=chordAtBeat(h,was+.01),y=chordAtBeat(h,at+.01);moves+=sings||(x.rootPc==y.rootPc&&x.third==y.third);}last=&n.second;was=at;}
             if(!sings&&(tops.size()<3||!moves))continue;
             double back=0;for(size_t o=b+1;o<own.size();++o)if(o>=b+2||(sings&&p.settings.vocalsPresent))back=std::max(back,saidAgain(m,own[o],machine)-(o-b>8?.1:0.));
+            if(sings&&back<.95)for(size_t q=1;q<players.size();++q)for(size_t o=b+2;o<said[d][q].size()&&o<(size_t)reach;++o)back=std::max(back,saidAgain(m,said[d][q][o],machine)-.1);   // (the hand that asks again in the same drop)
             for(size_t e=d+1;e<drops.size()&&back<.95;++e)for(size_t q=0;q<players.size();++q)for(size_t o=0;o<said[e][q].size()&&o<(size_t)reach;++o)back=std::max(back,saidAgain(m,said[e][q][o],machine)-.05);
             const bool returns=back>=.75;if(!returns&&(!sings||m.line.size()<4))continue;
             const double moving=tops.size()>=3?1.:tops.size()==2?.6:0.,riff=returns&&insists>=1?.6+.4*(insists>=1&&machine):0.;
@@ -358,8 +369,8 @@ SongReview reviewSong(const Project& p){
     // Not only as it opens: a change may wait for the middle of the drop or for its cadence, and the tune itself is heard to its last note.
     if(firstDrop>=0&&(lastDrop>firstDrop||within2)){const auto where=passagesOf(p,firstDrop,lastDrop);const long turn=motif.track>=0&&motif.section==firstDrop&&motif.bar<8?motif.bar*16L:0;const auto lineOf=[&](int ti)->const Line&{return ti==0?keys:ti==3?guitar:lead;};
         // the tune is followed where it goes: another player may bring it back
-        int teller=motif.track>=0?motif.track:leadTrack;const Line& tune=lineOf(teller);const auto opening=cell(tune,where[0].a+turn,32);double hook=0;
-        for(int ti:{teller,leadTrack,0,3}){const double x=overlap(opening,cell(lineOf(ti),where[0].b+turn,32));if(x>hook+(ti==motif.track?0.:.2)){hook=x;teller=ti;}}
+        int teller=motif.track>=0?motif.track:leadTrack;const Line& tune=lineOf(teller);std::set<int> tops;for(auto [x,y]=within(tune,where[0].a+turn,where[0].a+turn+32);x!=y;++x)tops.insert(x->second.high);const bool rhythmic=machine||tops.size()<=2;double hook=0;
+        for(int ti:{teller,leadTrack,0,3}){const double x=handedOn(tune,where[0].a+turn,lineOf(ti),where[0].b+turn,rhythmic);if(x>hook+(ti==motif.track?0.:.2)){hook=x;teller=ti;}}
         const Line& told=lineOf(teller);const auto h1=activeHarmony(p,firstDrop),h2=activeHarmony(p,lastDrop);double change=0,all=0;
         Line kit;for(int ti:{5,6,7,8,9,10,11,12,13,14,15})for(const auto& n:strokesOf(p,ti,p.sectionStart(firstDrop),p.sectionStart(lastDrop+1)))kit.insert(n);   // the drums count too: a loop may stay as it is while they renew it
         for(const auto& w:where){double same=0;int n=0,moved=0,beats=0;for(const Line* l:{&keys,&bass,&guitar,const_cast<const Line*>(&kit)}){const auto x=cell(*l,w.a,w.steps),y=cell(*l,w.b,w.steps);if(x.empty()&&y.empty())continue;same+=overlap(x,y);++n;}
