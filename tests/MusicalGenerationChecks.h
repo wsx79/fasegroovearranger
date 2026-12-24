@@ -88,7 +88,22 @@ inline void verify(){
             return notes;
         };
         const auto head=bar(drops.front(),0);
-        const auto answer=bar(drops.back(),6);
+        // The reply is in the seventh bar, or in the eighth when the melody
+        // leaves the seventh to a hand, which then plays the bar in between.
+        const bool waits=bar(drops.back(),6).empty();
+        const auto answer=bar(drops.back(),waits?7:6);
+        if(waits){
+            int strokes=0;
+            for(int hand:{0,3}){
+                std::set<int> steps;
+                for(const auto& n:song.tracks[hand].clips[drops.back()].notes)
+                    if(const int step=int(std::lround(4*n.start))-96;step>=0&&step<16)steps.insert(step);
+                int met=0;for(const auto& n:bar(drops.back(),5))met+=int(steps.count(n.first));
+                int hook=0;for(const auto& n:head)hook+=int(steps.count(n.first));
+                strokes=std::max({strokes,met,hook});
+            }
+            check(strokes>=3,"a hand answers in the bar the melody leaves");
+        }
         check(head==bar(drops.back(),0),"the opening call survives the return");
         check(answer.size()>=2&&head.size()>=2&&answer.front().first>head.front().first,
               "return leaves room between the bridge and its reply");

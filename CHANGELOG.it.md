@@ -1,5 +1,16 @@
 # Novità — Fase Groove Arranger
 
+## 0.114.0
+
+- **L’ultimo drop non tace più nello stesso punto.** Nei drop lunghi la melodia si fermava alla ventesima battuta in circa metà dei brani. Ora nessuna battuta resta vuota in più di un brano su tre. C’è anche un gesto nuovo: la melodia dice due battute, ascolta la risposta nella terza e chiude nella quarta.
+- **Le frasi dell’ultimo drop non sono quelle del primo.** Quando un ritorno era quasi uguale, ora finisce in un altro punto della battuta oppure va avanti. La Techno tiene il suo riff.
+- **In Afro e Latin rispondono le conga.** Ogni volta che la melodia dell’ultimo drop lascia spazio, le conga ne suonano il ritmo, sul tamburo acuto quando sale e su quello grave quando scende. Gli altri colpi della battuta diventano tocchi leggeri. La clave non cambia.
+- **La risposta si riconosce.** Tastiere e chitarra tenevano il ritmo dell’hook, ma a volte ne cambiavano il disegno per evitare un attrito. Ora scelgono l’altezza in cui la melodia resta quella. L’altra mano non le copre: tiene al massimo tre note, tutte sotto la linea.
+- **Il basso non insiste.** In alcuni brani ripeteva lo stesso gesto cinque o sei volte, con una pausa ogni tanto. Ora cambia anche attraverso le pause e tiene conto delle battute che lascia alla batteria.
+- **Una parte rigenerata da sola è quella del brano.** Shaker, tamburello e conga potevano tornare con una nota in più o in meno alla fine di una sezione.
+
+L’hook d’apertura resta quello che si riconosce. La cassa tiene volume e figura.
+
 ## 0.113.0
 
 - **Se la risposta non può suonare, l’accompagnamento resta.** Con la clip della risposta svuotata e bloccata, rigenerare l’altra mano poteva lasciare due battute senza accompagnamento. Ora l’altra mano si fa da parte solo quando la risposta c’è davvero. Se chi tocca non può suonarla, la prende l’altro.

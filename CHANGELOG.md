@@ -1,5 +1,16 @@
 # Changelog — Fase Groove Arranger
 
+## 0.114.0
+
+- **The last drop no longer goes silent in the same place.** In long drops the melody stopped at the twentieth bar in about half of the songs. Now no bar is empty in more than one song out of three. There is a new gesture too: the melody says two bars, listens to the answer in the third and closes in the fourth.
+- **The phrases of the last drop are not the first drop's.** When a return was nearly the same, now it ends somewhere else in the bar, or goes on. Techno keeps its riff.
+- **In Afro and Latin the congas answer.** Every time the melody of the last drop leaves room, the congas play its rhythm, on the high drum when it rises and on the low one when it falls. The other strokes of the bar become light touches. The clave does not change.
+- **The answer can be recognised.** Keys and guitar kept the hook's rhythm, but sometimes changed its shape to avoid a clash. Now they choose the height where the melody stays itself. The other hand does not cover them: it holds three notes at most, all below the line.
+- **The bass does not insist.** In some songs it repeated the same gesture five or six times, with a rest now and then. Now it changes across the rests too, and takes into account the bars it leaves to the drums.
+- **A part regenerated alone is the song's.** Shaker, tambourine and congas could come back with one note more or less at the end of a section.
+
+The opening hook stays the one you recognise. The kick keeps its level and its figure.
+
 ## 0.113.0
 
 - **If the answer cannot play, the accompaniment stays.** With the answering clip emptied and locked, regenerating the other hand could leave two bars with no accompaniment. Now the other hand steps aside only when the answer is really there. If the player whose turn it is cannot play it, the other one takes it.
