@@ -1,5 +1,15 @@
 # Novità — Fase Groove Arranger
 
+## 0.112.0
+
+- **La melodia dell’ultimo drop respira.** Nella 0.111 aggiungeva note in tanti punti e non ne toglieva mai. Ora ogni ritorno dell’hook finisce a modo suo: prosegue, chiude con due note, oppure si ferma e lascia spazio. Il drop si apre quasi sempre andando avanti; le pause arrivano più in là, in punti che cambiano da un brano all’altro.
+- **Quando la melodia tace, risponde una mano sola.** Tastiere o chitarra riprendono l’inizio dell’hook come una linea, e l’altra resta zitta finché non ha finito. Dove invece la melodia va avanti, la chitarra le lascia il posto. Due note suonate insieme non passano più per una risposta. In Afro e Latin lo spazio resta alle percussioni.
+- **Il pad si sposta dalla melodia.** Una nota tenuta poteva restare a un semitono dal pad, come nel finale di un brano Funky & Disco. Ora il lead tiene la nota solo finché è pulita e il pad prende un’altra nota dello stesso accordo: gli attriti più lunghi sono circa la metà.
+- **Il basso rompe le serie di accenti uguali** anche dove un tocco leggero cadeva sotto l’accento della band, soprattutto in Jackin’ House.
+- **Niente note fuori dalla mano.** Ogni tanto un colpo di chitarra o piano aveva la voce alta un’ottava o due sopra le altre. Ora torna dove sta la mano.
+
+L’hook d’apertura resta quello che si riconosce. La cassa tiene volume e figura.
+
 ## 0.111.0
 
 - **L’ultimo drop va avanti.** In due brani su tre le sue prime quattro battute cambiavano al massimo due note rispetto al primo drop. Ora la chiamata resta e la risposta si sviluppa: prosegue la frase, la porta un grado più in là o sale e torna a casa. Succede di nuovo alla nona battuta e nelle ultime otto dei drop lunghi, ogni volta in un altro modo. La Techno tiene il suo riff.

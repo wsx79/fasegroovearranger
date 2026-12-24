@@ -271,22 +271,31 @@ static void openLow(){int close=0,held=0;for(int g:{(int)Genre::soulful,(int)Gen
         for(int ti:{2,3})for(const auto& c:p.tracks[(size_t)ti].clips)for(size_t i=0;i<c.notes.size();++i)for(size_t j=0;j<c.notes.size();++j){const auto& a=c.notes[i];const auto& b=c.notes[j];if(a.articulationKey||b.articulationKey||a.pitch>=52||b.pitch<=a.pitch||std::abs(a.start-b.start)>=.12||a.length<.5||b.length<.5)continue;++held;close+=b.pitch-a.pitch<5;}}
     std::cout<<"OPEN BELOW held pairs under E3 "<<held<<", a third or less "<<close<<"\n";
     require(held>100&&close*50<=held,"held chords open under E3 ("+std::to_string(close)+" of "+std::to_string(held)+")");}
-// THE SONG GOES SOMEWHERE, on seeds nobody tuned it on: the last drop's phrases are not the first drop's again, nor the drop's own again in its last eight bars; Gospel and Neo Soul do not let the
-// same note fall to the same place time after time; the bass does not make the same gesture at every turn of the band; the new answer is taken up by a hand; and a snare written again alone
-// is the song's snare, though it listens to the bass.
+// THE SONG GOES SOMEWHERE, on seeds nobody tuned it on: the last drop's phrases are not the first drop's again (the melody says something else, or another player does), nor the drop's own again in its last eight bars; Gospel and Neo Soul do not let the
+// same note fall to the same place time after time; the bass does not make the same gesture at every turn of the band; a snare written again alone is the song's snare, though it listens to
+// the bass. And the song breathes: the returns of the hook do not all go on, nor all stop; where the melody is silent and the first drop was not, a hand says the hook, and the other hand
+// lets it speak; two strokes said together are not taken for an answer; and no note of the melody is held into a semitone of the pad.
 static void develops(){
     const auto stepOf=[](double b){return (long)std::floor(b*4+.36);};std::vector<std::pair<int,unsigned>> songs;for(int g=0;g<numGenres;++g)if(!isElectronicGenre(g))for(unsigned k=1;k<=(g==(int)Genre::gospel||g==(int)Genre::neoSoul?8u:4u);++k)songs.push_back({g,k*104729u+77u});
-    std::mutex door;std::atomic<size_t> next{0};int phrases=0,again=0,ends=0,sameEnd=0,falls=0,mostFalls=0,turns=0,inRow=0,hands=0,able=0,snares=0,otherSnare=0;std::vector<std::thread> work;
+    std::mutex door;std::atomic<size_t> next{0};int phrases=0,again=0,ends=0,sameEnd=0,falls=0,mostFalls=0,turns=0,inRow=0,rests=0,spoken=0,nods=0,long4=0,denser=0,thinner=0,grinds=0,snares=0,otherSnare=0;double tunes=0;std::vector<std::thread> work;
     for(int w=0;w<4;++w)work.emplace_back([&]{for(size_t i;(i=next++)<songs.size();){const int g=songs[i].first;auto p=newProject(g);p.settings.vocalsPresent=false;p.settings.randomAutomation=false;generate(p,Scope::song,0,0,songs[i].second);
         int first=-1,last=-1;for(int si=0;si<(int)p.sections.size();++si)if(p.sections[(size_t)si].type==Section::drop){if(first<0)first=si;last=si;}
         const auto say=[&](int si,int phrase){std::map<long,std::set<int>> r;for(const auto& n:p.tracks[(size_t)leadTrack].clips[(size_t)si].notes)if(const long k=stepOf(n.start)-phrase*64L;k>=0&&k<64&&!n.articulationKey&&n.velocity>40)r[k].insert(n.pitch);return r;};
         const auto apart=[](std::map<long,std::set<int>> a,std::map<long,std::set<int>> b){std::set<long> at;for(const auto& e:a)at.insert(e.first);for(const auto& e:b)at.insert(e.first);int d=0;for(long k:at)d+=a[k]!=b[k];return d;};
-        int ph=0,ag=0,en=0,se=0,fa=0,most=0,tu=0,row=0,hand=0,sn=0;
-        if(first>=0&&last!=first){const int bars=p.sections[(size_t)last].bars;for(int phrase:{0,2})if(bars>=phrase*4+4&&p.sections[(size_t)first].bars>=phrase*4+4){const auto me=say(last,phrase);if(me.size()<2)continue;++ph;ag+=apart(me,say(first,phrase))<=2;}
+        int ph=0,ag=0,en=0,se=0,fa=0,most=0,tu=0,row=0,re=0,sp=0,no=0,lo=0,de=0,th=0,gr=0,sn=0;
+        if(first>=0&&last!=first){const int bars=p.sections[(size_t)last].bars;
+            const auto strokes=[&](int ti,int si,long from,long to){std::set<long> s;for(const auto& n:p.tracks[(size_t)ti].clips[(size_t)si].notes)if(const long k=stepOf(n.start);!n.articulationKey&&n.velocity>40&&k>=from&&k<to)s.insert(k);return s;};
+            // the hook's first bar, said by one hand over the melody's silence: nearly all its strokes, two bars after it was asked
+            const auto handSays=[&](int phrase){const long o=phrase*64L;if(!strokes(leadTrack,last,o+32,o+60).empty())return false;const auto head=strokes(leadTrack,first,0,16);for(int ti:{0,3}){const auto hand=strokes(ti,last,o+32,o+48);size_t both=0;for(long k:head)both+=hand.count(o+32+k);if(both+1>=std::min<size_t>(head.size(),6))return true;}return false;};
+            for(int phrase:{0,2})if(bars>=phrase*4+4&&p.sections[(size_t)first].bars>=phrase*4+4){const auto me=say(last,phrase);if(me.size()<2)continue;++ph;ag+=apart(me,say(first,phrase))<=2&&!handSays(phrase);}
             if(bars>=32)if(const auto me=say(last,6);me.size()>=2){++en;int least=99;for(int q=0;q<6;++q)least=std::min(least,apart(me,say(last,q)));se+=least<=2;}
-            // the bar where the keys or the guitar strike all the strokes of the melody's answer and no other
-            for(int bar=3;bar<bars&&!hand;bar+=4)for(int ti:{0,3}){std::set<long> tune,mine;for(const auto& n:p.tracks[(size_t)leadTrack].clips[(size_t)last].notes)if(n.velocity>40&&stepOf(n.start)/16==bar)tune.insert(stepOf(n.start));if(tune.size()<2)continue;
-                for(const auto& n:p.tracks[(size_t)ti].clips[(size_t)last].notes)if(const long k=stepOf(n.start);!n.articulationKey&&n.velocity>30&&k>=*tune.begin()&&k<=*tune.rbegin())mine.insert(k);hand|=mine==tune;}}
+            for(int phrase=0;phrase*4+4<=bars;++phrase){const long o=phrase*64L;const auto tune=strokes(leadTrack,last,o+32,o+60);
+                if(phrase*4+4<=p.sections[(size_t)first].bars){const auto was=strokes(leadTrack,first,o+32,o+60).size();de+=tune.size()>was;th+=tune.size()<was;}
+                if((phrase==0||phrase==2||phrase==6)&&tune.empty()&&!isAfroLatinGenre(g)&&!strokes(leadTrack,first,32,60).empty()){++re;sp+=handSays(phrase);}
+                std::set<long> bar;for(long k:tune)if(k>=o+48)bar.insert(k);if(bar.size()>=2)for(int ti:{0,3})if(strokes(ti,last,*bar.begin(),*bar.rbegin()+1)==bar)++(bar.size()==2?no:lo);}
+            }
+        {std::vector<Note> pad;for(size_t ci=0;ci<p.tracks[2].clips.size();++ci)for(auto n:p.tracks[2].clips[ci].notes){n.start+=p.clipStart(2,(int)ci);pad.push_back(n);}
+            for(size_t ci=0;ci<p.tracks[(size_t)leadTrack].clips.size();++ci)for(const auto& n:p.tracks[(size_t)leadTrack].clips[ci].notes){const double from=p.clipStart(leadTrack,(int)ci)+n.start;gr+=std::any_of(pad.begin(),pad.end(),[&](const Note& x){const int d=std::abs(x.pitch-n.pitch);return (d==1||d==13)&&std::min(from+n.length,x.start+x.length)-std::max(from,x.start)>=.35;});}}
         if(g==(int)Genre::gospel||g==(int)Genre::neoSoul){std::vector<Note> line;for(size_t ci=0;ci<p.tracks[(size_t)leadTrack].clips.size();++ci)for(auto n:p.tracks[(size_t)leadTrack].clips[ci].notes)if(!n.articulationKey&&n.velocity>40){n.start+=p.clipStart(leadTrack,(int)ci);line.push_back(n);}
             std::stable_sort(line.begin(),line.end(),[](const Note& a,const Note& b){return a.start<b.start;});std::map<std::pair<int,int>,int> pair;
             for(size_t k=0;k+1<line.size();++k){const auto& a=line[k];const auto& b=line[k+1];const int si=p.sectionAtBeat(a.start+.01),to=p.sectionAtBeat(b.start+.01);if(si<0||to<0)continue;const auto was=chordAtBeat(activeHarmony(p,si),a.start+.01),now=chordAtBeat(activeHarmony(p,to),b.start+.01);
@@ -295,14 +304,17 @@ static void develops(){
                 for(int bar=1;bar+(sec.dropGap>0||sec.preDropSilence?1:0)<sec.bars;++bar){const unsigned added=phraseAccentCell(p,si,bar)&~home;int step=15;while(step>0&&!((added>>step)&1u))--step;if(!step)continue;const long at=bar*16L+step;said+=on.count(at)?'T':on.count(at+1)||on.count(at+2)?'A':'r';}}
             tu=(int)said.size();for(size_t k=2;k<said.size();++k)row+=said[k]==said[k-1]&&said[k]==said[k-2];}
         {auto alone=p;generate(alone,Scope::track,5,0,0);sn=!sameNotes(p,alone);}
-        std::lock_guard<std::mutex> lock(door);phrases+=ph;again+=ag;ends+=en;sameEnd+=se;falls+=fa;mostFalls=std::max(mostFalls,most);turns+=tu;inRow+=row;if(first>=0&&last!=first&&!isAfroLatinGenre(g)){++able;hands+=hand;}++snares;otherSnare+=sn;}});
+        std::lock_guard<std::mutex> lock(door);phrases+=ph;again+=ag;ends+=en;sameEnd+=se;falls+=fa;mostFalls=std::max(mostFalls,most);turns+=tu;inRow+=row;rests+=re;spoken+=sp;nods+=no;long4+=lo;denser+=de;thinner+=th;grinds+=gr;++tunes;++snares;otherSnare+=sn;}});
     for(auto& h:work)h.join();
-    std::cout<<"DEVELOPS last drop's phrases as in the first "<<again<<" of "<<phrases<<", its last eight bars heard before "<<sameEnd<<" of "<<ends<<"; Gospel and Neo Soul resolutions "<<falls<<", the same one at most "<<mostFalls<<" times; bass three gestures alike in a row "<<inRow<<" of "<<turns<<"; answer said by a hand too "<<hands<<" of "<<able<<"; snare alone unlike the song's "<<otherSnare<<" of "<<snares<<"\n";
+    std::cout<<"DEVELOPS last drop's phrases as in the first "<<again<<" of "<<phrases<<", its last eight bars heard before "<<sameEnd<<" of "<<ends<<"; Gospel and Neo Soul resolutions "<<falls<<", the same one at most "<<mostFalls<<" times; bass three gestures alike in a row "<<inRow<<" of "<<turns<<"; closes with more strokes than the first drop's "<<denser<<", with fewer "<<thinner<<"; silences where a hand says the hook "<<spoken<<" of "<<rests<<"; hands on the melody's bar, two strokes "<<nods<<", more "<<long4<<"; melody held against the pad "<<grinds<<" in "<<tunes<<" songs; snare alone unlike the song's "<<otherSnare<<" of "<<snares<<"\n";
     require(phrases>100&&again*10<=phrases,"the last drop's phrases are developed ("+std::to_string(again)+" of "+std::to_string(phrases)+" as in the first)");
     require(ends>20&&sameEnd*4<=ends,"the last eight bars of a long drop say something else ("+std::to_string(sameEnd)+" of "+std::to_string(ends)+")");
     require(falls>=24&&mostFalls<=3,"Gospel and Neo Soul let their notes fall, not always the same one ("+std::to_string(falls)+", at most "+std::to_string(mostFalls)+" times)");
     require(turns>400&&inRow*10<=turns,"the bass does not make the same gesture turn after turn ("+std::to_string(inRow)+" of "+std::to_string(turns)+")");
-    require(able>40&&hands*5>=able*2,"a hand takes the new answer up ("+std::to_string(hands)+" of "+std::to_string(able)+")");
+    require(denser>40&&thinner>40&&denser<=thinner*2&&thinner<=denser*3,"the returns of the hook go on here and close early there ("+std::to_string(denser)+" and "+std::to_string(thinner)+")");
+    require(rests>=30&&spoken*10>=rests*6,"where the melody is silent a hand says the hook ("+std::to_string(spoken)+" of "+std::to_string(rests)+")");
+    require(nods<=10,"two strokes together are not an answer ("+std::to_string(nods)+")");
+    require(grinds*2<=tunes,"the melody is not held into a semitone of the pad ("+std::to_string(grinds)+" in "+std::to_string((int)tunes)+" songs)");
     require(otherSnare==0,"a snare written again alone is the song's ("+std::to_string(otherSnare)+")");
 }
 // two halves that do not depend on each other, two tests: how the band plays together (--band) and what the choice of a song keeps (--choice)

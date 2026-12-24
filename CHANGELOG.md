@@ -1,5 +1,15 @@
 # Changelog — Fase Groove Arranger
 
+## 0.112.0
+
+- **The melody of the last drop breathes.** In 0.111 it added notes in many places and never took any away. Now each return of the hook ends in its own way: it goes on, closes with two notes, or stops and leaves room. The drop nearly always opens by going on; the rests come further in, in places that change from song to song.
+- **When the melody is silent, one hand answers.** The keys or the guitar take up the start of the hook as a line, and the other stays quiet until it has finished. Where the melody goes on instead, the guitar makes room for it. Two notes played together no longer pass for an answer. In Afro and Latin the room stays with the percussion.
+- **The pad moves away from the melody.** A held note could stay a semitone from the pad, as at the end of a Funky & Disco song. Now the lead holds the note only while it is clean, and the pad takes another note of the same chord: the longer clashes are about half.
+- **The bass breaks runs of equal accents** also where a light touch fell under the band's accent, above all in Jackin' House.
+- **No notes out of the hand.** Now and then a stroke of the guitar or the piano had its top voice an octave or two above the others. Now it comes back to where the hand is.
+
+The opening hook stays the one you recognise. The kick keeps its level and its figure.
+
 ## 0.111.0
 
 - **The last drop goes on.** In two songs out of three its first four bars changed two notes at most from the first drop. Now the call stays and the answer develops: it carries the phrase on, moves it a step away, or climbs and comes home. It happens again at bar nine and in the last eight bars of the long drops, each time in another way. Techno keeps its riff.
