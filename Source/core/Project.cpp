@@ -8009,7 +8009,8 @@ static void rhythmTurn(Project& p,const std::function<bool(int,int)>& inScope,bo
             const auto h=activeHarmony(p,si);const auto& iv=sgk::scaleIntervals(h.scale);bool changed=false;std::vector<Note> ghosts;
             for(int bar=1;bar+(sec.dropGap>0||sec.preDropSilence?1:0)<sec.bars;++bar){int step=turnAt(si,bar);if(step==0)continue;
                 const auto roll=mix(seed^0x8b7f3a21U^((std::uint32_t)si*977U+(std::uint32_t)bar*131U));auto role=turnRole(p,accents,si,bar);long to=bar*16L+step;double place=to/4.;bool other=false;
-                if(ti==1){const size_t memory=converses(g)?2:3;if(turns.size()>=memory){const char was=gesture(turns.back());other=true;for(size_t i=2;i<=memory;++i)other=other&&gesture(turns[turns.size()-i])==was;
+                if(ti==1){const size_t memory=converses(g)?2:3;std::string lately;for(size_t i=turns.size();i-->0&&lately.size()<memory&&turns.size()-i<=memory+1;)if(const char one=gesture(turns[i]);one!='r'||lately.size()+1<turns.size()-i)lately+=one;   // (one rest between them, where the band stops, does not make the same gesture a new one)
+                    if(lately.size()==memory){const char was=lately[0];other=std::all_of(lately.begin(),lately.end(),[&](char x){return x==was;});
                         if(other)role=was=='a'?TurnRole::together:was=='t'?TurnRole::answer:role==TurnRole::leave?TurnRole::answer:role;}
                     turns.push_back({ci,to});}
                 else if(ci<p.tracks[1].clips.size()&&!p.tracks[1].mute&&!p.tracks[1].clips[ci].notes.empty()){const auto& bass=p.tracks[1].clips[ci].notes;role=std::any_of(bass.begin(),bass.end(),[&](const Note& n){return gridStep(n.start)==to&&n.velocity>40;})?TurnRole::together:TurnRole::answer;}
@@ -8042,7 +8043,7 @@ static void rhythmTurn(Project& p,const std::function<bool(int,int)>& inScope,bo
                 double swing=0;int heard=0;for(const auto& o:c.notes)if(const long k=gridStep(o.start);(k-to)%2==0&&k%4){swing+=o.start-k/4.;++heard;}const double when=place+(heard?swing/heard:0.);
                 const auto now=chordAtBeat(h,at+place+.01);const auto chord=[&](int q){const int d=((q-now.rootPc)%12+12)%12;return d==0||d==now.third%12||d==now.fifth%12;};
                 double until=bar*4.+4.;size_t after=c.notes.size();for(size_t i=0;i<c.notes.size();++i)if((int)i!=nearest&&c.notes[i].start>when+.05){until=std::min(until,c.notes[i].start);after=i;break;}
-                if(until-when<.2)continue;
+                if(until-when<(other?.14:.2))continue;
                 // an accent, not a crowd: another stroke a 16th before it leaves it where it is. In the styles that pop, a stroke on the beat is answered by its octave
                 const Note* close=nullptr;for(size_t i=0;i<c.notes.size();++i)if((int)i!=nearest&&gridStep(c.notes[i].start)==to-1)close=&c.notes[i];
                 if(close){const bool pops=g==Genre::discoHouse||g==Genre::danceStabs||g==Genre::jackinHouse||g==Genre::pianoJack;if(!pops||(to-1)%4!=0||close->pitch+12>57||!chord(close->pitch))continue;
@@ -8731,21 +8732,34 @@ static void openBelow(Project& p,int ti,const std::function<bool(int,int)>& fres
             before=top();}
         if(any)std::stable_sort(c.notes.begin(),c.notes.end(),byStartPitch);}
 }
-// WHO HAS THE LAST WORD: a melody that answers itself every time takes the breath out of the groove, and at bars three, eleven and twenty-seven of every song one knew it would. In the last
-// drop each return of the hook has its own end: the line goes on; or it says a short tail, two strokes and the second held; or it holds its last note, once the hook has been heard whole on another one, and is silent, and one of the band
-// answers in the room it leaves. The drop nearly always opens by going on, because it has to say something the first did not; the room is further in. Of three returns at least one is short. Which one, the song decides: from the form and the seed, the same for every part.
-enum class LastWord {goesOn,tail,leaves};
-static LastWord lastWord(const Project& p,int bars,int phrase){
-    constexpr auto G=LastWord::goesOn,T=LastWord::tail,L=LastWord::leaves;static constexpr LastWord ways[6][3]{{G,L,T},{G,T,L},{L,G,T},{G,L,G},{G,T,G},{G,G,L}};
-    if(phrase==0&&bars>=16&&climaxStrips(p))return G;   // (the drop that opens on drums, bass and hook has nobody to answer: the hook goes on)
-    const auto draw=mix(identity(p).seed^0x5be0cd19U);return bars<16?(draw%6==0?L:G):ways[draw%6][phrase==0?0:phrase==2?1:2];
+// WHO HAS THE WORD: a melody that answers itself every time takes the breath out of the groove, and one that only ever rests in the fourth bar is a breath one can count. In the last drop
+// the song decides phrase by phrase, and the room is anywhere in the phrase:
+//   goesOn  the line carries on where the first drop rested          tail    a short end, two strokes, the second held
+//   leaves  it stops after its two bars and a hand answers            closes  it ends a bar early, on a held note
+//   waits   a hand opens the phrase with the hook's first bar and the melody comes in on the second
+//   gives   the melody says a bar, a hand says it after it, and the melody goes on
+// The drop opens by saying something the first did not, the hook stays whole where a drop begins its sixteen bars, the last phrase brings the tune home, two phrases in a row are never both
+// shared, and a gesture comes back only when the others have been heard. All from the form and the seed: the same for every part.
+enum class LastWord {plain,goesOn,tail,leaves,closes,waits,gives};
+static bool sharesPhrase(LastWord w){return w==LastWord::leaves||w==LastWord::waits||w==LastWord::gives;}
+static std::vector<LastWord> conversation(const Project& p,int bars){
+    using W=LastWord;const int count=std::max(1,bars/4);std::vector<W> plan((size_t)count,W::plain);const auto seed=identity(p).seed;plan[0]=W::goesOn;
+    if(bars<16){if(mix(seed^0x5be0cd19U)%6==0)plan[0]=W::leaves;return plan;}
+    const bool rhythm=isAfroLatinGenre(p.settings.genre);   // (there the room belongs to the percussion: nobody repeats a bar for it)
+    for(unsigned turn=0;turn<64;++turn){int shared=0,quiet=0;std::map<W,int> heard;bool good=true;
+        for(int j=1;j+1<count&&good;++j){const unsigned d=mix(seed^(0x1f83d9abU+turn*0x9e3779b9U+(unsigned)j*0x85ebca6bU))>>7;std::vector<W> ways;
+            if(j%2)ways={W::waits,W::gives,W::closes,W::plain};else if(j%4==2&&j<5)ways={W::goesOn,W::leaves,W::tail,W::gives,W::waits};else if(j%4==0)ways={W::goesOn,W::leaves,W::tail};else ways={W::goesOn,W::goesOn,W::gives,W::waits};
+            auto w=ways[d%ways.size()];if(rhythm&&w==W::gives)w=j%2?W::plain:W::goesOn;plan[(size_t)j]=w;shared+=sharesPhrase(w);quiet+=w!=W::plain&&w!=W::goesOn;
+            good=!(sharesPhrase(w)&&sharesPhrase(plan[(size_t)j-1]))&&(w==W::plain||w==W::goesOn||++heard[w]<=1);}
+        if(good&&shared>=1&&quiet>=(count>=6?2:1)&&shared<=(count>=8?3:count>=6?2:1))return plan;}
+    for(int j=1;j<count;++j)plan[(size_t)j]=W::plain;if(count>3)plan[2]=W::leaves;return plan;
 }
-// ...and after a return that went on, the phrase beside it closes a bar earlier, one time in two: the four bars after it, never the drop's last ones.
-static bool closesEarly(const Project& p,int bars,int phrase){return phrase%2==1&&phrase<7&&bars>=phrase*4+8&&lastWord(p,bars,phrase==5?6:phrase-1)==LastWord::goesOn&&(mix(identity(p).seed^0x1f83d9abU)>>phrase)%2==0;}
-// THE BAND ANSWERS, OR SAYS IT TOO: playing with the melody is not talking with it. Where the last drop's hook stops after its two bars (lastWord), one hand says the answer: the keys, or the guitar, on the chords that sound there, as a line with a second voice under its weights, and the other hand is silent while it
-// speaks. The hands take turns, and where the keys are the riff they go on and the guitar speaks. Where the melody goes on instead, one place in a song, a hand strikes its chords on the
-// melody's strokes, and only on a real figure: two strokes together are an accent, not a sentence. The guitar gives its bars to a melody that goes on. Afro and Latin leave the room to
-// the percussion. All of it from the finished melody, the form and the seed.
+// THE BAND ANSWERS, OR SAYS IT TOO: playing with the melody is not talking with it. Where the last drop's melody leaves room (conversation), one hand speaks: the keys, or the guitar, on the
+// chords that sound there, as a line with a second voice under its weights. The hands take turns, and where the keys are the riff the guitar speaks. The other hand makes room only for an
+// answer that is there: the line is written and heard against everything else first, and where it cannot be, or that player's take is not ours to write and does not say it, the
+// accompaniment stays as it was. Room is silence where the pad holds the chord; where it does not, the keys hold it themselves, one stroke for each chord, out of the line's way.
+// Where the melody goes on instead, one place in a song, a hand strikes its chords on the melody's strokes, and only on a real figure: two strokes together are an accent, not a sentence.
+// The guitar gives its bars to a melody that goes on. Afro and Latin leave the room to the percussion. All of it from the finished melody, the form and the seed.
 struct LastReturn {int section=-1,first=-1;double at=0;};
 static LastReturn lastReturn(const Project& p){
     LastReturn none;if(p.settings.vocalsPresent||isElectronicGenre(p.settings.genre)||(int)p.tracks.size()<=leadTrack||p.tracks[(size_t)leadTrack].mute)return none;int first=-1,last=-1;
@@ -8753,39 +8767,61 @@ static LastReturn lastReturn(const Project& p){
     if(first<0||last==first||last>=(int)p.tracks[(size_t)leadTrack].clips.size()||std::abs(p.clipStart(leadTrack,last)-p.sectionStart(last))>.001)return none;return {last,first,p.sectionStart(last)};
 }
 static std::vector<Note> sungIn(const Clip& c,double from,double to){std::vector<Note> v;for(const auto& n:c.notes)if(!n.articulationKey&&n.velocity>40&&n.start>=from-.1&&n.start<to-.1)v.push_back(n);std::stable_sort(v.begin(),v.end(),byStartPitch);return v;}
-// (what the hand says at the phrase, and which hand: nothing where the melody speaks)
-static std::vector<Note> bandAnswer(const Project& p,const LastReturn& r,int phrase,int& ti){
-    ti=-1;if(isAfroLatinGenre(p.settings.genre)||p.sections[(size_t)r.section].bars<phrase*4+4||lastWord(p,p.sections[(size_t)r.section].bars,phrase)!=LastWord::leaves)return {};
-    const auto& lead=p.tracks[(size_t)leadTrack];const double base=phrase*16.;if(!sungIn(lead.clips[(size_t)r.section],base+8.,base+15.).empty())return {};
-    // (two notes are a nod: it takes up the hook's first bar, which everybody knows by now, and closes it with the answer's own strokes a bar later)
-    auto say=sungIn(lead.clips[(size_t)r.first],0.,4.);if(say.size()<2)return {};while(say.size()>6)say.pop_back();for(auto& n:say)n.start+=8;auto end=sungIn(lead.clips[(size_t)r.first],8.,12.);while(end.size()>2)end.pop_back();
-    if(end.empty()){end={say.front()};}else for(auto& n:end)n.start+=4;if(end.size()==1&&end.front().start<12.){end.front().start+=4;}for(auto& n:end)if(n.start<14.8&&n.start>say.back().start+.4)say.push_back(n);for(auto& n:say)n.start+=base;
+// (what a hand says at the phrase, and which hand: nothing where the melody speaks, or has no phrase to share)
+struct HandSpeaks {int ti=-1,shift=0;double from=0,to=0;std::vector<Note> say;};
+static HandSpeaks handSpeaks(const Project& p,const LastReturn& r,const std::vector<LastWord>& plan,int phrase,bool second=false){
+    HandSpeaks x;if(isAfroLatinGenre(p.settings.genre)||phrase>=(int)plan.size()||!sharesPhrase(plan[(size_t)phrase]))return x;const auto word=plan[(size_t)phrase];
+    const auto& lead=p.tracks[(size_t)leadTrack];const auto &now=lead.clips[(size_t)r.section],&then=lead.clips[(size_t)r.first];const double base=phrase*16.;std::vector<Note> say;
+    if(word==LastWord::leaves){if(!sungIn(now,base+8.,base+15.).empty()||sungIn(now,base,base+8.).size()<3)return x;
+        // (two notes are a nod: it takes up the hook's first bar, which everybody knows by now, and closes it with the answer's own strokes a bar later)
+        say=sungIn(then,0.,4.);if(say.size()<2)return x;while(say.size()>6)say.pop_back();for(auto& n:say)n.start+=8;auto end=sungIn(then,8.,12.);while(end.size()>2)end.pop_back();
+        if(end.empty())end={say.front()};else for(auto& n:end)n.start+=4;if(end.size()==1&&end.front().start<12.)end.front().start+=4;for(auto& n:end)if(n.start<14.8&&n.start>say.back().start+.4)say.push_back(n);for(auto& n:say)n.start+=base;}
+    else if(word==LastWord::waits){if(!sungIn(now,base,base+3.5).empty()||sungIn(now,base+3.5,base+8.).empty())return x;say=sungIn(then,0.,3.6);while(say.size()>6)say.pop_back();if(say.size()<3)return x;for(auto& n:say)n.start+=base;}
+    else{if(!sungIn(now,base+4.,base+7.5).empty())return x;say=sungIn(now,base,base+3.6);while(say.size()>6)say.pop_back();if(say.size()<3)return x;for(auto& n:say)n.start+=4;}
     const auto g=(Genre)normaliseGenre(p.settings.genre);const bool riff=g==Genre::pianoHouse||g==Genre::ninetiesHouse||g==Genre::pianoJack||g==Genre::danceStabs;const bool keys=writtenByBand(p,0),guitar=writtenByBand(p,3);
-    ti=!guitar?0:!keys||riff?3:(mix(identity(p).seed^0x7137449cU)+(unsigned)(phrase>0)+(unsigned)(phrase>2))%2?3:0;if(ti==0&&!keys)ti=-1;return ti<0?std::vector<Note>{}:say;
+    unsigned turn=0;for(int j=0;j<phrase;++j)turn+=sharesPhrase(plan[(size_t)j]);x.ti=!guitar?0:!keys||riff?3:(mix(identity(p).seed^0x7137449cU)+turn)%2?3:0;if(second)x.ti=x.ti==0?3:0;if(x.ti==0?!keys:!guitar){x.ti=-1;return x;}
+    int centre=0;for(const auto& n:say)centre+=n.pitch;centre/=(int)say.size();while(centre+x.shift>(x.ti==0?77:72))x.shift-=12;while(centre+x.shift<(x.ti==0?66:60))x.shift+=12;
+    x.from=say.front().start-.3;x.to=say.back().start+std::max(.5,say.back().length);x.say=std::move(say);return x;
 }
 static void bandTakesItUp(Project& p,const std::function<bool(int,int)>& fresh){
-    const auto r=lastReturn(p);if(r.section<0)return;const int bars=p.sections[(size_t)r.section].bars;const auto h=activeHarmony(p,r.section);const auto g=(Genre)normaliseGenre(p.settings.genre);
-    const auto open=[&](int ti){if(!writtenByBand(p,ti)||r.section>=(int)p.tracks[(size_t)ti].clips.size()||!fresh(ti,r.section))return false;const auto& c=p.tracks[(size_t)ti].clips[(size_t)r.section];return !c.locked&&c.loopLength<=0&&c.audioOffset<0&&c.span<=0&&std::abs(p.clipStart(ti,r.section)-r.at)<=.001&&c.notes.size()>=8;};
+    const auto r=lastReturn(p);if(r.section<0)return;const int bars=p.sections[(size_t)r.section].bars;const auto h=activeHarmony(p,r.section);const auto g=(Genre)normaliseGenre(p.settings.genre);const auto plan=conversation(p,bars);
+    const auto plain=[&](int ti){if(!writtenByBand(p,ti)||r.section>=(int)p.tracks[(size_t)ti].clips.size())return false;const auto& c=p.tracks[(size_t)ti].clips[(size_t)r.section];return c.loopLength<=0&&c.audioOffset<0&&c.span<=0&&std::abs(p.clipStart(ti,r.section)-r.at)<=.001;};
+    const auto open=[&](int ti){return plain(ti)&&fresh(ti,r.section)&&!p.tracks[(size_t)ti].clips[(size_t)r.section].locked&&p.tracks[(size_t)ti].clips[(size_t)r.section].notes.size()>=8;};
     const auto clears=[&](Clip& c,double from,double to,int above){c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){return !n.articulationKey&&n.pitch>=above&&n.start>=from&&n.start<to;}),c.notes.end());
         for(auto& n:c.notes)if(!n.articulationKey&&n.pitch>=above&&n.start<from&&n.start+n.length>from+.04)n.length=std::max(1./16.,from-n.start);};
     const auto held=soundingNotes(p,2);const auto padUnder=[&](double from,double to){for(double b=from+.1;b<to;b+=1.){int voices=0;eachSounding(held,b,b+.02,[&](const SoundingNote&){++voices;});if(voices<2)return false;}return true;};
-    for(int phrase:{0,2,6}){int who=-1;const auto say=bandAnswer(p,r,phrase,who);if(who<0)continue;const double from=say.front().start-.3,to=say.back().start+std::max(.5,say.back().length);const int other=who==0?3:0;
-        if(open(other)&&(other==3||padUnder(r.at+from,r.at+to)))clears(p.tracks[(size_t)other].clips[(size_t)r.section],from,to-.3,0);
-        if(!open(who))continue;auto& c=p.tracks[(size_t)who].clips[(size_t)r.section];double loud=0;int heard=0,centre=0;Note voice=c.notes.front();for(const auto& n:c.notes)if(!n.articulationKey&&n.velocity>40){loud+=n.velocity;++heard;voice=n;}if(!heard)continue;loud/=heard;
-        for(const auto& n:say)centre+=n.pitch;centre/=(int)say.size();const int low=std::max(who==0?62:55,p.tracks[(size_t)who].engine.rangeLow),top=std::min(who==0?86:79,p.tracks[(size_t)who].engine.rangeHigh);int shift=0;while(centre+shift>(who==0?77:72))shift-=12;while(centre+shift<(who==0?66:60))shift+=12;
-        const auto& iv=sgk::scaleIntervals(h.scale);std::vector<Note> line;bool whole=true;
-        for(size_t i=0;i<say.size()&&whole;++i){auto n=voice;n.start=say[i].start;const bool end=i+1==say.size(),weigh=gridStep(n.start)%4==0||say[i].length>=.5||end;const double room=end?1.2:say[i+1].start-n.start-.04;n.length=std::max(.12,std::min(room,end?std::max(.7,say[i].length):std::max(.2,say[i].length)));
+    // the other hand: silent, or the chord alone, below and between the voices of the line
+    const auto makesRoom=[&](int ti,const HandSpeaks& x){auto& c=p.tracks[(size_t)ti].clips[(size_t)r.section];if(ti==3||padUnder(r.at+x.from,r.at+x.to)){clears(c,x.from,x.to-.3,0);return;}
+        std::stable_sort(c.notes.begin(),c.notes.end(),byStartPitch);int top=0;for(const auto& n:x.say)top=std::max(top,n.pitch+x.shift);std::vector<char> gone(c.notes.size(),0);int root=-1,third=-1;double last=-9;std::vector<std::vector<size_t>> bed;
+        for(const auto& a:compStrokes(c,r.at)){if(a.start<x.from||a.start>=x.to-.3)continue;const auto now=chordAtBeat(h,r.at+a.start+.12);std::vector<size_t> stay;
+            if(a.v.size()>=2&&(now.rootPc!=root||now.third!=third)&&a.start-last>=.9)for(size_t j:a.v){const auto& n=c.notes[j];if(n.pitch<=top&&std::none_of(x.say.begin(),x.say.end(),[&](const Note& s){return s.start<n.start+1.5&&s.start+s.length>n.start&&std::abs(s.pitch+x.shift-n.pitch)<=2;}))stay.push_back(j);}
+            if(stay.size()<2){for(size_t j:a.v)gone[j]=1;continue;}for(size_t j:a.v)if(std::find(stay.begin(),stay.end(),j)==stay.end())gone[j]=1;bed.push_back(stay);root=now.rootPc;third=now.third;last=a.start;}
+        for(size_t i=0;i<bed.size();++i){const double until=i+1<bed.size()?c.notes[bed[i+1].front()].start:x.to;const auto now=chordAtBeat(h,r.at+c.notes[bed[i].front()].start+.12);
+            for(size_t j:bed[i]){auto& n=c.notes[j];n.velocity=std::max(1,(int)std::lround(n.velocity*.92));for(double length=std::min(3.5,until-n.start-.06);length>n.length;length-=.25){const auto end=chordAtBeat(h,r.at+n.start+length-.1);if(end.rootPc==now.rootPc&&end.third==now.third&&!bandRubs(p,ti,r.at+n.start,r.at+n.start+length,n.pitch)){n.length=length;break;}}}}
+        std::vector<Note> kept;for(size_t i=0;i<c.notes.size();++i)if(!gone[i])kept.push_back(c.notes[i]);c.notes=std::move(kept);tidyNotes(c,p.clipLength(ti,r.section));};
+    // the line itself, on what sounds there
+    const auto speaks=[&](const HandSpeaks& x){auto& c=p.tracks[(size_t)x.ti].clips[(size_t)r.section];double loud=0;int heard=0;Note voice=c.notes.front();for(const auto& n:c.notes)if(!n.articulationKey&&n.velocity>40){loud+=n.velocity;++heard;voice=n;}if(!heard)return false;loud/=heard;
+        const int low=std::max(x.ti==0?62:55,p.tracks[(size_t)x.ti].engine.rangeLow),top=std::min(x.ti==0?86:79,p.tracks[(size_t)x.ti].engine.rangeHigh);const auto& iv=sgk::scaleIntervals(h.scale);std::vector<Note> line;const auto& say=x.say;
+        for(size_t i=0;i<say.size();++i){auto n=voice;n.start=say[i].start;const bool end=i+1==say.size(),weigh=gridStep(n.start)%4==0||say[i].length>=.5||end;const double room=end?1.2:say[i+1].start-n.start-.04;n.length=std::max(.12,std::min(room,end?std::max(.7,say[i].length):std::max(.2,say[i].length)));
             n.velocity=std::clamp((int)std::lround(loud)+(weigh?9:4),1,114);const auto now=chordAtBeat(h,r.at+n.start+.02);const auto tone=[&](int q){const int d=((q-now.rootPc)%12+12)%12;return d==0||d==now.third%12||d==now.fifth%12||(!end&&now.seventh>0&&d==now.seventh%12);};
-            int best=-1;const int want=say[i].pitch+shift,was=line.empty()?-1:line.back().pitch;for(int d:{0,-1,1,-2,2,-3,3,-4,4,-5,5})if(const int q=want+d;best<0&&q>=low&&q<=top&&(weigh?tone(q):std::find(iv.begin(),iv.end(),((q-h.key)%12+12)%12)!=iv.end())&&(!end||q!=was)&&!bandRubs(p,who,r.at+n.start,r.at+n.start+n.length,q))best=q;
-            if(best<0){whole=false;break;}
-            if(weigh)for(int d=3;d<=9;++d)if(const int q=best-d;q>=low-5&&tone(q)&&!bandRubs(p,who,r.at+n.start,r.at+n.start+n.length,q)){auto under=n;under.pitch=q;under.velocity=std::max(1,n.velocity-9);line.push_back(under);break;}
+            int best=-1;const int want=say[i].pitch+x.shift,was=line.empty()?-1:line.back().pitch;for(int d:{0,-1,1,-2,2,-3,3,-4,4,-5,5})if(const int q=want+d;best<0&&q>=low&&q<=top&&(weigh?tone(q):std::find(iv.begin(),iv.end(),((q-h.key)%12+12)%12)!=iv.end())&&(!end||q!=was)&&!bandRubs(p,x.ti,r.at+n.start,r.at+n.start+n.length,q))best=q;
+            if(best<0)return false;
+            if(weigh)for(int d=3;d<=9;++d)if(const int q=best-d;q>=low-5&&tone(q)&&!bandRubs(p,x.ti,r.at+n.start,r.at+n.start+n.length,q)){auto under=n;under.pitch=q;under.velocity=std::max(1,n.velocity-9);line.push_back(under);break;}
             n.pitch=best;line.push_back(n);}
-        if(!whole)continue;clears(c,from,to-.3,who==0?57:0);
-        for(auto& n:c.notes)if(!n.articulationKey)for(const auto& x:line)if(x.pitch==n.pitch&&n.start<x.start+x.length&&n.start+n.length>x.start)n.length=std::max(1./16.,x.start-n.start-.02);
-        c.notes.insert(c.notes.end(),line.begin(),line.end());tidyNotes(c,p.clipLength(who,r.section));}
+        clears(c,x.from,x.to-.3,x.ti==0?57:0);
+        for(auto& n:c.notes)if(!n.articulationKey)for(const auto& s:line)if(s.pitch==n.pitch&&n.start<s.start+s.length&&n.start+n.length>s.start)n.length=std::max(1./16.,s.start-n.start-.02);
+        c.notes.insert(c.notes.end(),line.begin(),line.end());tidyNotes(c,p.clipLength(x.ti,r.section));return true;};
+    // whether a take already says it: its strokes, all but one, and its shape
+    const auto says=[&](const HandSpeaks& x){if(!plain(x.ti))return false;std::map<long,int> top;for(const auto& n:p.tracks[(size_t)x.ti].clips[(size_t)r.section].notes)if(!n.articulationKey&&n.velocity>30&&n.start>=x.from-.1&&n.start<x.to){auto& q=top[gridStep(n.start)];q=std::max(q,n.pitch);}
+        std::vector<int> line;size_t met=0;for(const auto& s:x.say){const long k=gridStep(s.start);int q=-1;for(long d:{0,1,-1})if(const auto it=top.find(k+d);q<0&&it!=top.end())q=it->second;line.push_back(q);met+=q>=0;}if(met+1<x.say.size()||met<2)return false;
+        int pairs=0,same=0;for(size_t i=1;i<line.size();++i)if(line[i]>=0&&line[i-1]>=0){const int a=x.say[i].pitch-x.say[i-1].pitch,b=line[i]-line[i-1];++pairs;same+=(a>0)-(a<0)==(b>0)-(b<0)||std::abs(a-b)<=2;}return same*3>=pairs*2;};
+    // (the hand whose turn it is; where it cannot, the other takes the sentence; where neither can, nothing has been taken away)
+    for(int phrase=0;phrase<(int)plan.size();++phrase)for(bool second:{false,true}){const auto x=handSpeaks(p,r,plan,phrase,second);if(x.ti<0)continue;const int other=x.ti==0?3:0;const bool gives=open(other);std::vector<Note> was;
+        if(gives){was=p.tracks[(size_t)other].clips[(size_t)r.section].notes;makesRoom(other,x);}
+        if((open(x.ti)&&speaks(x))||says(x))break;if(gives)p.tracks[(size_t)other].clips[(size_t)r.section].notes=std::move(was);}
     if(isAfroLatinGenre(p.settings.genre))return;
     const auto roll=mix(identity(p).seed^0x7137449cU);const int ti=roll%4==3?-1:roll%4==2?3:0;const auto& tune=p.tracks[(size_t)leadTrack].clips[(size_t)r.section];bool said=false;
-    for(int phrase:{6,2,0}){if(bars<phrase*4+4||lastWord(p,bars,phrase)!=LastWord::goesOn)continue;const double bar=phrase*16.+12.;const auto say=sungIn(tune,bar,bar+3.5);
+    for(int phrase:{6,2,4,0}){if(phrase>=(int)plan.size()||plan[(size_t)phrase]!=LastWord::goesOn)continue;const double bar=phrase*16.+12.;const auto say=sungIn(tune,bar,bar+3.5);
         if(ti>=0&&!said&&say.size()>=3&&say.size()<=5&&bars>=phrase*4+8){said=true;if(open(ti)){auto& c=p.tracks[(size_t)ti].clips[(size_t)r.section];std::stable_sort(c.notes.begin(),c.notes.end(),byStartPitch);const auto line=compStrokes(c,r.at);std::vector<Note> struck;bool whole=true;
             for(size_t i=0;i<say.size()&&whole;++i){const auto now=chordAtBeat(h,r.at+say[i].start+.02);int from=-1;double cost=9.;
                 for(size_t j=0;j<line.size();++j){if(line[j].v.size()<2)continue;const auto then=chordAtBeat(h,r.at+line[j].start+.02);const double away=std::abs(line[j].start-say[i].start);if(away<cost&&then.rootPc==now.rootPc&&then.third==now.third&&then.fifth==now.fifth){cost=away;from=(int)j;}}
@@ -8812,6 +8848,28 @@ static void padLeavesTune(Project& p,const std::function<bool(int,int)>& fresh){
                 bool free=true;for(size_t j=0;j<c.notes.size()&&free;++j){const auto& x=c.notes[j];if(j==i||x.articulationKey||x.start>=n.start+n.length||x.start+x.length<=n.start)continue;const int gap=std::abs(x.pitch-q);free=gap>1&&!(gap<5&&std::min(x.pitch,q)<52);}
                 if(!free||grinds(q)>.1||bandRubs(p,2,from,to,q))continue;best=q;break;}
             if(best>0)c.notes[i].pitch=best;}}
+}
+// THE BAND LEAVES THE MELODY ITS SEMITONE, once everybody has finished: the melody holds the root and a hand puts the major seventh right under it, both of the chord and both held. Read as the
+// review reads it (voiceClashes): half a beat together or more, and neither of the two leaves by step for a place that rests; a suspension, an anticipation, a note that falls home are the
+// music and stay. The voice inside the chord moves, not the tune: to the nearest tone of its chord that is free, or it stays out of a chord that is whole without it, or it lets go early.
+static void handsLeaveTune(Project& p,int ti,const std::function<bool(int,int)>& fresh){
+    if(!writtenByBand(p,ti)||isElectronicGenre(p.settings.genre)||(int)p.tracks.size()<=leadTrack||p.tracks[(size_t)leadTrack].mute)return;auto& t=p.tracks[(size_t)ti];const auto tune=soundingNotes(p,leadTrack),pad=ti==2?std::vector<SoundingNote>{}:soundingNotes(p,2);if(tune.empty())return;
+    const auto near=[](int a,int b){const int d=std::abs(a-b);return d==1||d==13;};
+    for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(!fresh(ti,(int)ci)||c.locked||c.loopLength>0||c.audioOffset>=0)continue;const double at=p.clipStart(ti,(int)ci);std::stable_sort(c.notes.begin(),c.notes.end(),byStartPitch);std::vector<char> gone(c.notes.size(),0);bool any=false;
+        for(size_t i=0;i<c.notes.size();++i){if(c.notes[i].articulationKey)continue;auto& n=c.notes[i];const double from=at+n.start,to=from+n.length;double meets=-1;
+            for(auto it=std::lower_bound(tune.begin(),tune.end(),from-32.,[](const SoundingNote& s,double b){return s.from<b;});it!=tune.end()&&it->from<to&&meets<0;++it){const double together=std::min(it->to,to)-std::max(it->from,from);if(!near(it->pitch,n.pitch)||together<.5)continue;
+                bool falls=false;if(together<=2.1&&it->to<=to+.1)for(auto after=it+1;after!=tune.end()&&after->from<=it->to+.75;++after)if(after->from>=it->from+.1){const int d=std::abs(after->pitch-it->pitch);falls=d>=1&&d<=2&&!near(after->pitch,n.pitch);break;}
+                if(!falls&&together<=2.1&&to<=it->to+.1)for(size_t j=i+1;j<c.notes.size()&&at+c.notes[j].start<=to+.75&&!falls;++j){if(at+c.notes[j].start<to-.12)continue;const int d=std::abs(c.notes[j].pitch-n.pitch);falls=d>=1&&d<=2&&!near(c.notes[j].pitch,it->pitch);}
+                if(!falls)meets=std::max(it->from,from);}
+            if(meets<0)continue;const int si=p.sectionAtBeat(from+.01);if(si<0)continue;const auto now=chordAtBeat(activeHarmony(p,si),from+.05);int voices=0,best=-1;
+            for(size_t j=0;j<c.notes.size();++j)voices+=!gone[j]&&!c.notes[j].articulationKey&&std::abs(c.notes[j].start-n.start)<.12;
+            const auto free=[&](int q){bool ok=true;for(const auto* part:{&tune,&pad})eachSounding(*part,from,to,[&](const SoundingNote& s){ok=ok&&!(near(s.pitch,q)&&std::min(s.to,to)-std::max(s.from,from)>=.2);});
+                for(size_t j=0;j<c.notes.size()&&ok;++j)if(const auto& o=c.notes[j];j!=i&&!gone[j]&&!o.articulationKey&&o.start<n.start+n.length&&o.start+o.length>n.start)ok=std::abs(o.pitch-q)>1&&!(std::abs(o.pitch-q)<5&&std::min(o.pitch,q)<52);return ok;};
+            for(int d:{-1,1,-2,2,-3,3,-4,4})if(const int q=n.pitch+d,o=((q-now.rootPc)%12+12)%12;best<0&&q>=48&&q<=84&&(o==0||o==now.third%12||o==now.fifth%12||(now.seventh>0&&o==now.seventh%12)||(now.third==4&&o==9))&&free(q))best=q;
+            bool alone=voices<2;   // (a voice by itself is a line, and so is the upper voice of the keys in a break, that answers what it said eight bars before: they keep their note and are shorter)
+            if(ti==0&&p.sections[(size_t)si].type==Section::breakdown)alone=alone||std::none_of(c.notes.begin(),c.notes.end(),[&](const Note& o){return !o.articulationKey&&o.pitch>n.pitch&&std::abs(o.start-n.start)<.12;});
+            if(best>0&&!alone)n.pitch=best;else if(voices>2)gone[i]=1;else n.length=std::max(.12,std::min(n.length,meets-from>.2?meets-from-.02:.4));any=true;}
+        if(!any)continue;std::vector<Note> kept;for(size_t i=0;i<c.notes.size();++i)if(!gone[i])kept.push_back(c.notes[i]);c.notes=std::move(kept);std::stable_sort(c.notes.begin(),c.notes.end(),byStartPitch);}
 }
 // NO VOICE OUT OF THE HAND: once in a while a single stroke had its top voice two octaves over the chord and over the strokes around it, where no hand could be. It comes down by octaves to where
 // the hand is; where it would double a voice or grind, it is left out. A piano's octave is a hand: only what stands more than an octave above everything else moves.
@@ -8845,7 +8903,7 @@ static void bandListens(Project& p,Scope scope,int track,int section,int lastCli
     humanHand(p,own,{1});   // (the bass is finished here: the others have already played)
     strumHand(p,own);
     for(int ci=0;ci<(int)p.tracks[2].clips.size();++ci)if(writtenByBand(p,2)&&editableTake(p,scope,track,section,2,ci,lastClip)&&!kept.count({2,ci}))mine.insert({2,ci});
-    heldLetsGo(p,2,own);heldLetsGo(p,3,own);
+    heldLetsGo(p,2,own);heldLetsGo(p,3,own);for(int ti:{2,0,3})handsLeaveTune(p,ti,own);
     {const auto tune=leadTrack<(int)p.tracks.size()&&!p.tracks[(size_t)leadTrack].mute?soundingNotes(p,leadTrack):std::vector<SoundingNote>{};
      for(const auto& [ti,ci]:mine)if(ti!=1&&writtenByBand(p,ti)){auto& c=p.tracks[(size_t)ti].clips[(size_t)ci];if(!c.locked&&c.loopLength<=0&&c.audioOffset<0)compStepsBack(p,ti,c,p.clipStart(ti,ci),tune);}}
     for(const auto& [ti,ci]:mine){auto& c=p.tracks[(size_t)ti].clips[(size_t)ci];if(c.bandResult)c.bandResult=engineOutput(c.notes);}
@@ -8927,16 +8985,19 @@ static void lastDropSpeaks(Project& p,const std::function<bool(int,int)>& fresh)
     if(c.locked||c.loopLength>0||c.audioOffset>=0||c.span>0||std::any_of(c.notes.begin(),c.notes.end(),[](const Note& n){return n.articulationKey;}))return;
     const auto h=activeHarmony(p,last);const auto& iv=sgk::scaleIntervals(h.scale);const SoundingParts pad{soundingNotes(p,2)};const int low=60,top=std::min(88,t.engine.rangeHigh);bool changed=false;
     const auto said=[&](const Clip& x,int phrase){std::map<long,std::set<int>> e;for(const auto& n:x.notes)if(const long k=gridStep(n.start)-phrase*64L;k>=0&&k<64)e[k].insert(n.pitch);return e;};
-    for(int phrase:{0,2,6}){if(p.sections[(size_t)last].bars<phrase*4+4+(phrase?4:0))break;const double base=phrase*16.;const bool there=p.sections[(size_t)first].bars>=phrase*4+4;
+    const int bars=p.sections[(size_t)last].bars;const auto plan=conversation(p,bars);const Clip written=c;
+    for(int phrase=0;phrase<(int)plan.size();++phrase){if(phrase&&bars<phrase*4+8)break;const double base=phrase*16.;const bool there=p.sections[(size_t)first].bars>=phrase*4+4;auto word=plan[(size_t)phrase];if(word==LastWord::plain||word==LastWord::closes)continue;
+    const bool early=word==LastWord::waits||word==LastWord::gives;   // (it breathes at the start of the phrase: the breath moves there, and the bar that used to be empty is sung)
+    if(early&&std::any_of(c.notes.begin(),c.notes.end(),[&](const Note& n){const long k=gridStep(n.start)-phrase*64L;return k>=48&&k<60;}))continue;
     const auto alike=[&](std::map<long,std::set<int>> one,std::map<long,std::set<int>> two){std::set<long> places;for(const auto& e:one)places.insert(e.first);for(const auto& e:two)places.insert(e.first);bool rhythm=true;int other=0;for(long k:places){rhythm=rhythm&&one.count(k)==two.count(k);other+=one[k]!=two[k];}return other<=2||(rhythm&&phrase==0);};   // (it has moved by itself; the same strokes on other chords have not)
-    if(!(phrase<6&&there&&alike(said(model,phrase),said(c,phrase)))&&!(phrase==6&&(alike(said(c,4),said(c,6))||alike(said(c,2),said(c,6))||alike(said(c,0),said(c,6)))))continue;
+    bool known=there&&alike(said(model,phrase),said(written,phrase));for(int q=0;q<phrase;q+=2)known=known||alike(said(written,q),said(written,phrase));const bool silent=std::none_of(c.notes.begin(),c.notes.end(),[&](const Note& n){const long k=gridStep(n.start)-phrase*64L;return k>=32&&k<60;});if(word==LastWord::goesOn&&!known&&!silent)continue;   // (a phrase that is to go on and stops halfway is not finished, new or not)
+    
     std::stable_sort(c.notes.begin(),c.notes.end(),byStartPitch);const double at=p.clipStart(leadTrack,last)+base;
     std::vector<Note> call,answer,rest;for(auto n:c.notes){const long k=gridStep(n.start)-phrase*64L;if(k<0)continue;n.start-=base;(k<32?call:k<60?answer:rest).push_back(n);}
-    auto word=lastWord(p,p.sections[(size_t)last].bars,phrase);
     // (a tone of the chord that sounds there, near the one it had but not that one, and not the note before it)
     const auto home=[&](const Note& n,int before,int known){const auto now=chordAtBeat(h,at+n.start+.02);for(int d:{-1,1,-2,2,-3,3,-4,4,-5,5,0}){const int q=n.pitch+d,o=((q-now.rootPc)%12+12)%12;if(q<low||q>top||q==before||(d==0&&known>=0)||(before>=0&&std::abs(q-before)>9)||(o!=0&&o!=now.third%12&&o!=now.fifth%12)||rubsAgainst(pad,q,at+n.start,at+n.start+std::max(.5,n.length)))continue;return q;}return -1;};
     const auto drops=[&](long from,long to){c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){const long k=gridStep(n.start)-phrase*64L;return k>=from&&k<to;}),c.notes.end());};
-    if(word==LastWord::leaves&&call.size()>=4&&phrase){   // (once it has been heard whole) it lands in the second half of its second bar, elsewhere, holds, and says no more
+    if(word==LastWord::leaves&&call.size()>=4&&phrase%4){   // (once it has been heard whole) it lands in the second half of its second bar, elsewhere, holds, and says no more
         size_t e=0;while(e<call.size()&&gridStep(call[e].start)<21)++e;if(e==call.size()||e<3)e=call.size()-1;while(e>3&&call.size()-e<3&&gridStep(call[e-1].start)>=16)--e;auto n=call[e];const int q=gridStep(n.start)>=14?home(n,call[e-1].pitch,n.pitch):-1;
         if(q>=0&&(rest.empty()||std::abs(rest.front().pitch-q)<=12||rest.front().start-n.start>2.05)){n.pitch=q;n.length=cleanLength(pad,q,at+n.start,std::min(.5,n.length),std::min(1.9,8.1-n.start));n.start+=base;drops(gridStep(call[e].start),60);c.notes.push_back(n);changed=true;continue;}
         word=LastWord::tail;}
@@ -8977,17 +9038,24 @@ static void lastDropSpeaks(Project& p,const std::function<bool(int,int)>& fresh)
                 Note home=two.back();home.start=12+std::max(0.,one.front().start-std::floor(one.front().start*4+.36)/4.);home.length=1.4;auto end=sung({home},by>0?1:-1,two.back().pitch,true);if(end.empty())continue;v=one;v.insert(v.end(),two.begin(),two.end());v.insert(v.end(),end.begin(),end.end());from=v.front().start;}
             if(v.empty())continue;bool plain=true;for(size_t i=3;i<v.size();++i)plain=plain&&!(v[i].pitch==v[i-1].pitch&&v[i].pitch==v[i-2].pitch&&v[i].pitch==v[i-3].pitch);for(size_t i=1;i<v.size();++i)plain=plain&&gridStep(v[i].start)>gridStep(v[i-1].start);
             if(!plain||v.back().start>until-.45||(next>=0&&std::abs(next-v.back().pitch)>12))continue;reply=v;}}
-    if(reply.empty()){shortTail();continue;}reply.back().length=cleanLength(pad,reply.back().pitch,at+reply.back().start,reply.back().length,std::max(reply.back().length,std::min(.9,until-reply.back().start-.1)));const long opens=gridStep(from);from+=base;
+    if(reply.empty()){if(!early)shortTail();continue;}reply.back().length=cleanLength(pad,reply.back().pitch,at+reply.back().start,reply.back().length,std::max(reply.back().length,std::min(.9,until-reply.back().start-.1)));const long opens=gridStep(from);from+=base;
     c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){const long k=gridStep(n.start)-phrase*64L;return k>=opens&&k<60;}),c.notes.end());
     for(auto& n:c.notes)if(n.start<from&&n.start+n.length>from-.02)n.length=std::max(1./16.,from-.02-n.start);
     for(size_t i=0;i<reply.size();++i){auto& n=reply[i];n.length=std::max(1./16.,std::min(n.length,(i+1<reply.size()?reply[i+1].start:until)-n.start-.02));}
     for(auto& n:reply){n.start+=base;c.notes.push_back(n);}changed=true;}
-    for(int phrase:{1,3,5})if(closesEarly(p,p.sections[(size_t)last].bars,phrase)&&handOverPlan(p).section!=last){   // the phrase beside it holds its last note a bar before the end
+    for(int phrase=1;phrase<(int)plan.size();++phrase)if(plan[(size_t)phrase]==LastWord::closes){   // the phrase beside it holds its last note a bar before the end
         std::stable_sort(c.notes.begin(),c.notes.end(),byStartPitch);const double at=p.clipStart(leadTrack,last);const long from=phrase*64L;std::vector<size_t> body,end;for(size_t i=0;i<c.notes.size();++i)if(const long k=gridStep(c.notes[i].start)-from;k>=0&&k<60)(k<47?body:end).push_back(i);
         if(body.size()<5||end.size()<2)continue;auto& n=c.notes[body.back()];const int before=c.notes[body[body.size()-2]].pitch;const auto now=chordAtBeat(h,at+n.start+.02);int q=-1;
         for(int d:{0,-1,1,-2,2,-3,3,-4,4})if(const int x=n.pitch+d,o=((x-now.rootPc)%12+12)%12;q<0&&x>=low&&x<=top&&x!=before&&std::abs(x-before)<=9&&(o==0||o==now.third%12||o==now.fifth%12)&&!rubsAgainst(pad,x,at+n.start,at+n.start+std::max(.5,n.length)))q=x;
         const size_t next=end.back()+1;if(q<0||(next<c.notes.size()&&c.notes[next].start-n.start<=2.05&&std::abs(c.notes[next].pitch-q)>12))continue;
         n.pitch=q;n.length=cleanLength(pad,q,at+n.start,std::min(.5,n.length),std::min(2.4,(next<c.notes.size()?c.notes[next].start:n.start+9.)-n.start-.04));c.notes.erase(c.notes.begin()+(long)end.front(),c.notes.begin()+(long)end.back()+1);changed=true;}
+    // ...and where a hand has a bar of the phrase, the melody leaves it whole: the bar that opens it, or the one after its own. A pickup into the bar where it comes back stays, one into the silence goes
+    for(int phrase=1;phrase<(int)plan.size();++phrase){const bool waits=plan[(size_t)phrase]==LastWord::waits;if(!waits&&plan[(size_t)phrase]!=LastWord::gives)continue;const long from=phrase*64L;std::array<std::set<long>,4> bar;std::stable_sort(c.notes.begin(),c.notes.end(),byStartPitch);
+        for(const auto& n:c.notes)if(const long k=gridStep(n.start)-from;k>=0&&k<64&&n.velocity>40)bar[(size_t)(k/16)].insert(k);
+        if(waits?bar[0].empty()||bar[1].size()<2||sungIn(model,0.,3.6).size()<3:sungIn(c,from/4.,from/4.+3.6).size()<3||bar[1].empty()||bar[2].empty())continue;   // (a bar nobody would have anything to say in is not given away)
+        const long opens=from+(waits?0:16),shut=opens+14;const long early=waits?opens-3:opens;
+        const Note *before=nullptr,*after=nullptr;for(const auto& n:c.notes){const long k=gridStep(n.start);if(k<early)before=&n;else if(k>=shut&&!after)after=&n;}if(!after||(before&&after->start-before->start<=2.05&&std::abs(after->pitch-before->pitch)>12))continue;
+        c.notes.erase(std::remove_if(c.notes.begin(),c.notes.end(),[&](const Note& n){const long k=gridStep(n.start);return k>=early&&k<shut;}),c.notes.end());for(auto& n:c.notes)if(gridStep(n.start)<early&&n.start+n.length>opens/4.+.2)n.length=std::max(1./16.,opens/4.+.2-n.start);changed=true;}
     if(changed)std::stable_sort(c.notes.begin(),c.notes.end(),byStartPitch);
 }
 static void lastAnswerMoves(Project& p,const std::function<bool(int,int)>& fresh){

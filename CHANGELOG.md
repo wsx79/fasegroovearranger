@@ -1,5 +1,15 @@
 # Changelog — Fase Groove Arranger
 
+## 0.113.0
+
+- **If the answer cannot play, the accompaniment stays.** With the answering clip emptied and locked, regenerating the other hand could leave two bars with no accompaniment. Now the other hand steps aside only when the answer is really there. If the player whose turn it is cannot play it, the other one takes it.
+- **The band leaves the melody its semitone.** In Gospel, Latin House, Soulful, Deep House and Chill the piano or the guitar sometimes held a note a semitone from the lead's. Now that note moves inside the chord, drops out or gets shorter. Suspensions and appoggiaturas that resolve stay.
+- **The rests of the last drop no longer always fall in the fourth bar.** The melody can stop at the end of the phrase, come in a bar later, or say one bar and wait for the answer. Two different songs nearly always breathe in different places.
+- **Keys and guitar answer in more places and are easier to hear.** They open the phrase with the hook, or repeat the bar just heard. Meanwhile the other hand is silent, or only holds the chord under the answer.
+- **Phrases that should go on do go on.** Some stopped halfway and stayed empty for two bars.
+
+The opening hook stays the one you recognise. The kick keeps its level and its figure.
+
 ## 0.112.0
 
 - **The melody of the last drop breathes.** In 0.111 it added notes in many places and never took any away. Now each return of the hook ends in its own way: it goes on, closes with two notes, or stops and leaves room. The drop nearly always opens by going on; the rests come further in, in places that change from song to song.

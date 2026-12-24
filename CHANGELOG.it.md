@@ -1,5 +1,15 @@
 # Novità — Fase Groove Arranger
 
+## 0.113.0
+
+- **Se la risposta non può suonare, l’accompagnamento resta.** Con la clip della risposta svuotata e bloccata, rigenerare l’altra mano poteva lasciare due battute senza accompagnamento. Ora l’altra mano si fa da parte solo quando la risposta c’è davvero. Se chi tocca non può suonarla, la prende l’altro.
+- **La band lascia alla melodia il suo semitono.** In Gospel, Latin House, Soulful, Deep House e Chill piano o chitarra tenevano a volte una nota a un semitono da quella del lead. Ora quella nota si sposta dentro l’accordo, esce o si accorcia. Ritardi e appoggiature che risolvono restano.
+- **Le pause dell’ultimo drop non cadono più sempre nella quarta battuta.** La melodia può fermarsi alla fine della frase, entrare una battuta dopo o dire una battuta e aspettare la risposta. Due brani diversi respirano quasi sempre in punti diversi.
+- **Tastiere e chitarra rispondono in più punti e si sentono meglio.** Aprono la frase con l’hook, oppure ripetono la battuta appena sentita. Intanto l’altra mano tace, oppure tiene solo l’accordo sotto la risposta.
+- **Le frasi che devono proseguire proseguono.** Alcune si fermavano a metà e restavano vuote per due battute.
+
+L’hook d’apertura resta quello che si riconosce. La cassa tiene volume e figura.
+
 ## 0.112.0
 
 - **La melodia dell’ultimo drop respira.** Nella 0.111 aggiungeva note in tanti punti e non ne toglieva mai. Ora ogni ritorno dell’hook finisce a modo suo: prosegue, chiude con due note, oppure si ferma e lascia spazio. Il drop si apre quasi sempre andando avanti; le pause arrivano più in là, in punti che cambiano da un brano all’altro.

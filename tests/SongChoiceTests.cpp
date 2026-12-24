@@ -312,14 +312,59 @@ static void develops(){
     require(falls>=24&&mostFalls<=3,"Gospel and Neo Soul let their notes fall, not always the same one ("+std::to_string(falls)+", at most "+std::to_string(mostFalls)+" times)");
     require(turns>400&&inRow*10<=turns,"the bass does not make the same gesture turn after turn ("+std::to_string(inRow)+" of "+std::to_string(turns)+")");
     require(denser>40&&thinner>40&&denser<=thinner*2&&thinner<=denser*3,"the returns of the hook go on here and close early there ("+std::to_string(denser)+" and "+std::to_string(thinner)+")");
-    require(rests>=30&&spoken*10>=rests*6,"where the melody is silent a hand says the hook ("+std::to_string(spoken)+" of "+std::to_string(rests)+")");
+    require(spoken*10>=rests*8,"where the melody stops for two bars a hand says the hook ("+std::to_string(spoken)+" of "+std::to_string(rests)+")");   // (the other rooms it leaves: answers())
     require(nods<=10,"two strokes together are not an answer ("+std::to_string(nods)+")");
     require(grinds*2<=tunes,"the melody is not held into a semitone of the pad ("+std::to_string(grinds)+" in "+std::to_string((int)tunes)+" songs)");
     require(otherSnare==0,"a snare written again alone is the song's ("+std::to_string(otherSnare)+")");
 }
 // two halves that do not depend on each other, two tests: how the band plays together (--band) and what the choice of a song keeps (--choice)
+// WHO SPEAKS WHERE THE MELODY LEAVES ROOM in the last drop: two bars at the end of a phrase, the bar that opens it, or the one after its own. A hand is heard to answer when it has the
+// strokes of what it repeats, all but one, and its shape; and to be clear when the other hand is not above it. What it takes to say it is never paid with the accompaniment: with the
+// answering clip emptied and locked, or too narrow a register to say anything, the other hand still plays; with a valid answer locked there, it writes what it had written
+static std::map<long,int> topVoices(const Project& p,int ti,int si,long from,long to,int over){std::map<long,int> m;for(const auto& n:p.tracks[(size_t)ti].clips[(size_t)si].notes)if(!n.articulationKey&&n.velocity>over)if(const long k=(long)std::floor(n.start*4+.36);k>=from&&k<to){auto& q=m[k];q=std::max(q,n.pitch);}return m;}
+static void answers(){
+    struct Room {long from=0,to=0;std::vector<std::pair<long,int>> say;int who=-1;bool covered=false;};
+    const auto rooms=[](const Project& p,int first,int last){std::vector<Room> out;for(int phrase=0;phrase*4+4<=p.sections[(size_t)last].bars;++phrase){const long o=phrase*64L;const auto tune=[&](long a,long b){return topVoices(p,leadTrack,last,o+a,o+b,40);};
+            Room room;const auto hook=topVoices(p,leadTrack,first,0,16,40);const auto own=tune(0,16);const std::map<long,int>* say=nullptr;long by=0;
+            if(tune(32,60).empty()){room.from=o+32;room.to=o+60;say=&hook;by=o+32;}
+            else if(phrase&&tune(0,14).empty()&&!tune(14,32).empty()){room.from=o;room.to=o+14;say=&hook;by=o;}
+            else if(tune(16,30).empty()&&!own.empty()){room.from=o+16;room.to=o+30;say=&own;by=16;}
+            else continue;
+            for(const auto& e:*say)if(room.say.size()<6)room.say.push_back({e.first+by,e.second});if(room.say.size()<2)continue;
+            for(int ti:{0,3}){const auto hand=topVoices(p,ti,last,room.from-1,room.to+2,30);std::vector<int> line;size_t met=0;for(const auto& e:room.say){int q=-1;for(long d:{0,1,-1})if(const auto it=hand.find(e.first+d);q<0&&it!=hand.end())q=it->second;line.push_back(q);met+=q>=0;}
+                int pairs=0,same=0;for(size_t i=1;i<line.size();++i)if(line[i]>=0&&line[i-1]>=0){const int a=room.say[i].second-room.say[i-1].second,b=line[i]-line[i-1];++pairs;same+=((a>0)-(a<0)==(b>0)-(b<0))||std::abs(a-b)<=2;}
+                if(room.who<0&&met>=2&&met+1>=room.say.size()&&same*3>=pairs*2)room.who=ti;}
+            if(room.who>=0){const auto me=topVoices(p,room.who,last,room.from,room.to,30),other=topVoices(p,room.who?0:3,last,room.from,room.to,30);int over=0;for(const auto& e:other)for(const auto& f:me)over+=std::abs(e.first-f.first)<=1&&e.second>=f.second-1;room.covered=over*3>=(int)me.size();}
+            out.push_back(room);}
+        return out;};
+    std::vector<std::pair<int,unsigned>> songs{{(int)Genre::deepHouse,415627},{(int)Genre::pianoJack,8263917},{(int)Genre::gospel,11137310}};for(int g=0;g<numGenres;++g)if(!isElectronicGenre(g)&&!isAfroLatinGenre(g))for(unsigned k=1;k<=3;++k)songs.push_back({g,k*104729u+77u});
+    std::mutex door;std::atomic<size_t> next{0};int all=0,said=0,covered=0,gone=0,other=0,narrow=0;std::map<int,int> places;std::string where;std::vector<std::future<void>> work;
+    for(int w=0;w<4;++w)work.push_back(std::async(std::launch::async,[&]{for(size_t i;(i=next++)<songs.size();){auto p=newProject(songs[i].first);p.settings.vocalsPresent=false;p.settings.randomAutomation=false;generate(p,Scope::song,0,0,songs[i].second);
+        int first=-1,last=-1;for(int si=0;si<(int)p.sections.size();++si)if(p.sections[(size_t)si].type==Section::drop){if(first<0)first=si;last=si;}if(first<0||last==first)continue;
+        int a=0,s=0,c=0,lost=0,moved=0,low=0;std::string here;std::map<int,int> at;
+        for(const auto& room:rooms(p,first,last)){++a;++at[(int)(room.from/16)];if(room.who<0)continue;++s;c+=room.covered;const int hand=room.who,back=hand?0:3;const auto plays=[&](const Project& x){return topVoices(x,back,last,room.from,room.to,30).size();};
+            // (emptied and locked: nobody can answer. The other hand comes back with a take of its own)
+            auto empty=p;auto& taken=empty.tracks[(size_t)hand].clips[(size_t)last];taken.notes.clear();taken.locked=true;auto alone=empty;generate(empty,Scope::clip,back,last,952801);if(!empty.tracks[(size_t)back].clips[(size_t)last].notes.empty()&&plays(empty)<=2){++lost;here+=" "+std::to_string(songs[i].first)+"/"+std::to_string(songs[i].second)+" bar "+std::to_string((int)(p.sectionStart(last)/4)+(int)(room.from/16)+1);}
+            auto held=p;held.tracks[(size_t)hand].clips[(size_t)last].locked=true;generate(held,Scope::clip,back,last,0);moved+=!(held.tracks[(size_t)back].clips[(size_t)last].notes==p.tracks[(size_t)back].clips[(size_t)last].notes);
+            auto tight=p;for(int ti:{0,3}){auto& e=tight.tracks[(size_t)ti].engine;e.rangeLow=e.rangeHigh=std::clamp(48,e.rangeLow,e.rangeHigh);}generate(tight,Scope::section,0,last,0);size_t strokes=0;for(int ti:{0,3})strokes+=topVoices(tight,ti,last,room.from,room.to,30).size();low+=strokes==0;}
+        std::lock_guard<std::mutex> lock(door);all+=a;said+=s;covered+=c;gone+=lost;other+=moved;narrow+=low;where+=here;for(const auto& e:at)places[e.first]+=e.second;}}));
+    for(auto& f:work)f.get();
+    std::cout<<"ANSWERS "<<said<<" of "<<all<<" rooms the melody leaves in the last drop, in "<<places.size()<<" different bars; under the other hand "<<covered<<"; the other hand gone where the answer cannot be "<<gone<<where<<", changed beside a locked answer "<<other<<", nobody playing in a narrow register "<<narrow<<"\n";
+    require(all>=30&&said*10>=all*8,"where the melody leaves room a hand answers with its strokes and its shape ("+std::to_string(said)+" of "+std::to_string(all)+")");
+    require(places.size()>=8,"the room is not always in the same bar ("+std::to_string(places.size())+")");
+    require(covered*6<=said,"the answer is not under the other hand ("+std::to_string(covered)+" of "+std::to_string(said)+")");
+    require(gone==0,"no answer, no room taken: the accompaniment stays ("+std::to_string(gone)+where+")");require(other==0,"beside a locked answer the other hand writes the song's ("+std::to_string(other)+")");require(narrow==0,"a register too narrow for the answer leaves the accompaniment ("+std::to_string(narrow)+")");
+}
+// NOBODY IS HELD A SEMITONE FROM THE MELODY, in the songs a review found them in and in others, and what moves by step stays
+static void freeOfTheTune(){
+    const std::vector<std::pair<int,unsigned>> songs{{(int)Genre::gospel,6614831},{(int)Genre::latinHouse,19791},{(int)Genre::soulful,415627},{(int)Genre::deepHouse,415627},{(int)Genre::chill,19791},{(int)Genre::chill,523722},{(int)Genre::afroHouse,209535},{(int)Genre::neoSoul,415627},{(int)Genre::gospel,418993},{(int)Genre::pianoHouse,399787},{(int)Genre::discoHouse,104806},{(int)Genre::ninetiesHouse,209535}};
+    std::vector<VoiceClashes> read(songs.size());std::atomic<size_t> next{0};std::vector<std::future<void>> work;
+    for(int w=0;w<4;++w)work.push_back(std::async(std::launch::async,[&]{for(size_t i;(i=next++)<songs.size();){auto p=newProject(songs[i].first);p.settings.vocalsPresent=false;p.settings.randomAutomation=false;generate(p,Scope::song,0,0,songs[i].second);read[i]=voiceClashes(p);}}));for(auto& f:work)f.get();
+    int stay=0,move=0;std::string where;for(size_t i=0;i<songs.size();++i){stay+=read[i].persistent;move+=read[i].expressive;if(read[i].persistent)where+=" "+std::to_string(songs[i].first)+"/"+std::to_string(songs[i].second);}
+    std::cout<<"FREE OF THE TUNE "<<stay<<" semitones held against the melody in "<<songs.size()<<" songs, "<<move<<" that resolve\n";require(stay==0,"no voice is held a semitone from the melody"+where);require(move>=6,"suspensions and appoggiaturas stay ("+std::to_string(move)+")");
+}
 int main(int argc,char** argv){const std::string part=argc>1?argv[1]:"";try{
-    if(part!="--choice"){std::vector<std::future<void>> parts;for(auto* f:{readings,motifs,exchange,hands,percussion,drafts,underSinger,openLow})parts.push_back(std::async(std::launch::async,f));voices();talks();develops();for(auto& x:parts)x.get();}
+    if(part!="--choice"){std::vector<std::future<void>> parts;for(auto* f:{readings,motifs,exchange,hands,percussion,drafts,underSinger,openLow})parts.push_back(std::async(std::launch::async,f));voices();talks();develops();answers();freeOfTheTune();for(auto& x:parts)x.get();}
     if(part=="--band"){std::cout<<"Band checks passed\n";return 0;}
     double chosen=0,plain=0,chosenNear=0,plainNear=0;int chosenFaults=0,songs=0;
     for(int genre=0;genre<numGenres;++genre){
