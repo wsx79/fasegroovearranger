@@ -1,5 +1,15 @@
 # Novità — Fase Groove Arranger
 
+## 0.115.0
+
+- **L’hook si sente due volte prima di cambiare.** Alla quinta battuta del primo drop tornava lo stesso ritmo, ma quasi sempre con altre note. Ora, se la melodia resta al lead e gli accordi sono gli stessi, la prima battuta torna nota per nota. La variazione arriva dopo, quando il tema si conosce già.
+- **I riff di Techno ed Electro girano.** La figura cambiava quasi a ogni battuta. Ora la chiamata torna ogni due battute e cambia solo la risposta.
+- **I build-up salgono davvero.** Le tastiere crescevano per tre battute, ricadevano e ripartivano, anche subito prima del drop. Ora la voce più alta sale fino al drop e non torna mai indietro di più di un tono. Nei build-up lunghi può prendere fiato una volta, a metà.
+- **I build-up non si somigliano più.** Usavano quasi tutti gli stessi due accordi e lo stesso basso. Ora ogni brano sceglie la sua strada verso la dominante, il modo in cui salgono le tastiere, il loro ritmo e come il basso tiene la nota. Afro e Latin tengono il loro basso e le loro tastiere, Techno ed Electro il loro giro di accordi.
+- **Le note lunghe della melodia stanno nell’accordo.** Circa una volta per brano il lead si fermava su una nota estranea e non la risolveva. Ora va sulla nota dell’accordo più vicina. Restano ritardi, appoggiature e la terza blues negli stili che la cantano.
+
+La cassa tiene volume e figura.
+
 ## 0.114.0
 
 - **L’ultimo drop non tace più nello stesso punto.** Nei drop lunghi la melodia si fermava alla ventesima battuta in circa metà dei brani. Ora nessuna battuta resta vuota in più di un brano su tre. C’è anche un gesto nuovo: la melodia dice due battute, ascolta la risposta nella terza e chiude nella quarta.

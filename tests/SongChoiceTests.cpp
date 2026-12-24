@@ -396,8 +396,38 @@ static void freeOfTheTune(){
     int stay=0,move=0;std::string where;for(size_t i=0;i<songs.size();++i){stay+=read[i].persistent;move+=read[i].expressive;if(read[i].persistent)where+=" "+std::to_string(songs[i].first)+"/"+std::to_string(songs[i].second);}
     std::cout<<"FREE OF THE TUNE "<<stay<<" semitones held against the melody in "<<songs.size()<<" songs, "<<move<<" that resolve\n";require(stay==0,"no voice is held a semitone from the melody"+where);require(move>=6,"suspensions and appoggiaturas stay ("+std::to_string(move)+")");
 }
+// THE HOOK IS LEARNT, AND THE LIFT LEADS TO IT: the fifth bar of the first drop says the first one again, note for note, where the lead asks over the same chords; the riff of
+// Techno and Electro comes round every two bars; no long note of the melody stays outside its chord without resolving; and the keys of a lift rise, a step back at most (a long
+// one may take breath once, half way), by roads and basses that change from song to song
+static void learnt(){
+    std::mutex door;std::atomic<int> next{0};std::vector<std::future<void>> work;int asked=0,again=0,rounds=0,back=0,strays=0,songs=0,lifts=0,falls=0,high=0;std::set<std::string> roads,basses;int laddered=0;
+    const auto step=[](double b){return (long)std::floor(b*4+.36);};
+    for(int w=0;w<4;++w)work.push_back(std::async(std::launch::async,[&]{for(int i;(i=next++)<numGenres*4;){const int genre=i%numGenres;auto p=newProject(genre);p.settings.vocalsPresent=false;p.settings.randomAutomation=false;generateNewTake(p,Scope::song,0,0,unsigned(i/numGenres)*104729u+977u);
+        const bool riff=isElectronicGenre(genre),afro=isAfroLatinGenre(genre);const auto& lead=p.tracks[(size_t)leadTrack];int a=0,s=0,r=0,k=0,out=0,l=0,f=0,h=0,ladder=0;std::set<std::string> ways,lows;
+        const auto bar=[&](int si,long from,long to){std::set<std::pair<long,int>> v;for(const auto& n:lead.clips[(size_t)si].notes)if(const long q=step(n.start);!n.articulationKey&&n.velocity>40&&q>=from&&q<to)v.insert({q-from,n.pitch});return v;};
+        int drop=0;while(drop<(int)p.sections.size()&&p.sections[(size_t)drop].type!=Section::drop)++drop;
+        if(drop<(int)p.sections.size()&&p.sections[(size_t)drop].bars>=8){const auto harmony=activeHarmony(p,drop);const double at=p.sectionStart(drop);bool same=true;for(int q=0;q<8;++q){const auto x=chordAtBeat(harmony,at+q/2.+.02),y=chordAtBeat(harmony,at+16.+q/2.+.02);same=same&&x.rootPc==y.rootPc&&x.third==y.third&&x.fifth==y.fifth&&x.seventh==y.seventh;}
+            const auto first=bar(drop,0,16),fifth=bar(drop,64,80);if(!riff&&same&&first.size()>=2&&fifth.size()>=2){++a;s+=first==fifth;}
+            if(riff){std::set<long> call;for(const auto& n:first)call.insert(n.first);for(long b:{2,4}){std::set<long> now;for(const auto& n:bar(drop,b*16,b*16+16))now.insert(n.first);if(call.size()<2)continue;++r;k+=now==call;}}}
+        for(int si=0;si<(int)p.sections.size();++si){const auto harmony=activeHarmony(p,si);const double at=p.sectionStart(si);const auto type=p.sections[(size_t)si].type;
+            if(!riff&&type!=Section::buildup){auto v=lead.clips[(size_t)si].notes;std::sort(v.begin(),v.end(),[](const Note& x,const Note& y){return x.start<y.start;});
+                for(size_t j=0;j<v.size();++j){const auto& n=v[j];if(n.velocity<=40||n.articulationKey||n.length<.45)continue;const auto x=chordAtBeat(harmony,at+n.start+.06);const int iv=((n.pitch-x.rootPc)%12+12)%12;if(iv==x.seventh||iv==x.sixth||iv==x.ninth||iv==x.eleventh||iv==x.thirteenth)continue;
+                    const bool foreign=x.third==4?iv==1||iv==5||iv==8:x.third==3?iv==1||iv==4||iv==8:iv==1||iv==3||iv==4||iv==8;if(!foreign||(j+1<v.size()&&v[j+1].pitch!=n.pitch&&std::abs(v[j+1].pitch-n.pitch)<=2&&v[j+1].start-n.start<2))continue;
+                    const auto y=chordAtBeat(harmony,std::min(at+n.start+n.length+.05,at+p.sections[(size_t)si].bars*4.-.01));const int then=((n.pitch-y.rootPc)%12+12)%12;out+=y.rootPc==x.rootPc||(then!=0&&then!=y.third&&then!=y.fifth&&then!=y.seventh);}}
+            if(type!=Section::buildup||afro||p.sections[(size_t)si].bars<4||si+1>=(int)p.sections.size()||p.sections[(size_t)si+1].type!=Section::drop)continue;const int bars=p.sections[(size_t)si].bars;std::vector<std::pair<int,int>> top;
+            for(int b=0;b<bars;++b){int t=-1;for(const auto& n:p.tracks[0].clips[(size_t)si].notes)if(!n.articulationKey&&n.velocity>30&&n.start>=b*4-.1&&n.start<b*4+3.9)t=std::max(t,n.pitch);if(t>0)top.push_back({b,t});}
+            if(top.size()<2)continue;++l;for(size_t j=1;j<top.size();++j)f+=top[j].second<top[j-1].second-2&&!(bars>=16&&top[j].first==bars/2);h+=top.back().second-top.front().second>=5;
+            std::string road;int was=-1;for(double b=0;b<bars*4.;b+=2){const auto x=chordAtBeat(harmony,at+b+.05);if(x.rootPc!=was){road+=std::to_string(((x.rootPc-harmony.key)%12+12)%12)+" ";was=x.rootPc;}}ways.insert(road);
+            std::string low;for(const auto& n:p.tracks[1].clips[(size_t)si].notes)if(!n.articulationKey&&n.start<32&&n.velocity>30)low+=std::to_string(step(n.start))+" ";lows.insert(low);++ladder;}
+        std::lock_guard<std::mutex> lock(door);asked+=a;again+=s;rounds+=r;back+=k;strays+=out;++songs;lifts+=l;falls+=f;high+=h;roads.insert(ways.begin(),ways.end());basses.insert(lows.begin(),lows.end());laddered+=ladder;}}));
+    for(auto& f:work)f.get();
+    std::cout<<"LEARNT the fifth bar says the first again in "<<again<<" of "<<asked<<" songs; the riff comes round "<<back<<" times of "<<rounds<<"; long notes outside the chord "<<strays<<" in "<<songs<<" songs; lifts "<<lifts<<", falls over a tone "<<falls<<", climbing a fourth or more "<<high<<", roads "<<roads.size()<<", basses "<<basses.size()<<" of "<<laddered<<"\n";
+    require(asked>=20&&again*10>=asked*9,"the hook is said twice before it changes ("+std::to_string(again)+" of "+std::to_string(asked)+")");require(rounds>=8&&back*10>=rounds*8,"the riff of Techno and Electro comes round ("+std::to_string(back)+" of "+std::to_string(rounds)+")");
+    require(strays*2<=songs,"a long note of the melody belongs to its chord ("+std::to_string(strays)+" in "+std::to_string(songs)+" songs)");require(falls==0&&high*10>=lifts*8,"a lift rises ("+std::to_string(falls)+" falls, "+std::to_string(high)+" of "+std::to_string(lifts)+" climb)");
+    require(roads.size()>=20&&basses.size()*10>=(size_t)laddered*3,"lifts take different roads ("+std::to_string(roads.size())+" roads, "+std::to_string(basses.size())+" basses)");
+}
 int main(int argc,char** argv){const std::string part=argc>1?argv[1]:"";try{
-    if(part!="--choice"){std::vector<std::future<void>> parts;for(auto* f:{readings,motifs,exchange,hands,percussion,drafts,underSinger,openLow})parts.push_back(std::async(std::launch::async,f));voices();talks();develops();answers();freeOfTheTune();restsAndDrums();everyPartAlone();for(auto& x:parts)x.get();}
+    if(part!="--choice"){std::vector<std::future<void>> parts;for(auto* f:{readings,motifs,exchange,hands,percussion,drafts,underSinger,openLow})parts.push_back(std::async(std::launch::async,f));voices();talks();develops();answers();freeOfTheTune();restsAndDrums();learnt();everyPartAlone();for(auto& x:parts)x.get();}
     if(part=="--band"){std::cout<<"Band checks passed\n";return 0;}
     double chosen=0,plain=0,chosenNear=0,plainNear=0;int chosenFaults=0,songs=0;
     for(int genre=0;genre<numGenres;++genre){

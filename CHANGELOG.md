@@ -1,5 +1,15 @@
 # Changelog — Fase Groove Arranger
 
+## 0.115.0
+
+- **The hook is heard twice before it changes.** At the fifth bar of the first drop the same rhythm came back, but nearly always with other notes. Now, where the lead keeps the melody and the chords are the same, the first bar returns note for note. The variation comes later, once the tune is known.
+- **Techno and Electro riffs go round.** The figure changed nearly every bar. Now the call comes back every two bars and only the answer changes.
+- **Build-ups really climb.** The keys rose for three bars, fell back and started again, even right before the drop. Now the top voice climbs into the drop and never steps back by more than a tone. In long build-ups it may take breath once, half way.
+- **Build-ups no longer sound alike.** Nearly all of them used the same two chords and the same bass. Now every song chooses its road to the dominant, the way the keys climb, their rhythm and how the bass holds its note. Afro and Latin keep their own bass and keys, Techno and Electro their own chord loop.
+- **The long notes of the melody belong to the chord.** About once a song the lead stopped on a foreign note and did not resolve it. Now it goes to the nearest tone of the chord. Suspensions, appoggiaturas and the blue third stay, in the styles that sing it.
+
+The kick keeps its level and its figure.
+
 ## 0.114.0
 
 - **The last drop no longer goes silent in the same place.** In long drops the melody stopped at the twentieth bar in about half of the songs. Now no bar is empty in more than one song out of three. There is a new gesture too: the melody says two bars, listens to the answer in the third and closes in the fourth.
