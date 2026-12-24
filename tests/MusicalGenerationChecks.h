@@ -729,25 +729,26 @@ inline void verifyBand(){
         generate(song,Scope::track,leadTrack,0,0);
         check(lead==song.tracks[leadTrack].clips,"hook reply stable on track Apply");
     }
-    struct BreakCase { Genre genre; unsigned seed; int bar,step,pitch; };
+    // Where the melody of a break is silent the piano answers, off the beat, over a harmony that somebody holds (it was a single late voice; now it is the riff of the drop).
+    struct BreakCase { Genre genre; unsigned seed; int bar; };
     for(const auto& ex:std::vector<BreakCase>{
-        {Genre::ukGarage,474883,52,3,75},
-        {Genre::ninetiesHouse,831991,50,4,93},
-        {Genre::danceStabs,474883,60,10,69}}){
+        {Genre::ukGarage,474883,52},
+        {Genre::ninetiesHouse,831991,50},
+        {Genre::danceStabs,474883,60}}){
         auto song=newProject(int(ex.genre));
         generate(song,Scope::song,0,0,ex.seed);
         const auto keys=song.tracks[0].clips;
-        bool first=false,answer=false,support=false;
-        for(int i=0;i<int(keys.size());++i){
-            const auto at=song.clipStart(0,i);
-            for(const auto& n:keys[i].notes){
-                const auto step=std::lround((at+n.start)*4)-16*(ex.bar-1);
-                first|=step==-128 && n.pitch==ex.pitch;
-                answer|=step==ex.step && n.pitch==ex.pitch;
-                support|=step==0 && n.pitch<ex.pitch && n.length>ex.step*.25;
+        const double bar=(ex.bar-1)*4.;
+        std::set<long> strokes;bool silent=true,held=false;
+        for(int ti:{0,2,leadTrack})for(int i=0;i<int(song.tracks[(size_t)ti].clips.size());++i)
+            for(const auto& n:song.tracks[(size_t)ti].clips[(size_t)i].notes){
+                const double at=song.clipStart(ti,i)+n.start-bar;
+                if(at<-.1||at>=3.9)continue;
+                if(ti==leadTrack)silent=false;
+                else if(at<.2&&n.length>2.5)held=true;
+                if(ti==0&&at>.2)strokes.insert(std::lround(at*4));
             }
-        }
-        check(first && answer && support,"break upper voice answers over sustained harmony");
+        check(silent && strokes.size()>=2 && held,"the piano answers in the break over sustained harmony");
         generate(song);
         check(keys==song.tracks[0].clips,"break stable on Apply");
     }

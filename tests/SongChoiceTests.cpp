@@ -426,8 +426,29 @@ static void learnt(){
     require(strays*2<=songs,"a long note of the melody belongs to its chord ("+std::to_string(strays)+" in "+std::to_string(songs)+" songs)");require(falls==0&&high*10>=lifts*8,"a lift rises ("+std::to_string(falls)+" falls, "+std::to_string(high)+" of "+std::to_string(lifts)+" climb)");
     require(roads.size()>=20&&basses.size()*10>=(size_t)laddered*3,"lifts take different roads ("+std::to_string(roads.size())+" roads, "+std::to_string(basses.size())+" basses)");
 }
+// OUTSIDE THE DROPS THE SONG SINGS TOO: the break says the drop's hook at half its speed, held, above the band and not under it; the verse has a tune that comes back; the last note of a phrase is not a click.
+static void sings(){
+    std::mutex door;std::atomic<int> next{0};std::vector<std::future<void>> work;double strokes=0,bars=0,dropStrokes=0,dropBars=0,sounding=0,covered=0,fromHook=0,sung=0,notes=0,tuned=0;int phrases=0,ends=0,clicks=0,songs=0,answered=0;
+    const auto step=[](double b){return (long)std::floor(b*4+.36);};
+    for(int w=0;w<4;++w)work.push_back(std::async(std::launch::async,[&]{for(int i;(i=next++)<numGenres*4;){const int genre=i%numGenres;if(isElectronicGenre(genre))continue;auto p=newProject(genre);p.settings.vocalsPresent=false;p.settings.randomAutomation=false;generateNewTake(p,Scope::song,0,0,unsigned(i/numGenres)*104729u+977u);
+        const auto& lead=p.tracks[(size_t)leadTrack];double st=0,ba=0,ds=0,db=0,so=0,co=0,fh=0,su=0,no=0,tu=0;int ph=0,en=0,cl=0,an=0;std::set<long> hook;std::map<long,int> tune;
+        for(size_t si=0;si<p.sections.size()&&hook.empty();++si)if(p.sections[si].type==Section::drop)for(long from=0;from<128&&hook.size()<3;from+=32){hook.clear();for(const auto& n:lead.clips[si].notes)if(const long k=step(n.start)-from;!n.articulationKey&&n.velocity>40&&k>=0&&k<32)hook.insert(k);}
+        for(size_t si=0;si<p.sections.size();++si){const auto type=p.sections[si].type;const int length=p.sections[si].bars;auto v=lead.clips[si].notes;v.erase(std::remove_if(v.begin(),v.end(),[](const Note& n){return n.articulationKey||n.velocity<=40;}),v.end());std::sort(v.begin(),v.end(),[](const Note& a,const Note& b){return a.start<b.start;});if(v.empty()||length<8)continue;
+            std::set<long> on;for(const auto& n:v)on.insert(step(n.start));if(type==Section::drop){ds+=(double)on.size();db+=length;}
+            if(type==Section::main){for(int b=0;b+4<=length;b+=4){std::map<long,int> now;for(const auto& n:v)if(const long k=step(n.start)-b*16L;k>=0&&k<32)now[k]=std::max(now[k],n.pitch);if(now.size()<3)continue;if(tune.empty()){tune=now;continue;}++ph;no+=(double)(now.size()+tune.size())/2;for(const auto& n:now){const auto x=tune.find(n.first);tu+=x!=tune.end()&&x->second==n.second;}}
+                for(size_t k=0;k<v.size();++k)if((k+1<v.size()?v[k+1].start:length*4.)-v[k].start>=2){++en;cl+=v[k].length<.13;}}
+            if(type!=Section::breakdown)continue;st+=(double)on.size();ba+=length;for(const auto k:on){++su;const long at=k%64/2;fh+=k%2==0&&(hook.count(at)||hook.count(at+16));}
+            for(const auto& n:v)for(double b=n.start+.05;b<n.start+n.length-.05;b+=.25){++so;bool above=false;for(int ti:{0,2,3})for(const auto& o:p.tracks[(size_t)ti].clips[si].notes)above=above||(!o.articulationKey&&o.velocity>40&&o.pitch>n.pitch&&o.start<=b&&o.start+o.length>b);co+=above;}
+            // the piano speaks where the lead is silent for two bars
+            for(int b=2;b+2<=length;b+=2){const double from=b*4.;if(std::any_of(v.begin(),v.end(),[&](const Note& n){return n.start<from+7.9&&n.start+n.length>from+.05;}))continue;std::set<long> hits;for(const auto& n:p.tracks[0].clips[si].notes)if(!n.articulationKey&&n.velocity>40&&n.start>=from-.1&&n.start<from+7.9)hits.insert(step(n.start));an+=hits.size()>=4;}}
+        std::lock_guard<std::mutex> lock(door);strokes+=st;bars+=ba;dropStrokes+=ds;dropBars+=db;sounding+=so;covered+=co;fromHook+=fh;sung+=su;notes+=no;tuned+=tu;phrases+=ph;ends+=en;clicks+=cl;answered+=an;++songs;}}));
+    for(auto& f:work)f.get();const auto percent=[](double a,double b){return (int)std::lround(100*a/std::max(1.,b));};
+    std::cout<<"SINGS the break's lead strikes "<<strokes/std::max(1.,bars)<<" times a bar, the drop's "<<dropStrokes/std::max(1.,dropBars)<<"; "<<percent(fromHook,sung)<<"% of its strokes are the hook's at half speed; the band is above it "<<percent(covered,sounding)<<"% of the time; the piano answers "<<answered<<" times; the verse's tune comes back in "<<phrases<<" phrases with "<<percent(tuned,notes)<<"% of its notes; phrases that end on a click "<<clicks<<" of "<<ends<<", in "<<songs<<" songs\n";
+    require(strokes/std::max(1.,bars)<.7*dropStrokes/std::max(1.,dropBars)&&fromHook>=.8*sung,"the break sings the hook, slowly ("+std::to_string(percent(fromHook,sung))+"%)");require(covered<=.3*sounding,"the break's melody is on top ("+std::to_string(percent(covered,sounding))+"% covered)");
+    require(phrases>=60&&tuned>=.6*notes,"the verse has a tune that comes back ("+std::to_string(percent(tuned,notes))+"% of its notes)");require(ends>=100&&clicks*20<=ends,"a phrase does not end on a click ("+std::to_string(clicks)+" of "+std::to_string(ends)+")");
+}
 int main(int argc,char** argv){const std::string part=argc>1?argv[1]:"";try{
-    if(part!="--choice"){std::vector<std::future<void>> parts;for(auto* f:{readings,motifs,exchange,hands,percussion,drafts,underSinger,openLow})parts.push_back(std::async(std::launch::async,f));voices();talks();develops();answers();freeOfTheTune();restsAndDrums();learnt();everyPartAlone();for(auto& x:parts)x.get();}
+    if(part!="--choice"){std::vector<std::future<void>> parts;for(auto* f:{readings,motifs,exchange,hands,percussion,drafts,underSinger,openLow})parts.push_back(std::async(std::launch::async,f));voices();talks();develops();answers();freeOfTheTune();restsAndDrums();learnt();sings();everyPartAlone();for(auto& x:parts)x.get();}
     if(part=="--band"){std::cout<<"Band checks passed\n";return 0;}
     double chosen=0,plain=0,chosenNear=0,plainNear=0;int chosenFaults=0,songs=0;
     for(int genre=0;genre<numGenres;++genre){

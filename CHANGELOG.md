@@ -1,5 +1,16 @@
 # Changelog — Fase Groove Arranger
 
+## 0.116.0
+
+- **The break sings the hook.** In the break the lead played more notes than in the drop, short ones, unrelated to the hook. Now it sings the hook at half the speed, with held notes, and closes on a note that rises towards the return. The way it says it changes from one break to the next.
+- **The break’s melody is above the band.** The piano, the guitar or the pad covered it nearly all the time. Now, while the lead sings, the chords and the arpeggios go down below it, and come back up when it is silent.
+- **The piano answers in the break.** Where the lead is silent for two bars, in the piano-led styles the drop’s riff comes back softly, on the chords of the break.
+- **The verse has a tune of its own.** The lead came back with the same rhythm but other notes, and the second verse started over. Now the first phrase returns, in the second verse too, and only the way it ends changes.
+- **Phrases end on a real note.** In verses, intros and outros the last note before a rest was often a click. Now it has its length.
+- **Under the melody the piano is lighter.** When a chord strikes together with the lead, the voices above the melody are softer and the doubled octave is left out.
+
+The kick keeps its level and its figure.
+
 ## 0.115.0
 
 - **The hook is heard twice before it changes.** At the fifth bar of the first drop the same rhythm came back, but nearly always with other notes. Now, where the lead keeps the melody and the chords are the same, the first bar returns note for note. The variation comes later, once the tune is known.

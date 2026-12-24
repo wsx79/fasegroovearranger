@@ -1,5 +1,16 @@
 # Novità — Fase Groove Arranger
 
+## 0.116.0
+
+- **Il break canta il ritornello.** Nel break il lead suonava più note che nel drop, corte e senza legame con l’hook. Ora canta l’hook a metà velocità, con note tenute, e chiude su una nota che sale verso la ripartenza. Il modo in cui lo dice cambia da un break all’altro.
+- **La melodia del break sta sopra la band.** Era quasi sempre coperta da piano, chitarra o pad. Ora, mentre il lead canta, gli accordi e gli arpeggi scendono sotto di lui, e tornano su quando tace.
+- **Il piano risponde nel break.** Dove il lead tace per due battute, negli stili guidati dal piano torna piano il riff del drop, sugli accordi del break.
+- **La strofa ha una sua melodia.** Il lead riprendeva lo stesso ritmo ma con altre note, e la seconda strofa ricominciava da capo. Ora la prima frase torna, anche nella seconda strofa, e cambia solo come finisce.
+- **Le frasi finiscono con una nota vera.** In strofa, intro e outro l’ultima nota prima di una pausa era spesso un clic. Ora ha la sua durata.
+- **Sotto la melodia il piano è più leggero.** Quando un accordo batte insieme al lead, le voci sopra la melodia sono più morbide e l’ottava doppia si toglie.
+
+La cassa tiene volume e figura.
+
 ## 0.115.0
 
 - **L’hook si sente due volte prima di cambiare.** Alla quinta battuta del primo drop tornava lo stesso ritmo, ma quasi sempre con altre note. Ora, se la melodia resta al lead e gli accordi sono gli stessi, la prima battuta torna nota per nota. La variazione arriva dopo, quando il tema si conosce già.
