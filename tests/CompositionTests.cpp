@@ -202,7 +202,7 @@ static bool sameBand(int genre){
 }
 static void peoplePlayIt(){
     {std::vector<std::future<bool>> same;for(int lane=0;lane<4;++lane)same.push_back(std::async(std::launch::async,[lane]{bool ok=true;for(int g=lane;g<numGenres;g+=4)ok=sameBand(g)&&ok;return ok;}));bool ok=true;for(auto& s:same)ok=s.get()&&ok;require(ok,"the header's swing, set again as it is, keeps every note of the band");}
-    std::vector<int> styles;for(int g=0;g<numGenres;++g)if(!isElectronicGenre(g))styles.push_back(g);constexpr int songs=6;std::vector<Played> made(styles.size()*songs);std::vector<std::future<void>> work;
+    std::vector<int> styles;for(int g=0;g<numGenres;++g)if(!isElectronicGenre(g))styles.push_back(g);static constexpr int songs=6;std::vector<Played> made(styles.size()*songs);std::vector<std::future<void>> work;
     for(size_t lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[&made,&styles,lane]{for(size_t k=lane;k<made.size();k+=4)made[k]=played(styles[k/songs],(int)(k%songs));}));for(auto& w:work)w.get();
     std::string bad;for(size_t g=0;g<styles.size();++g){Played o;for(size_t i=0;i<songs;++i)o+=made[g*songs+i];const auto name=genres()[(size_t)styles[g]];
         std::cout<<"PLAYED "<<name<<": open hats "<<o.opens<<" with the closed one "<<o.both<<"; chords "<<o.chords<<" too wide "<<o.wide<<", a semitone from the tune "<<o.struck<<"; pad moves "<<o.moves<<" far "<<o.far<<", beats against the keys or the tune "<<o.grind<<" of "<<o.beats<<"; bass "<<o.steps<<" leaps "<<o.leaps<<"\n";
