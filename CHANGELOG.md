@@ -10,6 +10,11 @@ Chords have a rhythm of their own, and the bass follows them.
 - **A still verse, a moving chorus.** In some songs the verse stays on two long chords and the chorus changes twice as fast.
 - **The bass plays the second chord of the bar too.** In Afro House it was nearly always silent there, or stayed on the notes of the first. Now it plays the root almost every time. In one song out of four it may hold the tonic on purpose.
 - **Guitar and pad no longer strike a semitone away from the other parts.** It happened often in Funky & Disco and Jackin’: the guitar played the seventh while the piano or the melody struck the tonic. Now the seventh becomes a sixth, or the nearest note of the chord.
+- **The piano makes room for the melody.** Where an inner note of the chord ground against the lead a semitone away, it now becomes another note of the same chord. You hear it most in Latin House, Afro House, Jackin’ and Funky & Disco.
+- **People could really play the band.** The hi-hat is open or closed, never both at once. When the drummer goes to the toms, the closed hat and the ride stop; in a build-up the roll is laid over the groove. The piano’s chords fit in two hands, in ’90s Piano House too.
+- **The pad no longer jumps between registers.** In Funky & Disco and Latin House it could move two octaves at every chord. Now it goes from one chord to the next by the nearest way, and its notes almost never stay a semitone away from the piano or the melody.
+- **The bass jumps an octave at most** in the played styles.
+- **SWING, DENSITY and FEEL no longer change the bass line.** Moving these header controls made the bass lose its early strokes on the chord changes.
 - **Latin House has more choruses**, with the cadences of the montuno. The hook is easier to recognise when it returns.
 
 **App**

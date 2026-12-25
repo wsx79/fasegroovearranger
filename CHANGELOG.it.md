@@ -10,6 +10,11 @@ Gli accordi hanno un loro ritmo, e il basso li segue.
 - **Strofa ferma, ritornello che si muove.** In alcuni brani la strofa sta su due accordi lunghi e il ritornello cambia al doppio della velocità.
 - **Il basso suona anche il secondo accordo della battuta.** In Afro House quasi sempre taceva o restava sulle note del primo. Ora suona la fondamentale quasi ogni volta. In un brano su quattro può tenere apposta la tonica.
 - **Chitarra e pad non battono più a un semitono dalle altre parti.** In Funky & Disco e Jackin’ capitava spesso: la chitarra suonava la settima mentre piano o melodia battevano la tonica. Ora la settima diventa sesta, o la nota più vicina dell’accordo.
+- **Il piano fa posto alla melodia.** Quando una nota interna dell’accordo urtava il lead a un semitono, ora diventa un’altra nota dello stesso accordo. Si sente soprattutto in Latin House, Afro House, Jackin’ e Funky & Disco.
+- **La band si può suonare davvero.** Il charleston è aperto o chiuso, mai tutti e due insieme. Quando il batterista va sui tom, il charleston chiuso e il ride si fermano; nel build-up il rullo si aggiunge al groove. Gli accordi del piano stanno in due mani, anche in ’90s Piano House.
+- **Il pad non salta più di registro.** In Funky & Disco e Latin House poteva spostarsi di due ottave a ogni accordo. Ora passa da un accordo all’altro per la via più vicina, e quasi mai una sua nota resta a un semitono dal piano o dalla melodia.
+- **Il basso salta al massimo un’ottava** negli stili suonati.
+- **SWING, DENSITÀ e FEEL non cambiano più il giro di basso.** Muovendo queste manopole generali il basso perdeva gli attacchi anticipati sui cambi d’accordo.
 - **Latin House ha più ritornelli**, con le cadenze del montuno. L’hook si riconosce meglio quando torna.
 
 **Programma**

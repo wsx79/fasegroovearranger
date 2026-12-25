@@ -175,8 +175,42 @@ static void everySongItsOutline(){
     require(held*20<=count*songs&&ground==0,"two hands do not hold a semitone");require(struck<=count*songs,"the guitar and the pad do not strike a semitone with another part");
     require(turns>400&&told*10>=turns*9,"the bass says the second chord of a bar");
 }
+// PEOPLE PLAY IT: a pair of hats that is open or closed and never both, two hands of a tenth on the keys, strings that move by the near way and keep a semitone clear of the keys and the melody, a bass that jumps an octave and not a thirteenth,
+// and an inner voice of the keys that is not struck a semitone from the melody.
+struct Played{int opens=0,both=0,chords=0,wide=0,moves=0,far=0,steps=0,leaps=0,struck=0;double grind=0,beats=0;Played& operator+=(const Played& o){opens+=o.opens;both+=o.both;chords+=o.chords;wide+=o.wide;moves+=o.moves;far+=o.far;steps+=o.steps;leaps+=o.leaps;struck+=o.struck;grind+=o.grind;beats+=o.beats;return *this;}};
+static Played played(int genre,int i){
+    auto p=newProject(genre);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);Played o;if(i==1){p.settings.swing=.2;p.settings.density=.7;applyGlobalFeel(p,densityFeel|swingFeel);}   // (the header's controls write the band again: the same people play it)
+    for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;if(type!=Section::main&&type!=Section::drop)continue;const auto h=activeHarmony(p,si);
+        struct Stroke{double at;std::vector<int> v;};const auto lane=[&](int ti,double wide){auto notes=p.tracks[(size_t)ti].clips[(size_t)si].notes;std::stable_sort(notes.begin(),notes.end(),[](const Note& a,const Note& b){return a.start<b.start;});std::vector<Stroke> out;
+            for(const auto& n:notes){if(n.articulationKey)continue;if(out.empty()||n.start-out.back().at>wide)out.push_back({n.start,{}});out.back().v.push_back(n.pitch);}for(auto& x:out)std::sort(x.v.begin(),x.v.end());return out;};
+        const auto step=[](double b){return (long)std::floor(b*4+.36);};std::set<long> closed;for(const auto& x:lane(8,.02))closed.insert(step(x.at));for(const auto& x:lane(9,.02)){++o.opens;o.both+=(int)closed.count(step(x.at));}
+        std::map<long,int> tune;for(const auto& x:lane(leadTrack,.02))tune[step(x.at)]=x.v.back();
+        for(const auto& x:lane(0,.11)){if(x.v.size()<3)continue;++o.chords;bool fits=false;for(size_t q=0;q<=x.v.size();++q)fits=fits||(q<=5&&x.v.size()-q<=5&&(q==0||x.v[q-1]-x.v[0]<=14)&&(q==x.v.size()||x.v.back()-x.v[q]<=14));o.wide+=!fits;
+            const auto t=tune.find(step(x.at));if(t==tune.end())continue;const auto ch=chordAtBeat(h,p.sectionStart(si)+x.at+.05);for(size_t k=0;k+1<x.v.size();++k){const int d=std::abs(x.v[k]-t->second);o.struck+=(d==1||d==13)&&!(ch.third==3&&((std::min(x.v[k],t->second)-ch.rootPc)%12+12)%12==2);}}
+        {const auto pad=lane(2,.11);for(size_t k=1;k<pad.size();++k){++o.moves;o.far+=std::min(std::abs(pad[k].v.back()-pad[k-1].v.back()),std::abs(pad[k].v[0]-pad[k-1].v[0]))>9;}}
+        o.beats+=p.sections[(size_t)si].bars*4;for(const auto& n:p.tracks[2].clips[(size_t)si].notes)for(int ti:{0,leadTrack})for(const auto& other:p.tracks[(size_t)ti].clips[(size_t)si].notes){const int d=std::abs(n.pitch-other.pitch);if(d!=1&&d!=13)continue;
+            const double both=std::min(n.start+n.length,other.start+other.length)-std::max(n.start,other.start);if(both>.1)o.grind+=both;}
+        {const auto bass=lane(1,.02);for(size_t k=1;k<bass.size();++k)if(bass[k].at-bass[k-1].at<=1.05){++o.steps;o.leaps+=std::abs(bass[k].v[0]-bass[k-1].v[0])>12;}}}
+    return o;
+}
+// The header's SWING, DENSITY and FEEL write the band again by a road of their own: with nothing moved it must be the same song, the bass and its early changes included.
+static bool sameBand(int genre){
+    auto p=newProject(genre);generateNewTake(p,Scope::song,0,0,7932u);auto q=p;applyGlobalFeel(q,swingFeel);
+    const auto hits=[](const Project& x,int ti){std::set<std::pair<long,int>> o;for(size_t c=0;c<x.tracks[(size_t)ti].clips.size();++c)for(const auto& n:x.tracks[(size_t)ti].clips[c].notes)o.insert({(long)std::floor((x.clipStart(ti,(int)c)+n.start)*4+.36),n.pitch});return o;};
+    for(int ti=0;ti<=leadTrack;++ti)if(hits(p,ti)!=hits(q,ti)){std::cerr<<genres()[(size_t)genre]<<" track "<<ti<<" changes with the header's swing\n";return false;}
+    return true;
+}
+static void peoplePlayIt(){
+    {std::vector<std::future<bool>> same;for(int lane=0;lane<4;++lane)same.push_back(std::async(std::launch::async,[lane]{bool ok=true;for(int g=lane;g<numGenres;g+=4)ok=sameBand(g)&&ok;return ok;}));bool ok=true;for(auto& s:same)ok=s.get()&&ok;require(ok,"the header's swing, set again as it is, keeps every note of the band");}
+    std::vector<int> styles;for(int g=0;g<numGenres;++g)if(!isElectronicGenre(g))styles.push_back(g);constexpr int songs=6;std::vector<Played> made(styles.size()*songs);std::vector<std::future<void>> work;
+    for(size_t lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[&made,&styles,lane]{for(size_t k=lane;k<made.size();k+=4)made[k]=played(styles[k/songs],(int)(k%songs));}));for(auto& w:work)w.get();
+    std::string bad;for(size_t g=0;g<styles.size();++g){Played o;for(size_t i=0;i<songs;++i)o+=made[g*songs+i];const auto name=genres()[(size_t)styles[g]];
+        std::cout<<"PLAYED "<<name<<": open hats "<<o.opens<<" with the closed one "<<o.both<<"; chords "<<o.chords<<" too wide "<<o.wide<<", a semitone from the tune "<<o.struck<<"; pad moves "<<o.moves<<" far "<<o.far<<", beats against the keys or the tune "<<o.grind<<" of "<<o.beats<<"; bass "<<o.steps<<" leaps "<<o.leaps<<"\n";
+        if(o.both)bad+=" "+name+" hats;";if(o.wide*25>o.chords)bad+=" "+name+" hands;";if(o.far*25>o.moves)bad+=" "+name+" strings;";if(o.grind*250>o.beats)bad+=" "+name+" strings against the hands;";if(o.leaps*50>o.steps)bad+=" "+name+" bass;";if(o.struck*100>o.chords)bad+=" "+name+" tune;";}
+    require(bad.empty(),"the parts can be played by people:"+bad);
+}
 int main(){try{
-    afroKits();machineTurns();jackinDrops();aloneAsInTheSong();everySongItsOutline();
+    peoplePlayIt();afroKits();machineTurns();jackinDrops();aloneAsInTheSong();everySongItsOutline();
     Tally all;std::vector<std::future<Tally>> work;
     for(int lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[lane]{Tally t;for(int g=lane;g<numGenres;g+=4)t+=listen(g);return t;}));
     for(auto& w:work)all+=w.get();
