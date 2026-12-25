@@ -75,7 +75,7 @@ static Tally listen(int genre){
 // EVERY AFRO SONG HAS ITS OWN DRUMS: half of them had the same clap and all of them the same open hat. Over forty-eight new songs, the first two
 // bars of the first drop: no backbeat returns in more than one song out of five, the snare takes part, no 16th of the congas is everybody's; the last drop claps with both hands.
 static void afroKits(){
-    constexpr int songs=48;std::vector<Project> made(songs);std::vector<std::future<void>> work;
+    static constexpr int songs=48;std::vector<Project> made(songs);std::vector<std::future<void>> work;
     for(int lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[&made,lane]{for(int i=lane;i<songs;i+=4){auto p=newProject(afroHouseGenre);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);made[(size_t)i]=std::move(p);}}));
     for(auto& w:work)w.get();
     std::map<std::string,int> backbeats;std::map<long,int> hands;int full=0,snares=0,both=0,returns=0,renewed=0,level=0;
@@ -101,14 +101,14 @@ static void afroKits(){
 }
 // THE MACHINES TOO: every Techno and Electro song answered every other bar of its drop with the same snare and turned the phrase with the same four strokes.
 static void machineTurns(){
-    for(int genre:{technoGenre,electroHouseGenre}){std::map<std::string,int> snares;std::vector<std::future<std::string>> work;constexpr int songs=24;
+    for(int genre:{technoGenre,electroHouseGenre}){std::map<std::string,int> snares;std::vector<std::future<std::string>> work;static constexpr int songs=24;
         for(int i=0;i<songs;++i)work.push_back(std::async(std::launch::async,[genre,i]{auto p=newProject(genre);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);const int first=sectionOf(p,Section::drop);std::string x(64,'.');for(long k:strokes(p,5,first,0,4))x[(size_t)k]='x';return x;}));
         int most=0;for(auto& w:work)most=std::max(most,++snares[w.get()]);std::cout<<"SNARE of "<<genres()[(size_t)genre]<<": "<<snares.size()<<" figures in "<<songs<<" songs, the commonest in "<<most<<"\n";
         require(snares.size()>=8&&most*4<=songs,"every "+genres()[(size_t)genre]+" song has its own snare");}
 }
 // JACKIN': THE DROP OPENS THE HATS. The open hat struck the same off-beats in the verse, in the drop and in the last drop of every song.
 static void jackinDrops(){
-    std::vector<std::future<int>> work;constexpr int songs=24;
+    std::vector<std::future<int>> work;static constexpr int songs=24;
     for(int i=0;i<songs;++i)work.push_back(std::async(std::launch::async,[i]{auto p=newProject((int)Genre::jackinHouse);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);
         const int verse=sectionOf(p,Section::main),first=sectionOf(p,Section::drop);int last=first;for(int s=0;s<(int)p.sections.size();++s)if(p.sections[(size_t)s].type==Section::drop)last=s;
         const auto a=strokes(p,9,verse,0,4),b=strokes(p,9,first,0,4),c=strokes(p,9,last,0,4);return (a.size()<b.size()?1:0)+(last!=first&&c!=b?2:0)+(last==first?4:0);}));
