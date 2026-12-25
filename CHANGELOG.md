@@ -1,5 +1,23 @@
 # Changelog — Fase Groove Arranger
 
+## 0.119.0
+
+Chords have a rhythm of their own, and the bass follows them.
+
+**Music**
+
+- **Chords no longer always last one bar.** In the house styles with four chords in the chorus, about one song in three changes its pace: the first chord holds for two bars, a long one leans on a short one, or the last bar has two. In other songs it is the last chorus that hurries its ending.
+- **A still verse, a moving chorus.** In some songs the verse stays on two long chords and the chorus changes twice as fast.
+- **The bass plays the second chord of the bar too.** In Afro House it was nearly always silent there, or stayed on the notes of the first. Now it plays the root almost every time. In one song out of four it may hold the tonic on purpose.
+- **Guitar and pad no longer strike a semitone away from the other parts.** It happened often in Funky & Disco and Jackin’: the guitar played the seventh while the piano or the melody struck the tonic. Now the seventh becomes a sixth, or the nearest note of the chord.
+- **Latin House has more choruses**, with the cadences of the montuno. The hook is easier to recognise when it returns.
+
+**App**
+
+- The ruler writes a chord that lasts two bars once, instead of repeating it at every bar.
+
+Songs you have already saved do not change until you regenerate them.
+
 ## 0.118.0
 
 Every song has more of its own: the chords of the chorus, the build-ups, the openings, the claps.

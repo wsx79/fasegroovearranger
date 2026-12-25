@@ -370,6 +370,7 @@ std::string chordHeardInClip(const std::vector<Note>&, double from, double to, i
 std::string chordHeardInClip(const std::vector<Note>&, double from, double to, int key, int scale, const std::string& fallback, const std::string& preferred);
 // One chord cell at `beat`, clipped to the section, using the same harmony as chordNameAt.
 void chordCell(const Project&, double beat, double& start, double& end, std::string& name);
+void chordSpan(const Project&, double beat, double& start, double& end, std::string& name);   // the same, with a chord that lasts several slots as one (two bars at most, so that a drone still shows its name)
 sgk::GrooveSettings pianoEngineSettings(const Project&,int track,std::uint32_t seed,std::uint32_t motifSeed=0,const Clip* clip=nullptr);
 void setPianoPattern(EngineOptions&,const sgk::GroovePattern&);
 void applyPianoIntention(Project&,int track,int intention,bool keepRhythm,bool keepHarmony,std::uint32_t seed);

@@ -127,11 +127,21 @@ static void aloneAsInTheSong(){
 }
 // THE REST OF THE SONG IS ITS OWN TOO. The loop of the drop was different in every song; what stands around it was not: the chords of the refrain were seven in thirty-two songs, the drums
 // opened, broke, climbed and left in the same way, the clap was the same one. Twenty-four new songs of each style, counted by what a listener would call the same.
-struct Outline{std::string refrain,clap,intro,outro,lift,lift2,breaks,breaks2;bool minor=false;int held=0,ground=0;};
+struct Outline{std::string refrain,clap,intro,outro,lift,lift2,breaks,breaks2,pace;bool minor=false,rides=false;int held=0,ground=0,struck=0,turns=0,told=0;};
 static Outline outline(int genre,int i){
     auto p=newProject(genre);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);Outline o;o.minor=sgk::scaleIsMinor(p.settings.scale);const int drop=sectionOf(p,Section::drop);
     const auto figure=[&](std::initializer_list<int> lanes,int si,int from,int to){std::string x;for(int ti:lanes){for(long k:strokes(p,ti,si,from,to))x+=std::to_string(k)+",";x+=";";}return x;};
     {const auto h=activeHarmony(p,drop);for(int k=0;k<h.chordCount;++k)o.refrain+=std::to_string(h.degrees[(size_t)k])+"/"+std::to_string(h.freeChords[(size_t)k])+" ";o.refrain+=std::to_string(h.scale);}
+    // how long the chords last: in the refrain, and in the first verse against it
+    const auto pace=[&](int si){const auto h=activeHarmony(p,si);std::string x;int run=0;const int n=std::clamp(h.chordCount,1,8);for(int k=0;k<n;++k){run+=h.chordSteps;if(k+1<n&&h.degrees[(size_t)k]==h.degrees[(size_t)k+1]&&h.freeChords[(size_t)k]==h.freeChords[(size_t)k+1])continue;x+=std::to_string(run/4)+"+";run=0;}return x;};
+    o.pace=pace(drop);{const int verse=sectionOf(p,Section::main);o.rides=verse>=0&&pace(verse)=="8+8+"&&o.pace!="8+8+";}
+    // where the chord changes on beat three the bass says the new root (the tonic held below is Afro House's own); and no hand of the band strikes a semitone with another
+    if(!isElectronicGenre(genre)&&genre!=(int)Genre::latinHouse)for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;const auto h=activeHarmony(p,si);if((type!=Section::main&&type!=Section::drop)||h.chordSteps!=8||p.tracks[1].clips[(size_t)si].notes.empty())continue;
+        for(int bar=0;bar<p.sections[(size_t)si].bars;++bar){const double at=p.sectionStart(si)+bar*4+2;const auto now=chordAtBeat(h,at+.05),was=chordAtBeat(h,at-.05);if(now.rootPc==was.rootPc)continue;++o.turns;
+            for(const auto& n:p.tracks[1].clips[(size_t)si].notes)if(n.start>bar*4+1.4&&n.start<bar*4+3.15&&((n.pitch-now.rootPc)%12==0||(genre==(int)Genre::afroHouse&&(n.pitch-p.settings.key)%12==0))){++o.told;break;}}}
+    if(!isElectronicGenre(genre))for(int si=0;si<(int)p.sections.size();++si){const auto step=[](const Note& n){return (long)std::floor(n.start*4+.36);};
+        for(int a:{3,2})for(int b:{1,leadTrack,0})for(const auto& m:p.tracks[(size_t)a].clips[(size_t)si].notes)for(const auto& n:p.tracks[(size_t)b].clips[(size_t)si].notes){const int d=std::abs(m.pitch-n.pitch);if((d!=1&&d!=13)||step(m)!=step(n))continue;
+            const auto ch=chordAtBeat(activeHarmony(p,si),p.sectionStart(si)+m.start+.05);if(ch.third==3&&((std::min(m.pitch,n.pitch)-ch.rootPc)%12+12)%12==2)continue;++o.struck;}}
     // who plays, four bars at a time: an edge of the song is the order in which the hands come in and leave, not the ghosts of a shaker
     const auto who=[&](int si,int from,int bars){std::string x;for(int at=0;at<2;++at)for(int ti=5;ti<16;++ti)x+=strokes(p,ti,si,from+at*bars,from+(at+1)*bars).size()>=2?'x':'.';return x;};
     o.clap=figure({6},drop,0,2);if(o.clap==";")o.clap=figure({5},drop,0,2);   // (where the clap is silent the snare has the backbeat)
@@ -146,23 +156,24 @@ static Outline outline(int genre,int i){
     return o;
 }
 static void everySongItsOutline(){
-    static constexpr int songs=24;struct Style{Genre genre;int refrains,claps,edges,lifts,breaks,minor;};   // the least number of different ones in twenty-four songs (0: not asked)
-    static constexpr Style styles[]{{Genre::pianoHouse,14,8,7,16,0,4},{Genre::soulful,14,8,7,16,0,4},{Genre::gospel,14,8,7,16,0,0},{Genre::discoHouse,14,8,7,16,0,0},{Genre::ninetiesHouse,14,8,7,16,0,4},{Genre::danceStabs,14,8,7,16,0,0},
-        {Genre::jackinHouse,14,8,7,0,0,0},{Genre::deepHouse,0,8,7,16,0,0},{Genre::latinHouse,0,8,0,0,0,0},{Genre::techno,0,0,7,0,8,0},{Genre::electroHouse,0,0,7,0,8,0}};
+    static constexpr int songs=24;struct Style{Genre genre;int refrains,claps,edges,lifts,breaks,minor,paces=0;};   // the least number of different ones in twenty-four songs (0: not asked)
+    static constexpr Style styles[]{{Genre::pianoHouse,14,8,7,16,0,4,3},{Genre::soulful,14,8,7,16,0,4,3},{Genre::gospel,14,8,7,16,0,0,3},{Genre::discoHouse,14,8,7,16,0,0,3},{Genre::ninetiesHouse,14,8,7,16,0,4,3},{Genre::danceStabs,14,8,7,16,0,0,3},
+        {Genre::jackinHouse,14,8,7,0,0,0,3},{Genre::deepHouse,0,8,7,16,0,0},{Genre::latinHouse,14,8,0,0,0,0},{Genre::afroHouse,0,0,0,0,0,0},{Genre::techno,0,0,7,0,8,0},{Genre::electroHouse,0,0,7,0,8,0}};
     static constexpr int count=(int)(sizeof(styles)/sizeof(styles[0]));std::vector<Outline> made((size_t)(count*songs));std::vector<std::future<void>> work;
     for(int lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[&made,lane]{for(int k=lane;k<(int)made.size();k+=4)made[(size_t)k]=outline((int)styles[k/songs].genre,k%songs);}));
     for(auto& w:work)w.get();
-    std::string bad;int held=0,ground=0;
-    for(int g=0;g<count;++g){const auto& st=styles[g];std::map<std::string,int> refrain,clap,intro,outro,lift,pause;int minor=0,twice=0;
-        for(int i=0;i<songs;++i){const auto& o=made[(size_t)(g*songs+i)];++refrain[o.refrain];++clap[o.clap];++intro[o.intro];++outro[o.outro];++lift[o.lift];++pause[o.breaks];minor+=o.minor;twice+=(!o.lift2.empty()&&o.lift2==o.lift)||(st.breaks&&!o.breaks2.empty()&&o.breaks2==o.breaks);held+=o.held;ground+=o.ground;}
+    std::string bad;int held=0,ground=0,struck=0,turns=0,told=0;
+    for(int g=0;g<count;++g){int rides=0;std::map<std::string,int> pace;const auto& st=styles[g];std::map<std::string,int> refrain,clap,intro,outro,lift,pause;int minor=0,twice=0;
+        for(int i=0;i<songs;++i){const auto& o=made[(size_t)(g*songs+i)];++refrain[o.refrain];++clap[o.clap];++intro[o.intro];++outro[o.outro];++lift[o.lift];++pause[o.breaks];minor+=o.minor;twice+=(!o.lift2.empty()&&o.lift2==o.lift)||(st.breaks&&!o.breaks2.empty()&&o.breaks2==o.breaks);held+=o.held;ground+=o.ground;struck+=o.struck;turns+=o.turns;told+=o.told;rides+=o.rides;++pace[o.pace];}
         const auto most=[](const std::map<std::string,int>& m){int n=0;for(const auto& x:m)n=std::max(n,x.second);return n;};const auto name=genres()[(size_t)(int)st.genre];
-        std::cout<<"OUTLINE of "<<name<<": refrains "<<refrain.size()<<" (the commonest in "<<most(refrain)<<"), claps "<<clap.size()<<" ("<<most(clap)<<"), openings "<<intro.size()<<" ("<<most(intro)<<"), closings "<<outro.size()<<" ("<<most(outro)<<"), lifts "<<lift.size()<<" ("<<most(lift)<<"), breaks "<<pause.size()<<" ("<<most(pause)<<"); in a minor key "<<minor<<"; the same lift or break twice in "<<twice<<"\n";
+        std::cout<<"OUTLINE of "<<name<<": refrains "<<refrain.size()<<" (the commonest in "<<most(refrain)<<"), claps "<<clap.size()<<" ("<<most(clap)<<"), openings "<<intro.size()<<" ("<<most(intro)<<"), closings "<<outro.size()<<" ("<<most(outro)<<"), lifts "<<lift.size()<<" ("<<most(lift)<<"), breaks "<<pause.size()<<" ("<<most(pause)<<"); in a minor key "<<minor<<", chord rhythms "<<pace.size()<<" ("<<most(pace)<<"), a verse that rides in "<<rides<<"; the same lift or break twice in "<<twice<<"\n";
         const auto ask=[&](const char* what,const std::map<std::string,int>& m,int least){if(least&&((int)m.size()<least||most(m)*2>songs))bad+=" "+name+" "+what+";";};
-        ask("refrain",refrain,st.refrains);ask("clap",clap,st.claps);ask("opening",intro,st.edges);ask("closing",outro,st.edges);ask("lift",lift,st.lifts);ask("break",pause,st.breaks);
+        ask("refrain",refrain,st.refrains);ask("clap",clap,st.claps);ask("opening",intro,st.edges);ask("closing",outro,st.edges);ask("lift",lift,st.lifts);ask("break",pause,st.breaks);if((int)pace.size()<st.paces||(st.paces&&(rides<2||rides*2>songs)))bad+=" "+name+" chord rhythm;";
         if(st.minor&&(minor<st.minor||minor>songs-st.minor))bad+=" "+name+" keys;";if(st.lifts&&twice*8>songs)bad+=" "+name+" says the same lift or break twice;";}
-    std::cout<<"HANDS a semitone held by the guitar or the pad "<<held<<" times in "<<count*songs<<" songs, against the bass of a lift "<<ground<<"\n";
+    std::cout<<"HANDS a semitone held by the guitar or the pad "<<held<<" times in "<<count*songs<<" songs, against the bass of a lift "<<ground<<"; struck with another part "<<struck<<" times\n"<<"TURNS the bass says "<<told<<" of "<<turns<<" chords that begin on beat three\n";
     require(bad.empty(),"every song has its own outline:"+bad);
-    require(held*20<=count*songs&&ground==0,"two hands do not hold a semitone");
+    require(held*20<=count*songs&&ground==0,"two hands do not hold a semitone");require(struck<=count*songs,"the guitar and the pad do not strike a semitone with another part");
+    require(turns>400&&told*10>=turns*9,"the bass says the second chord of a bar");
 }
 int main(){try{
     afroKits();machineTurns();jackinDrops();aloneAsInTheSong();everySongItsOutline();

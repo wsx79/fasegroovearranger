@@ -1,5 +1,23 @@
 # Novità — Fase Groove Arranger
 
+## 0.119.0
+
+Gli accordi hanno un loro ritmo, e il basso li segue.
+
+**Musica**
+
+- **Gli accordi non durano più sempre una battuta.** Negli stili house con quattro accordi nel ritornello, circa un brano su tre cambia passo: il primo accordo tiene due battute, uno lungo si appoggia su uno corto, oppure l’ultima battuta ne ha due. In altri brani è l’ultimo ritornello ad affrettare la chiusura.
+- **Strofa ferma, ritornello che si muove.** In alcuni brani la strofa sta su due accordi lunghi e il ritornello cambia al doppio della velocità.
+- **Il basso suona anche il secondo accordo della battuta.** In Afro House quasi sempre taceva o restava sulle note del primo. Ora suona la fondamentale quasi ogni volta. In un brano su quattro può tenere apposta la tonica.
+- **Chitarra e pad non battono più a un semitono dalle altre parti.** In Funky & Disco e Jackin’ capitava spesso: la chitarra suonava la settima mentre piano o melodia battevano la tonica. Ora la settima diventa sesta, o la nota più vicina dell’accordo.
+- **Latin House ha più ritornelli**, con le cadenze del montuno. L’hook si riconosce meglio quando torna.
+
+**Programma**
+
+- Il righello scrive una volta sola un accordo che dura due battute, invece di ripeterlo a ogni battuta.
+
+I brani già salvati non cambiano finché non li rigeneri.
+
 ## 0.118.0
 
 Ogni brano ha di più di suo: gli accordi del ritornello, le salite, le aperture, i clap.

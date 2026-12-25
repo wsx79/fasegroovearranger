@@ -34,6 +34,11 @@ inline void verify(){
     using namespace fga;
     {auto p=fixture(0);p.sections[1].bars=8;p.settings.chordSteps=64;p.sections[1].harmony.enabled=false;p.normalise();
         for(double beat:{4.,15.,16.,20.,31.,32.}){double a,b;std::string name;chordCell(p,beat,a,b,name);check(a<=beat&&b>beat,"ruler chord cell contains the inspected beat");check(name==chordNameAt(p,beat),"ruler harmony matches played harmony at non-aligned section starts");{const double from=p.sectionStart(p.sectionAtBeat(beat));check(b<=std::min(from+(std::floor((beat-from)/16)+1)*16,p.sectionStart(2)),"ruler stops at the chord boundary, counted from the section start as the parts play it");}}}
+    // the ruler writes a chord that lasts several slots once, wherever it is asked, and a drone every two bars
+    {auto p=fixture(0);p.sections[1].bars=8;p.sections[1].harmony.enabled=false;auto& h=p.settings;h.chordSteps=16;h.chordCount=4;h.degrees={0,0,3,4,0,0,0,0};h.freeChords.fill(-1);p.normalise();const double from=p.sectionStart(1);
+        const auto lengths=[&]{std::string x;double at=from;while(at<p.sectionStart(2)-1e-9){double a,b;std::string name;chordSpan(p,at,a,b,name);if(std::abs(a-at)>1e-9||b<=a)return std::string("gap");for(double q=a+.3;q<b;q+=.7){double c,d;std::string other;chordSpan(p,q,c,d,other);if(c!=a||d!=b||other!=name||other!=chordNameAt(p,q))return std::string("moves");}x+=std::to_string((int)std::lround(b-a))+" ";at=b;}return x;};
+        check(lengths()=="8 4 4 8 4 4 ","the ruler joins a chord held for two bars");h.chordCount=2;p.normalise();check(lengths()=="8 8 8 8 ","the ruler names a drone every two bars");
+        h.chordCount=4;h.chordSteps=8;h.degrees={0,0,0,4,0,0,0,0};p.normalise();check(lengths()=="6 2 6 2 6 2 6 2 ","the ruler joins the half bars of a long chord");}
     for(int genre=0;genre<numGenres;++genre){
         const auto base=fixture(genre);
         for(int track:{0,1,2,3,leadTrack})for(int mode:{0,1,2,5})for(int key=0;key<12;++key)for(double start:{0.,1.25})for(double phase:{0.,1.25,2.75}){

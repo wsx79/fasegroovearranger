@@ -571,14 +571,23 @@ inline void verifyBand(){
         check(guitar==song.tracks[3].clips,"return stable on guitar Apply");
     }
     {
-        auto song=newProject(latinHouseGenre);
-        generate(song,Scope::song,0,0,831991);
-        bool linked=false;
+        // (how many leaps there are to link depends on the chords of the song: read over several songs, not at one note of one of them)
+        int linked=0;auto song=newProject(latinHouseGenre);
+        for(unsigned seed:{2u,4u,10u,831991u}){
+            song=newProject(latinHouseGenre);generate(song,Scope::song,0,0,seed);
+            for(int i=0;i<int(song.sections.size());++i){
+                if(song.sections[i].type!=Section::drop||song.sections[i].bars<16)continue;
+                const auto& notes=song.tracks[1].clips[i].notes;std::map<int,int> first;
+                for(const auto& n:notes)first[int(std::lround(n.start*4))]=n.pitch;
+                for(size_t k=1;k+1<notes.size();++k){
+                    const int at=int(std::lround(notes[k].start*4));if(at<128||!first.count(at-128))continue;
+                    const int before=notes[k-1].pitch,after=notes[k+1].pitch,now=notes[k].pitch,was=first[at-128];
+                    if(was==before&&now!=was&&std::abs(after-before)>=7&&(now-before)*(now-after)<0)++linked;
+                }
+            }
+        }
         const auto bass=song.tracks[1].clips;
-        for(int i=0;i<int(bass.size());++i)
-            for(const auto& n:bass[i].notes)
-                if(std::lround((song.clipStart(1,i)+n.start)*4)==57*16+12 && n.pitch==53)linked=true;
-        check(linked,"tumbao links a leap without moving its attack");
+        check(linked>=6,"tumbao links a leap without moving its attack");
         generate(song,Scope::track,1,0,0);
         check(bass==song.tracks[1].clips,"tumbao stable on bass Apply");
     }

@@ -1210,6 +1210,14 @@ void chordCell(const Project& p,double beat,double& start,double& end,std::strin
     const double secEnd=p.sectionStart(sec+1);const double next=secStart+(cell+1)*chordBeats;end=secEnd>start?std::min(next,secEnd):next;
     if(end<=start)end=start+chordBeats;name=chordNameAt(p,start);
 }
+void chordSpan(const Project& p,double beat,double& start,double& end,std::string& name){
+    chordCell(p,beat,start,end,name);const int sec=p.sectionAtBeat(std::max(0.,beat));const auto harmony=resolveSectionHarmony(p,sec);
+    const double size=std::max(.25,harmony.chordSteps*.25),from=p.sectionStart(sec),to=p.sectionStart(sec+1);const int n=std::clamp(harmony.chordCount,1,8),widest=std::max(1,(int)(8/size)),cell=(int)std::floor((start-from)/size+1e-6);
+    const auto same=[&](int k){return from+k*size<to-1e-9&&sgk::chordName(chordAtBeat(harmony,from+k*size),harmony.key,harmony.scale)==name;};   // (from the start of the run: the spans do not move with the point that is asked)
+    int first=cell;while(first>0&&cell-first<n&&same(first-1))--first;if(cell-first>=n)first=0;   // (every slot the same: one chord for the whole section)
+    first+=(cell-first)/widest*widest;int last=cell+1;while(last-first<widest&&same(last))++last;
+    start=from+first*size;end=std::max(end,std::min(to,from+last*size));
+}
 namespace {
 // Entrances measured on a 32-bar club intro. The outro reverses these layers.
 // Shorter intros scale in complete eight-bar phrases. Rhythmic identities still
@@ -1885,6 +1893,14 @@ static constexpr Refrain refrains[]{
     {2,false,{0,5,2,6}},{2,false,{0,6,5,6}},{2,false,{0,3,5,6}},{2,false,{0,2,6,3}},{2,false,{0,6,3,5}},{2,false,{0,3,6,2}},{2,false,{0,4,5,3}},{2,false,{0,5,6,0}},{2,false,{0,2,3,5}},{2,false,{0,5,3,6}},{2,false,{0,3,6,5}},
     {2,true,{0,5,3,131}},{2,true,{0,3,5,131}},{2,true,{0,6,5,131}},{2,true,{0,2,3,131}},
     {3,false,{0,6,3,0}},{3,false,{0,6,3,6}},{3,false,{0,4,6,3}},{3,false,{0,3,6,3}},{3,false,{0,1,6,3}},{3,false,{0,4,3,6}},{3,false,{0,3,0,6}},{3,false,{0,1,3,6}},{3,false,{0,6,4,3}},{3,false,{0,5,6,3}}};
+// The turns of a montuno, two chords a bar: its own table gave a song seven phrases, half of them closing on the tonic they had started from. The minor ones come home by
+// the dominant seventh of the clave styles (the falling i-VII-VI-V among them), the major ones by a ii-V or by the seventh that leads to the second degree.
+static constexpr Refrain montunoTurns[]{
+    {0,false,{0,3,4,3}},{0,false,{0,2,1,4}},{0,false,{0,4,3,4}},{0,false,{0,5,3,4}},{0,false,{0,1,3,4}},{0,false,{0,3,4,5}},{0,false,{0,133,1,4}},{0,false,{0,2,3,4}},{0,false,{0,1,4,3}},
+    {2,false,{0,5,3,131}},{2,false,{0,3,5,131}},{2,false,{0,6,5,131}},{2,false,{0,2,3,131}},{2,false,{0,131,0,3}},{2,false,{0,3,6,2}},{2,false,{0,6,3,131}},{2,false,{0,5,6,131}},
+    {3,false,{0,6,3,6}},{3,false,{0,4,6,3}},{3,false,{0,1,6,3}},{3,false,{0,3,0,6}},{3,false,{0,6,4,3}},{3,false,{0,3,4,3}},{3,false,{0,1,3,6}},
+    {6,false,{0,5,3,4}},{6,false,{0,3,5,4}},{6,false,{0,3,0,4}},{6,false,{0,4,3,4}},{6,false,{0,5,0,4}},{6,false,{0,4,5,4}},
+    {9,false,{0,3,0,4}},{9,false,{0,4,3,4}},{9,false,{0,3,4,3}},{9,false,{0,2,3,4}}};
 static void sectionHarmonies(Project& p,std::uint32_t seed){
     const auto& s=p.settings;if(isElectronicGenre(s.genre))return;
     const bool loop=s.genre==deepHouseGenre||s.genre==(int)Genre::afroHouse||s.genre==(int)Genre::chill;
@@ -1913,8 +1929,9 @@ static void sectionHarmonies(Project& p,std::uint32_t seed){
             if(std::none_of(fit.begin(),fit.end(),[&](const Settings& d){return sameHarmony(d,*tonic);}))fit.push_back(*tonic);};
         for(int id:choices){Settings answer=s;chooseProgression(answer,id);offer(answer);}
         const bool sung=chorus||s.genre==(int)Genre::pianoHouse||s.genre==(int)Genre::ninetiesHouse||s.genre==(int)Genre::discoHouse||s.genre==(int)Genre::pianoJack;
-        if(s.genre!=latinHouseGenre)for(const auto& row:refrains){if(row.scale!=s.scale||(row.colour&&!sung))continue;Settings answer=s;answer.chordCount=4;answer.freeChords.fill(-1);
-            for(size_t k=0;k<4;++k){answer.degrees[k]=row.chords[k]<100?row.chords[k]:0;if(row.chords[k]>=100)answer.freeChords[k]=row.chords[k]-100;}offer(answer);}
+        const auto turnsOf=[&](const Refrain& row){if(row.scale!=s.scale||(row.colour&&!sung))return;Settings answer=s;answer.chordCount=4;answer.freeChords.fill(-1);
+            for(size_t k=0;k<4;++k){answer.degrees[k]=row.chords[k]<100?row.chords[k]:0;if(row.chords[k]>=100)answer.freeChords[k]=row.chords[k]-100;}offer(answer);};
+        if(s.genre==latinHouseGenre)for(const auto& row:montunoTurns)turnsOf(row);else for(const auto& row:refrains)turnsOf(row);
         std::vector<std::pair<std::uint32_t,size_t>> order;for(size_t n=0;n<fit.size();++n)order.push_back({mix(first+(std::uint32_t)n*0x9e3779b1U),n});std::sort(order.begin(),order.end());
         // (the sung styles, Latin and every other song of the rest: the second chorus opens on the same two chords, so the hook comes back as it was and only its way home is new)
         const bool latin=s.genre==latinHouseGenre,returns=chorus||latin||(mix(seed^0x6c44198cU)&1U);bool kept=false;
@@ -1931,6 +1948,24 @@ static void sectionHarmonies(Project& p,std::uint32_t seed){
             Settings way=d;const auto turn=[&](int a,int fa,int b,int fb){way.degrees[2]=a;way.freeChords[2]=fa;way.degrees[3]=b;way.freeChords[3]=fb;};if(s.scale==0)turn(3,-1,4,-1);else if(s.scale==2)turn(3,-1,0,31);else if(s.scale==1||s.scale==3)turn(6,-1,3,-1);else continue;
             for(const auto& [dice,n]:order){const auto& other=fit[n];if(other.chordCount==4&&alike(other,d,0)&&alike(other,d,1)&&!alike(other,d,3)){way=other;break;}}
             if(alike(way,d,2)&&alike(way,d,3))continue;for(int k=0;k<4;++k)slot(4+k,k<2?d:way,k);d=two;}
+        // HOW LONG A CHORD LASTS: every refrain changed chord once a bar. In half of the songs of one sentence its four chords fall otherwise: the first held two bars and
+        // two quicker ones after it; a long chord and a short one that leans into the next; or a last bar with two chords, the second of them the way home. All the
+        // refrains of a song keep one step, so the hook comes back over the same opening; in some of the even ones the later refrain hurries its last bar.
+        if(!latin&&!drops.empty()&&std::all_of(drops.begin(),drops.end(),[](const Settings& d){return d.chordCount==4&&d.chordSteps==16;})){
+            const auto root=[&](const Settings& d,int slot){return chordAtBeat(d,d.harmonyOrigin+slot*d.chordSteps*.25+.01).rootPc;};
+            const auto take=[](Settings& to,int at,const Settings& from,int slot){to.degrees[(size_t)at]=from.degrees[(size_t)slot];to.freeChords[(size_t)at]=from.freeChords[(size_t)slot];};
+            const auto halves=[&](const Settings& d,const int (&at)[8]){Settings x=d;x.chordCount=8;x.chordSteps=8;for(int k=0;k<8;++k)take(x,k,d,at[k]);return x;};
+            const auto held=[&](const Settings& d)->std::optional<Settings>{Settings x=d;take(x,1,d,0);if(root(d,0)==root(d,2)||root(d,2)==root(d,3)){if(root(d,1)==root(d,3)||root(d,0)==root(d,1))return std::nullopt;take(x,2,d,1);}return x;};
+            const auto leaning=[&](const Settings& d)->std::optional<Settings>{if(root(d,0)==root(d,1)||root(d,2)==root(d,3)||root(d,1)==root(d,2))return std::nullopt;return halves(d,{0,0,0,1,2,2,2,3});};
+            const auto turning=[&](const Settings& d)->std::optional<Settings>{Settings x=halves(d,{0,0,1,1,2,2,3,3});const bool modal=s.scale==1||s.scale==3;const int home=root(d,0),way=(home+(modal?10:7))%12;   // the dominant, or the major flat seventh of the modes without one
+                if(root(d,3)!=way){x.degrees[7]=modal?6:4;x.freeChords[7]=modal?(s.scale==1?10:-1):24+7;}
+                else{int before=-1;for(int degree:{s.scale==0?1:3,s.scale==0?3:5}){Settings trial=x;trial.degrees[6]=degree;trial.freeChords[6]=-1;const auto ch=chordAtBeat(trial,trial.harmonyOrigin+12.01);if(ch.fifth==7&&ch.rootPc!=root(d,2)&&ch.rootPc!=way){before=degree;break;}}
+                    if(before<0)return std::nullopt;x.degrees[6]=before;x.freeChords[6]=-1;}
+                return root(x,6)==root(x,7)?std::nullopt:std::optional<Settings>(x);};
+            const auto draw=mix(seed^0x2f9be6ccU)%8;std::vector<Settings> stepped;
+            if(draw>=4){for(const auto& d:drops){const auto x=draw==4?held(d):draw==5?leaning(d):turning(d);if(x)stepped.push_back(*x);}if(stepped.size()==drops.size())drops=stepped;}
+            else if(draw<2&&drops.size()>1)if(const auto x=turning(drops.back()))drops.back()=*x;
+        }
     }
     // one phrase only: the later drop keeps it with another cadence (its last chord becomes IV, or vi)
     if(drops.size()==1&&drops.front().chordCount>=3){Settings again=drops.front();const size_t last=(size_t)(again.chordCount-1);again.degrees[last]=again.degrees[last]==3?5:3;again.freeChords[last]=-1;if(!sameHarmony(again,s)&&!sameHarmony(again,drops.front()))drops.push_back(again);}
@@ -1941,7 +1976,7 @@ static void sectionHarmonies(Project& p,std::uint32_t seed){
     auto breakPhrase=[&](const Settings& source,int previousRoot){
         Settings result=source;
         const int count=std::clamp(source.chordCount,1,8);
-        const int middle=count>=4?2:count-1;
+        const int middle=count==8&&source.chordSteps==8&&s.chordSteps==16?4:count>=4?2:count-1;   // (the third chord of the refrain, whatever its step)
         auto root=[&](int slot){return chordAtBeat(source,source.harmonyOrigin+slot*source.chordSteps*.25+.01).rootPc;};
         const int anchor=root(0);
         int second=middle;
@@ -1981,10 +2016,14 @@ static void sectionHarmonies(Project& p,std::uint32_t seed){
     // return: the last chord becomes the dominant of the chord that opens it (Gospel and Neo Soul may slide in from a semitone above, and
     // with a major chord to reach the bar before turns too, a ii-V). Not where the style lives on a long still chord (Deep, Chill, Afro)
     // or already has its own turn (Latin), nor where the loop ends on that dominant already.
+    // THE VERSE RIDES, THE CHORUS MOVES: verse and refrain changed chord at the same pace in every song. In one song out of three with a four-chord loop the verses lean on two chords of the loop,
+    // two bars each, and the refrain moves twice as fast. (Not under a refrain that holds its first chord two bars: there the contrast is already the other way.)
+    const bool rides=!loop&&s.genre!=latinHouseGenre&&s.chordCount==4&&s.chordSteps==16&&mix(seed^0x5ab7c3d1U)%3==0&&(drops.empty()||drops.front().chordCount!=4||chordAtBeat(drops.front(),drops.front().harmonyOrigin+.01).rootPc!=chordAtBeat(drops.front(),drops.front().harmonyOrigin+4.01).rootPc);
+    const Settings verse=rides?breakPhrase(s,-1):s;
     const auto grown=[&]()->std::optional<Settings>{
-        const int n=std::clamp(s.chordCount,1,8);const int size=n<=4?2*n:n;if(loop||s.genre==latinHouseGenre||n<2||s.chordSteps*size>128)return std::nullopt;   // (a loop of five chords or more is a sentence already: only its last chord turns)
-        const auto at=[&](int slot){return chordAtBeat(s,s.harmonyOrigin+slot*s.chordSteps*.25+.01);};const auto home=at(0),last=at(n-1);const int fifth=(home.rootPc+7)%12;
-        if(last.rootPc==fifth&&last.third==4)return std::nullopt;Settings out=s;out.chordCount=size;for(int i=0;i<size;++i){out.degrees[(size_t)i]=s.degrees[(size_t)(i%n)];out.freeChords[(size_t)i]=s.freeChords[(size_t)(i%n)];}
+        const int n=std::clamp(verse.chordCount,1,8);const int size=n<=4?2*n:n;if(loop||s.genre==latinHouseGenre||n<2||verse.chordSteps*size>128)return std::nullopt;   // (a loop of five chords or more is a sentence already: only its last chord turns)
+        const auto at=[&](int slot){return chordAtBeat(verse,verse.harmonyOrigin+slot*verse.chordSteps*.25+.01);};const auto home=at(0),last=at(n-1);const int fifth=(home.rootPc+7)%12;
+        if(last.rootPc==fifth&&last.third==4)return std::nullopt;Settings out=verse;out.chordCount=size;for(int i=0;i<size;++i){out.degrees[(size_t)i]=verse.degrees[(size_t)(i%n)];out.freeChords[(size_t)i]=verse.freeChords[(size_t)(i%n)];}
         const auto relative=[&](int pc){return ((pc-s.key)%12+12)%12;};const auto dice=mix(seed^0x428a2f98U);const bool rich=s.genre==int(Genre::gospel)||s.genre==int(Genre::neoSoul);
         const bool slide=rich&&dice%3==0&&last.rootPc!=(home.rootPc+1)%12;out.freeChords[(size_t)(size-1)]=24+relative(slide?home.rootPc+1:fifth);
         if(rich&&!slide&&n>=4&&home.third==4&&(dice>>8)%2==0)out.freeChords[(size_t)(size-2)]=12+relative(home.rootPc+2);
@@ -2009,7 +2048,7 @@ static void sectionHarmonies(Project& p,std::uint32_t seed){
             store(h,phrase);
             previousBreakRoot=chordAtBeat(phrase,phrase.harmonyOrigin+phrase.chordSteps*.25+.01).rootPc;
         }else if(section.type==Section::buildup&&s.chordCount>=2)store(h,liftRoad(section.bars,lifts++));
-        else if(section.type==Section::main&&verses++>0&&grown&&section.bars*16>=grown->chordCount*grown->chordSteps)store(h,*grown);
+        else if(section.type==Section::main){if(verses++>0&&grown&&section.bars*16>=grown->chordCount*grown->chordSteps)store(h,*grown);else if(rides)store(h,verse);}
     }
 }
 void newSongHarmony(Project& p,std::uint32_t seed) {
@@ -5952,6 +5991,32 @@ static void bassOnChordTones(Project& p,const std::function<bool(int,int)>& inSc
             if(best!=n.pitch){n.pitch=best;moved=true;}}
         if(moved)tidyNotes(c,p.clipLength(1,(int)ci));}
 }
+// THE BASS SAYS THE SECOND CHORD OF THE BAR. Where the harmony moves on beat three the lines, written for a chord a bar, went on with the first chord's
+// notes or kept silent: the change was heard in the hands alone. The first stroke after the change (or the one that leans over it) takes the new root in the
+// nearest octave; where the bass is silent it strikes it once, on its own side of the beat. Afro House may hold the tonic below its two chords, in one song out of four.
+static void bassTellsTheTurn(Project& p,const std::function<bool(int,int)>& inScope){
+    if((int)p.tracks.size()<2||isElectronicGenre(p.settings.genre)||p.settings.genre==latinHouseGenre)return;   // (the tumbao anticipates its changes)
+    auto& t=p.tracks[1];if(t.locked||t.instrument=="sample"||t.engine.pattern==sgk::userPatternIndex())return;
+    const bool pedal=p.settings.genre==afroHouseGenre&&mix(p.settings.seed^0x1b873593U)%4==0;
+    for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.notes.empty()||!inScope(1,(int)ci))continue;const double at=p.clipStart(1,(int)ci),end=p.clipLength(1,(int)ci);bool moved=false;
+        std::vector<int> pitches;for(const auto& n:c.notes)pitches.push_back(n.pitch);std::nth_element(pitches.begin(),pitches.begin()+(long)pitches.size()/2,pitches.end());const int middle=pitches[pitches.size()/2];
+        int on=0,off=0;for(const auto& n:c.notes){const double inBeat=std::fmod(at+n.start+.125,1.);on+=inBeat<.25;off+=inBeat>=.5&&inBeat<.75;}
+        for(double bar=std::ceil((at-1e-6)/4.)*4.;bar-at<end-1.;bar+=4.){const double b=bar+2.-at;if(b>=end-.5)break;const int si=p.sectionAtBeat(bar+2.01);if(si<0||p.sections[(size_t)si].type==Section::buildup)continue;
+            const auto h=activeHarmony(p,si);if(h.chordSteps>8)continue;const auto ch=chordAtBeat(h,bar+2.01),was=chordAtBeat(h,bar+1.99);if(ch.rootPc==was.rootPc)continue;
+            const auto isRoot=[&](int pitch){const int pc=((pitch%12)+12)%12;return pc==((ch.rootPc%12)+12)%12||(pedal&&pc==((h.key%12)+12)%12);};
+            Note* pick=nullptr;bool said=false;double before=-99,after=99;const Note* near=nullptr;
+            for(auto& n:c.notes){if(n.start<b+1.1&&n.start>=b-.55){if(isRoot(n.pitch)&&n.start+n.length>b+.05)said=true;}
+                if(n.start<b-.1){if(n.start+n.length>b+.1&&n.start>=b-.55)pick=&n;if(n.start>before){before=n.start;near=&n;}}
+                else if(n.start<b+1.1){if(!pick||pick->start<b-.1||n.start<pick->start)pick=&n;}
+                if(n.start>=b-.1)after=std::min(after,n.start);}
+            if(said)continue;
+            const auto rootNear=[&](int pitch){int best=pitch,d=99;for(int q=pitch-7;q<=pitch+7;++q)if(((q-ch.rootPc)%12+12)%12==0&&q>=28&&q<=55&&std::abs(q-pitch)<d){d=std::abs(q-pitch);best=q;}return best;};
+            if(pick){const int q=rootNear(pick->pitch);if(q!=pick->pitch){pick->pitch=q;moved=true;}continue;}
+            if(!near||before<b-2.3||before+near->length>b+.3)continue;Note add=*near;const double grid=std::round((at+near->start)*4.)/4.-at,lean=std::clamp(near->start-grid,-.03,.05);
+            add.start=b+(off>=on||p.settings.genre==afroHouseGenre?.5:0.)+std::max(0.,lean);add.length=std::min(.42,after-add.start-.05);if(add.length<.1)continue;add.pitch=rootNear(middle);
+            c.notes.push_back(add);moved=true;std::stable_sort(c.notes.begin(),c.notes.end(),[](const Note& x,const Note& y){return x.start<y.start;});}
+        if(moved)tidyNotes(c,end);}
+}
 // The last word on semitones between parts, after every other pass (the lead's answers included): the
 // lead and the piano keep their notes; a strings note a minor second or ninth from a piano or lead note it
 // sounds with for an 8th or more moves an octave (or goes, when the chord keeps two other notes); then the
@@ -9265,18 +9330,23 @@ static void percussionAnswers(Project& p,const std::function<bool(int,int)>& fre
 // TWO HANDS NEVER HOLD A SEMITONE, on the parts as they are at the end, the bass too: the breaks are written after the pass that sets the band apart (bandDeclash), and there a guitar and a piano
 // held the third and the fourth of the chord side by side for a whole bar. One hand after the other, each against those already settled (the bass and the piano, which the guitar has already listened to and which stay as they are; then the guitar; then the pad):
 // the voice moves to the nearest tone of the chord that is free (of the melody too), or leaves a chord that has three others. The ninth beside the minor third stays: it is how a minor ninth is held.
+// NOR DO THEY STRIKE ONE: on the same 16th the shortest chop is enough to hear it. A major seventh under a tonic sung or played by another hand becomes the sixth, which keeps the chord's colour.
 static void handsApart(Project& p,const std::function<bool(int,int)>& fresh){
     // (half a beat of the grid, as it is played: a touch between an 8th and a 16th decides, never the few hundredths a performance adds or takes)
-    constexpr double together=.375;struct Held{double a,b;int pitch;bool low,tune;};std::vector<Held> settled;const auto take=[&](int ti){const auto& t=p.tracks[(size_t)ti];if(t.mute||t.instrument=="sample")return;for(size_t ci=0;ci<t.clips.size();++ci){const auto& c=t.clips[ci];if(c.loopLength>0||c.audioOffset>=0)continue;const double at=p.clipStart(ti,(int)ci);for(const auto& n:c.notes)if(n.length>=(ti==leadTrack?.2:together))settled.push_back({at+n.start,at+n.start+n.length,n.pitch,ti==1,ti==leadTrack});}
+    constexpr double together=.375;struct Held{double a,b;int pitch;bool low,tune;long step;};std::vector<Held> settled;const auto take=[&](int ti){const auto& t=p.tracks[(size_t)ti];if(t.mute||t.instrument=="sample")return;for(size_t ci=0;ci<t.clips.size();++ci){const auto& c=t.clips[ci];if(c.loopLength>0||c.audioOffset>=0)continue;const double at=p.clipStart(ti,(int)ci);for(const auto& n:c.notes)settled.push_back({at+n.start,at+n.start+n.length,n.pitch,ti==1,ti==leadTrack,gridStep(at+n.start)});}
         std::sort(settled.begin(),settled.end(),[](const Held& x,const Held& y){return x.a<y.a||(x.a==y.a&&x.pitch<y.pitch);});};
     if((int)p.tracks.size()<=leadTrack)return;take(1);take(leadTrack);take(0);
     for(int ti:{3,2}){auto& t=p.tracks[(size_t)ti];
         if(!t.locked&&t.instrument!="sample")for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(c.locked||c.loopLength>0||c.audioOffset>=0||!fresh(ti,(int)ci))continue;const double at=p.clipStart(ti,(int)ci);std::vector<size_t> gone;bool moved=false;
-            for(size_t k=0;k<c.notes.size();++k){auto& n=c.notes[k];if(n.length<together)continue;const double from=at+n.start,to=from+n.length;const int si=p.sectionAtBeat(from+.05);if(si<0)continue;
-                const auto rubs=[&](int q,bool tune){for(const auto& h:settled){if(h.a>=to)break;if(h.tune&&!tune)continue;const int d=q-h.pitch;if(std::abs(d)!=1&&!((h.low||h.tune)&&std::abs(d)==13))continue;const double x=std::max(from,h.a);if(std::min(to,h.b)-x<(h.tune?.2:together))continue;
+            for(size_t k=0;k<c.notes.size();++k){auto& n=c.notes[k];const double from=at+n.start,to=from+n.length;const long step=gridStep(from);const int si=p.sectionAtBeat(from+.05);if(si<0)continue;
+                const auto first=std::lower_bound(settled.begin(),settled.end(),from-32.,[](const Held& x,double beat){return x.a<beat;});
+                const auto rubs=[&](int q,bool tune){for(auto it=first;it!=settled.end();++it){const auto& h=*it;if(h.a>=std::max(to,from+.25))break;const int d=q-h.pitch;if(std::abs(d)!=1&&std::abs(d)!=13)continue;
+                        if(h.step==step){const auto ch=chordAtBeat(activeHarmony(p,si),from+.05);if(ch.third==3&&((std::min(q,h.pitch)-ch.rootPc)%12+12)%12==2)continue;return true;}   // struck together
+                        if((h.tune&&!tune)||n.length<together||h.b-h.a<(h.tune?.2:together)||(std::abs(d)==13&&!h.low&&!h.tune))continue;const double x=std::max(from,h.a);if(std::min(to,h.b)-x<(h.tune?.2:together))continue;
                         const auto ch=chordAtBeat(activeHarmony(p,si),x+.05);if(!h.low&&!h.tune&&ch.third==3&&((std::min(q,h.pitch)-ch.rootPc)%12+12)%12==2)continue;return true;}return false;};
                 if(!rubs(n.pitch,false))continue;const auto ch=chordAtBeat(activeHarmony(p,si),from+.05);const auto among=[&](int q){for(size_t j=0;j<c.notes.size();++j)if(j!=k&&std::abs(c.notes[j].start-n.start)<1./8.&&std::abs(c.notes[j].pitch-q)<=1)return true;return false;};
-                int best=-1;for(int way=1;way<=5&&best<0;++way)for(int q:{n.pitch-way,n.pitch+way}){const int r=((q-ch.rootPc)%12+12)%12;if(r!=0&&r!=ch.third&&r!=ch.fifth&&!(ch.seventh>0&&r==ch.seventh))continue;if(q<36||q>96||among(q)||rubs(q,true))continue;best=q;break;}
+                int best=-1;if(ch.third==4&&((n.pitch-ch.rootPc)%12+12)%12==11&&!among(n.pitch-2)&&!rubs(n.pitch-2,true))best=n.pitch-2;
+                for(int way=1;way<=5&&best<0;++way)for(int q:{n.pitch-way,n.pitch+way}){const int r=((q-ch.rootPc)%12+12)%12;if(r!=0&&r!=ch.third&&r!=ch.fifth&&!(ch.seventh>0&&r==ch.seventh))continue;if(q<36||q>96||among(q)||rubs(q,true))continue;best=q;break;}
                 if(best>=0){n.pitch=best;moved=true;continue;}
                 int others=0;for(size_t j=0;j<c.notes.size();++j)if(j!=k&&std::abs(c.notes[j].start-n.start)<1./16.&&std::find(gone.begin(),gone.end(),j)==gone.end())++others;if(others>=3)gone.push_back(k);}
             for(size_t j=gone.size();j-->0;)c.notes.erase(c.notes.begin()+(std::ptrdiff_t)gone[j]);
@@ -9288,6 +9358,7 @@ static void bandListens(Project& p,Scope scope,int track,int section,int lastCli
     const auto own=[&](int ti,int ci){return mine.count({ti,ci})>0;};
     openBelow(p,2,[&](int ti,int ci){return editableTake(p,scope,track,section,ti,ci,lastClip)&&!kept.count({ti,ci});});openBelow(p,3,own);
     machineLoop(p,scope,track,section,lastClip,1);bassUnderRiff(p,scope,track,section,lastClip);lastDropGrows(p,scope,track,section,lastClip,1);landBass(p,scope,track,section,lastClip);lastDropGrows(p,scope,track,section,lastClip,4+(int)fgd::Lane::ride);
+    bassTellsTheTurn(p,[&](int ti,int ci){return editableTake(p,scope,track,section,ti,ci,lastClip)&&!kept.count({ti,ci});});
     // where the guitar has the tune the band listens to it: the bar is given back as the guitar said it, after the passes that fit its chords to the others
     const auto theme=handOver(p);const bool tune=theme.track==3&&theme.section>=0&&own(3,theme.section);const auto ofTheme=[](const Note& n){return n.start>=16.-.09&&n.start<19.5-.09;};
     std::vector<Note> said;if(tune)for(const auto& n:p.tracks[3].clips[(size_t)theme.section].notes)if(ofTheme(n))said.push_back(n);
