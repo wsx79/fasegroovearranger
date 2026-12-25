@@ -17,6 +17,7 @@
 #include "../ThirdParty/fasegrooveguitar/Source/GuideGuitar.h"
 #include "../ThirdParty/fasegroovelead/Source/GuideLead.h"
 #include <atomic>
+#include <limits>
 #include <optional>
 #include <juce_dsp/juce_dsp.h>
 namespace fga {
@@ -419,7 +420,7 @@ private:
     void click(float* const* output,int channels,int count,double beat,bool force=false);
     struct AnalysisCapture;
     juce::Result renderExport(const Project&,const juce::File&,int,bool,std::function<bool()>,std::function<void(double)>,double*,AudioExportOptions,AnalysisCapture*);
-    void render(float* const* output,int channels,int count,double beat,int onlyTrack=-1,bool schedule=true,AnalysisCapture* analysisCapture=nullptr);
+    void render(float* const* output,int channels,int count,double beat,int onlyTrack=-1,bool schedule=true,AnalysisCapture* analysisCapture=nullptr,double until=std::numeric_limits<double>::max());   // until: nothing scheduled from there on is struck
     void applySoundAutomation(Instrument&,double beat);
     void applyParameterAutomation(Instrument&,double beat,int slot);
     void processHosted(Instrument&,juce::AudioPluginInstance&,juce::AudioBuffer<float>&,juce::MidiBuffer&,double beat,int slot);

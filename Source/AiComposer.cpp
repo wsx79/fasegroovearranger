@@ -78,21 +78,21 @@ For a NEW SONG, replace its complete MIDI arrangement, using only enabled tracks
 juce::String aiContext(const Project& p,const AiOptions& o){
     Array tracks,sections,scales,styles;
     for(int i=0;i<sgk::numScales;++i)scales.add(object({{"id",i},{"name",sgk::scaleName(i)}}));
-    auto names=genres();for(int i=0;i<(int)names.size();++i)styles.add(object({{"id",i},{"name",names[(size_t)i].c_str()}}));
-    for(size_t i=0;i<p.sections.size();++i)sections.add(object({{"name",p.sections[i].name.c_str()},{"type",sectionName(p.sections[i].type)},{"bars",p.sections[i].bars},{"harmony_key",p.sections[i].harmony.enabled&&p.sections[i].harmony.key>=0?p.sections[i].harmony.key:p.settings.key},{"harmony_scale",p.sections[i].harmony.enabled&&p.sections[i].harmony.scale>=0?p.sections[i].harmony.scale:p.settings.scale}}));
+    auto names=genres();for(int i=0;i<(int)names.size();++i)styles.add(object({{"id",i},{"name",juce::String::fromUTF8(names[(size_t)i].c_str())}}));
+    for(size_t i=0;i<p.sections.size();++i)sections.add(object({{"name",juce::String::fromUTF8(p.sections[i].name.c_str())},{"type",sectionName(p.sections[i].type)},{"bars",p.sections[i].bars},{"harmony_key",p.sections[i].harmony.enabled&&p.sections[i].harmony.key>=0?p.sections[i].harmony.key:p.settings.key},{"harmony_scale",p.sections[i].harmony.enabled&&p.sections[i].harmony.scale>=0?p.sections[i].harmony.scale:p.settings.scale}}));
     for(int i:o.tracks){if(i<0||i>=(int)p.tracks.size())continue;const auto& t=p.tracks[(size_t)i];Array examples;
         if(!o.wholeSong)for(size_t ci=0;ci<t.clips.size()&&examples.size()<6;++ci){Array notes;for(size_t n=0;n<t.clips[ci].notes.size()&&n<32;++n){const auto& x=t.clips[ci].notes[n];notes.add(Array{x.start,x.pitch,x.length,x.velocity,x.lane});}examples.add(object({{"start",p.clipStart(i,(int)ci)},{"beats",p.clipLength(i,(int)ci)},{"locked",t.clips[ci].locked},{"notes",notes}}));}
         const auto role=t.vocalChops?"vocal_chops":t.part==1?"sub_bass":t.part==2?"counter_melody":isDrumTrack(i)?"drum":i==0?"piano":i==1?"bass":i==2?"strings":i==3?"guitar":i==leadTrack?"lead":"MIDI";
         const bool sliced=t.vocalChops&&t.instrument=="sample"&&t.sampler.mode==2&&t.sampler.sliceCount>0;
         const int lowRange=sliced?t.sampler.sliceBase:t.part==1?28:t.part==2?55:t.engine.rangeLow;
         const int highRange=sliced?std::min(127,t.sampler.sliceBase+t.sampler.sliceCount-1):t.part==1?47:t.part==2?84:t.engine.rangeHigh;
-        tracks.add(object({{"id",i},{"name",t.name.c_str()},{"role",role},{"low",lowRange},{"high",highRange},{"drum_pitch",isDrumTrack(i)?(t.engine.midiNote>=0?t.engine.midiNote:fgd::defaultNote(i-4)):-1},{"examples",examples}}));
+        tracks.add(object({{"id",i},{"name",juce::String::fromUTF8(t.name.c_str())},{"role",role},{"low",lowRange},{"high",highRange},{"drum_pitch",isDrumTrack(i)?(t.engine.midiNote>=0?t.engine.midiNote:fgd::defaultNote(i-4)):-1},{"examples",examples}}));
     }
     Array reference;
     if(!o.wholeSong)for(size_t ti=0;ti<p.tracks.size();++ti)if(isHarmonicTrack((int)ti)&&!selected(o,(int)ti)){Array clips;for(size_t ci=0;ci<p.tracks[ti].clips.size()&&clips.size()<3;++ci){const auto& c=p.tracks[ti].clips[ci];if(c.notes.empty())continue;Array notes;for(size_t i=0;i<c.notes.size()&&i<24;++i){const auto& n=c.notes[i];notes.add(Array{n.start,n.pitch,n.length,n.velocity});}clips.add(object({{"start",p.clipStart((int)ti,(int)ci)},{"notes",notes}}));}reference.add(object({{"track",(int)ti},{"clips",clips}}));}
     // Harmony context excludes sample/plugin paths, serialised state and credentials.
     const auto active=o.section>=0&&o.section<(int)p.sections.size()?resolveSectionHarmony(p,o.section):p.settings;
-    Array chords;for(const auto& name:chordNames(active))chords.add(name.c_str());
+    Array chords;for(const auto& name:chordNames(active))chords.add(juce::String::fromUTF8(name.c_str()));
     return juce::JSON::toString(object({{"task",o.prompt},{"mode",o.wholeSong?"NEW SONG":o.section>=0?"SECTION EDIT":"TRACK EDIT"},{"selected_section",o.section},{"duration_seconds",o.seconds},{"bpm",p.settings.bpm},{"key",active.key},{"scale",active.scale},{"chord_beats",active.chordSteps*.25},{"chords",chords},{"scales",scales},{"genres",styles},{"current_sections",sections},{"reference_parts",reference},{"enabled_tracks",tracks}}),true);
 }
 juce::Result aiHttpRequest(const Project& p,const AiOptions& o,AiHttpRequest& out){
@@ -159,7 +159,7 @@ juce::Result aiCompile(const Project& base,const AiOptions& o,const juce::String
             p.clearLoop();p.masterAutomation={};p.tempoAutomation={};p.settings.randomAutomation=false;
             for(int index=0;index<(int)p.tracks.size();++index){auto& t=p.tracks[(size_t)index];if(selected(o,index)){t.freeTimeline=false;t.clips.assign(p.sections.size(),{});t.volume={};t.panAutomation={};t.parameters.clear();}else if(!t.freeTimeline){for(size_t c=0;c<t.clips.size();++c){t.clips[c].position=base.clipStart(index,(int)c);t.clips[c].span=base.clipLength(index,(int)c);t.clips[c].role=(int)base.sections[c].type;}t.freeTimeline=true;}}
         }else {need(form.size()==(int)p.sections.size(),"Track editing must retain the current sections.");for(int i=0;i<form.size();++i)need(integer(get(form[i],"bars"),1,128,"bars")==p.sections[(size_t)i].bars,"Track editing cannot change section lengths.");
-            for(int t:o.tracks){if(p.tracks[(size_t)t].freeTimeline){for(const auto& c:p.tracks[(size_t)t].clips)if(c.locked)independentLocks[t].push_back(c);p.tracks[(size_t)t].freeTimeline=false;p.tracks[(size_t)t].clips.assign(p.sections.size(),{});}for(auto& c:p.tracks[(size_t)t].clips)if(!c.locked){c.notes.clear();c.loopSource.clear();c.loopLength=0;}}
+            for(int t:o.tracks){if(p.tracks[(size_t)t].freeTimeline){for(const auto& c:p.tracks[(size_t)t].clips)if(c.locked)independentLocks[t].push_back(c);p.tracks[(size_t)t].freeTimeline=false;p.tracks[(size_t)t].clips.assign(p.sections.size(),{});}for(auto& c:p.tracks[(size_t)t].clips)if(!c.locked){c.notes.clear();c.loopSource.clear();c.loopLength=c.loopPhase=0;clearGeneratedBends(c);}}
         }
         struct Pattern{int track;double beats;std::vector<Note> notes;};std::map<juce::String,Pattern> patterns;
         for(auto& v:array(get(root,"patterns"),1,256,"patterns")){need(!cancelled||!cancelled(),"Generation cancelled.");const auto id=string(get(v,"id"),"pattern id",80);const int t=integer(get(v,"track"),0,(int)p.tracks.size()-1,"track");need(selected(o,t),"The model used a disabled track.");Pattern pattern{t,number(get(v,"beats"),.25,128,"pattern beats"),{}};

@@ -1,5 +1,43 @@
 # Novità — Fase Groove Arranger
 
+## 0.117.0
+
+Una batteria diversa per ogni brano Afro House, e una revisione completa del programma alla ricerca di errori.
+
+**Musica**
+
+- **Ogni brano Afro House ha la sua batteria.** Clap e snare cadevano quasi sempre negli stessi punti. Ora ogni brano sceglie dove battono, tra tredici figure, e chi le suona: il clap, lo snare o tutti e due. Cambiano da un brano all’altro anche il piatto aperto e le conga, e in un brano su tre entra un tamburello o una campana. L’ultimo drop ha sempre clap e snare insieme.
+- **RIGENERA TRACCIA sul clap dà un altro clap.** In Afro House spesso tornava quello di prima.
+- **Techno ed Electro House hanno snare diversi.** La chiusura della frase era la stessa in tutti i brani. In Techno cambia anche il clap: in un brano su due non è più su due e quattro.
+- **In Jackin’ il drop apre i piatti.** Il piatto aperto era uguale in strofa e nei drop. Ora cresce: uno o due levare nell’intro, tre nella strofa, quattro nel primo drop e un colpo in più nell’ultimo.
+- **Una parte rigenerata da sola resta quella del brano.** In alcuni stili rim, piatto chiuso, clap, shaker o tom cambiavano qualche colpo.
+- **Il lead è intonato.** Nei brani con gli scivolati, le note tra uno scivolato e l’altro potevano calare fino a 40 centesimi. Succedeva con i plugin, con i campioni e nel MIDI esportato, non con il suono interno. Ora ogni nota sta alla sua altezza. I progetti già salvati si correggono all’apertura.
+- **Il pedale del piano segue le mani.** Nel Soulful, Gospel, Deep House e Neo Soul il pedale restava giù quasi sempre: riempiva lo stop prima del drop e impastava gli accordi vicini. Ora lega solo gli accordi tenuti e si alza al colpo dopo o dove cambia l’armonia. Dove c’è scritta una pausa, si sente una pausa.
+- **Gli scivolati seguono le note.** Se nell’editor sposti, trasponi, accorci o cancelli una nota, il suo scivolato o il suo vibrato la segue.
+
+**Ascolto ed esportazione**
+
+- **I loop partono con un colpo solo.** A certi tempi la prima nota di un loop suonava due volte a ogni giro.
+- **Il metronomo non salta battute.** Ogni tanto un clic mancava.
+- **Una traccia congelata due volte torna a suonare** quando la scongeli.
+- **Una nota di basso ripetuta sulla cassa non si spegne più** appena parte.
+
+**Modifiche**
+
+- **Una manopola, un Annulla.** Un clic su una manopola non occupa più un passo di Annulla e non cancella Ripeti; un movimento ne occupa uno solo, ovunque.
+- **Spostare una sezione non copre le clip libere** che si trovano nel punto d’arrivo.
+- **Le curve seguono la clip** quando la tagli, la accorci o la metti in loop.
+- **SVILUPPA si sente subito**, scrive dopo il tema da cui sei partito e ti avvisa se la clip è bloccata.
+- **Adattare il progetto a un audio** ora tiene il tempo vero, anche fuori dal campo del genere, e aggiorna la lunghezza della clip.
+- **Il circolo delle quinte riconosce tutte le scale minori.**
+
+**File e testi**
+
+- **I nomi con le lettere accentate** si leggono giusti ovunque, anche quando ricolleghi un campione.
+- **Un nome con un punto resta intero:** «Brano v1.2» si salva come «Brano v1.2.fga».
+
+La cassa tiene volume e figura.
+
 ## 0.116.0
 
 - **Il break canta il ritornello.** Nel break il lead suonava più note che nel drop, corte e senza legame con l’hook. Ora canta l’hook a metà velocità, con note tenute, e chiude su una nota che sale verso la ripartenza. Il modo in cui lo dice cambia da un break all’altro.

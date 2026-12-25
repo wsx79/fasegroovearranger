@@ -75,7 +75,7 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
     const auto motif=(clip.motifSeed?clip.motifSeed:clip.seed)+(drop&&!techno?(std::uint32_t)std::lround(std::max(0.,begin)/32.)*0x9e3779b9U:0U);const int variant=(int)(draw(motif)%8);
     // Independent musical choices give a vocabulary of phrases rather than eight
     // bundles in which rhythm, contour and accompaniment always move together.
-    const auto rhythm=draw(motif+401U),contour=draw(motif+809U),reply=draw(motif+1201U);
+    const auto rhythm=draw(motif+401U),contour=draw(motif+809U),reply=draw(motif+1201U),kit=draw(motif+1609U);
     // A sliced loop can have a source origin before beat zero. Wrap that
     // preroll through the current section's harmonic cycle, never another section.
     auto chordForBeat=[](Settings harmony,double beat){beat-=harmony.harmonyOrigin;harmony.harmonyOrigin=0;   /* from the section start */ const double cycle=harmony.chordCount*harmony.chordSteps*.25;return chordAtBeat(harmony,std::fmod(std::fmod(beat,cycle)+cycle,cycle));};
@@ -290,15 +290,16 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
             const int lane=track-4,pitch=e.midiNote>=0?e.midiNote:fgd::defaultNote(lane);
             auto hit=[&](double at,int velocity){note(base+at,lane==12?1.:.12,pitch,velocity,lane);};
             if(lane==0){if(!breakdown)for(int beat=0;beat<4;++beat)if(!(build&&bar==bars-1&&beat>=2))hit(beat,techno?116:120);if(!breakdown&&!mixing&&variant%3==2&&bar%4==3)hit(3.75,70);}
-            else if(lane==1){if(build){const double step=bar>=bars-2?.25:bar>=bars/2?.5:1.;for(double at=0;at<4;at+=step)hit(at,75+(int)(30*bar/std::max(1,bars-1)));}else if(drop && bar%2==1){
-                hit(3,techno?88:100);
-                if(fill || bar==1){
-                    hit((rhythm&1)?2.5:2.75,76);
-                    hit(3.5,91);
-                    hit(3.75,101);
-                }else if(!techno)hit(3.75,82);
-            }else if(fill){hit(2.75,76);hit(3.5,91);hit(3.75,101);}}
-            else if(lane==2){if(!breakdown){hit(1,techno?89:111);hit(3,techno?95:115);if(variant%3==1&&bar%4==3)hit(2.75,52);if(variant%3==2&&bar%4==1)hit(3.875,58);if(techno&&variant%4==2&&bar%2==1)hit(3.75,62);}}
+            else if(lane==1){if(build){const double step=bar>=bars-2?.25:bar>=bars/2?.5:1.;for(double at=0;at<4;at+=step)hit(at,75+(int)(30*bar/std::max(1,bars-1)));}
+                else{
+                    // The turn of the phrase and the stroke that answers every other bar of a drop: every song had the same two. Drawn for the kit (Electro draws again for each drop).
+                    static constexpr double turns[6][4]{{2.5,3.,3.5,3.75},{2.75,3.,3.5,3.75},{2.25,2.75,3.25,3.75},{3.,3.25,3.5,3.75},{2.75,3.25,3.5,3.75},{2.5,2.75,3.25,3.75}},answers[6][2]{{3.,0.},{2.75,0.},{3.5,0.},{1.5,3.5},{1.75,3.},{2.5,3.25}};
+                    const bool turning=fill||(drop&&bar==1);
+                    if(turning){const auto& cell=turns[kit%6];for(int i=0;i<4;++i)hit(cell[i],cell[i]==3.?(techno?88:100):76+(i==3?25:i==2?15:0));}
+                    else if(drop&&bar%2==1){const auto& answer=answers[(kit>>4)%6];hit(answer[0],techno?88:100);if(answer[1]>0)hit(answer[1],techno?80:90);if(!techno&&answer[1]<=0&&answer[0]<3.5)hit(3.75,82);}}}
+            // Techno: two and four in one song out of two; in the others on four alone, in every other bar, or two and the 16th before four. Electro keeps its two and four.
+            else if(lane==2){const int hand=techno?(int)((kit>>8)%8):0;if(!breakdown){if(hand<4||hand==7||(hand==5&&bar%2==1))hit(1,techno?89:111);if(hand==7)hit(2.75,92);else if(hand<5||(bar%2==1))hit(3,techno?95:115);
+                if(variant%3==1&&bar%4==3&&hand!=7)hit(2.75,52);if(variant%3==2&&bar%4==1)hit(3.875,58);if(techno&&variant%4==2&&bar%2==1)hit(3.75,62);}}
             else if(lane==4){const int steps=techno||variant%2?16:8;for(int step=0;step<steps;++step){if(breakdown&&step%4!=2)continue;if(step%2&&(density<.35||(draw(motif+unsigned(step)*53U)%5==0)))continue;hit(step*4./steps,(step%4==2?85:techno?58:70)+(int)(variation%8));}}
             else if(lane==5){if(!breakdown&&!build)for(int beat=0;beat<4;++beat)if(beat==0||(draw(motif+unsigned(beat)*71U)%5!=0))hit(beat+.5,drop?96:80);}
             else if(lane==6){if(drop&&(techno||bar%8>=4)){const int pattern=(variant+(techno?0:(int)std::lround(std::max(0.,begin)/32.)))%3;if(pattern==0){hit(1,techno?85:75);hit(3,techno?90:82);if(bar%4==3)hit(3.75,65);}else for(int beat=0;beat<4;++beat)hit(beat+(pattern==1?.5:.0),techno?80:67);}}

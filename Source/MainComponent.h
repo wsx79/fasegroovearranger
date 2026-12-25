@@ -105,7 +105,7 @@ public:
     void showLaneTargetMenu(int track);
     double pixelsPerBar=6;
     std::set<ClipId> selectedClips;
-    int fadeTrack=-1,fadeClip=-1,fadeSide=0;
+    int fadeTrack=-1,fadeClip=-1,fadeSide=0;bool fadeMoved=false;
     int dropTrack=-1; // a sample dragged from the browser over this track
     double snapBeat(double beat,bool shift=false) const;   // shift: the opposite of SNAP for this drag
     double gridStep(bool shift) const;                      // 0 = free
@@ -262,6 +262,7 @@ public:
     void mixChanged();
     void refreshKickLock();
     void select(int track,int section);
+    void message(const juce::String&,bool error=false);
     std::vector<int> selectedNoteIndices()const{return std::vector<int>(piano.selected.begin(),piano.selected.end());}
     juce::String effectPath(int track,int slot,juce::Colour& colour)const;   // "PIANO → INSERT 2 → COMPRESSOR"
     void showTrackMenu(int);
@@ -349,7 +350,8 @@ public:
     juce::String sourceWithEffect(int track);
     const juce::String& cachedSourceName(int track);
     // Drag start/end of a slider: one undo step per gesture.
-    void trackGesture(juce::Slider&,std::function<void()> onEnd={},bool mix=false);
+    void trackGesture(juce::Slider&,std::function<void()> onEnd={});
+    void checkpointControl(juce::Slider&,bool mix=false);
     static bool inGesture(const juce::Component& c){return (bool)c.getProperties()["fgaGesture"];}
     void checkpoint(const void* control);
     void repaintHeader();
@@ -510,6 +512,8 @@ private:
     juce::Label inspectorLabel,editorLabel;
     struct HistoryEntry {Project project;bool mixOnly=false;std::size_t bytes=0;};
     void trimHistory();
+    struct BendNotes { std::uint64_t session=0;int clip=-1;std::vector<Note> notes;std::vector<VolumePoint> points; } bendNotes;
+    void rememberBends();void followBends();
     std::deque<HistoryEntry> undoStack,redoStack;
     const void* lastCheckpointControl=nullptr;juce::uint32 lastCheckpointTime=0;
     double lastTimerBeat=-1,lastChordEnd=-1;int lastPlayX=-1,soundBoxTrack=-1;
@@ -539,6 +543,8 @@ private:
     // Exercise the real dialog continuation without depending on native file-dialog input.
     std::function<void(const juce::File&,int,std::function<void(juce::File)>,std::function<void()>)> fileChoiceForTest;
     std::function<void(double)> exportProgressForTest;
+    // Click, drag and turn the wheel on every rotary knob of a page; lists the knobs that take a wrong number of Undo steps.
+    juce::String knobUndoFaults(juce::Component& page,int& tested);
 #endif
     class InstrumentWindow;
     std::unique_ptr<InstrumentWindow> instrumentWindow;
@@ -627,11 +633,10 @@ private:
     void applyChordMenuChoice(int);
     void showChordCirclePopover(int slot=-1);
     void showSpotlightSearch();
-    void message(const juce::String&,bool error=false);
     void showPosition(double beat);
     void timerCallback() override;
-    void updateGainDisplay(juce::Slider&,double,const VolumeAutomation&,bool gesture=false);
-    void updatePanDisplay(juce::Slider&,double,const VolumeAutomation&,bool gesture=false);
+    void updateGainDisplay(juce::Slider&,double,const VolumeAutomation&);
+    void updatePanDisplay(juce::Slider&,double,const VolumeAutomation&);
     void updateParameterDisplay(juce::Slider&,double,int,const Track&,bool cutoff=false);
     double valueFromControl(const juce::Slider&) const;
     double gainFromControl(const juce::Slider&) const;

@@ -35,7 +35,7 @@ public:
     void resized() override;
 private:
     MainComponent& owner;
-    bool updating=false,gainGesture=false,panGesture=false;
+    bool updating=false;
     int contentHeight=0;
     std::vector<std::pair<juce::String,juce::Rectangle<int>>> captions;
     std::vector<juce::Rectangle<int>> cards;
@@ -68,7 +68,7 @@ private:
     int drawnColour=-1;
     float faderY(double db) const;
     juce::Rectangle<int> meterBounds() const;
-    bool updating=false,gainGesture=false,panGesture=false;
+    bool updating=false;
     juce::Label name;
     juce::Slider gain,pan;
     juce::TextButton mute{"M"},solo{"S"},instrument{"INSTRUMENT"},clip{"CLIP"},sendA{"A"},sendB{"B"},output{"M"},effects{"FX"};

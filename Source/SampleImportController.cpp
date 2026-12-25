@@ -79,7 +79,7 @@ void MainComponent::pollSampleImport(){
             if(job.detectTempo){if(const double bpm=job.chosenBpm();bpm>0){t.sampler.sourceBpm=bpm;t.audioBpm=bpm;t.audioBpmConfidence=job.embedded.bpm>0?1.:job.tempo.confidence;}}
             remapVocalChops(project,track,previous,true);t.instrument="sample";t.instrumentPath=job.file.getFullPathName().toStdString();
             t.sampleHash=job.asset->hash.toStdString();t.instrumentId.clear();t.instrumentState.clear();changed(false);sampleBrowser.refreshTarget();}
-        lastSampleImportStatus="Sample loaded: "+job.file.getFileName();if(job.embedded.bpm>0)lastSampleImportStatus+="  ·  "+juce::String(job.embedded.bpm,job.embedded.bpm==std::round(job.embedded.bpm)?0:1)+" BPM ("+tr(job.embedded.source)+")";else if(!appending&&job.detectTempo&&job.chosenBpm()>0)lastSampleImportStatus+="  ·  "+juce::String(job.chosenBpm(),1)+" BPM ("+tr("measured")+")";if(appending&&job.analyse){if(job.embedded.bpm<=0)lastSampleImportStatus+="  ·  "+audioAnalysisSummary(project.tracks[(size_t)track]);message(lastSampleImportStatus);}else if(!appending&&!restoring&&job.detectTempo&&job.chosenBpm()>0)message(lastSampleImportStatus);
+        lastSampleImportStatus="Sample loaded: "+job.file.getFileName();if(job.embedded.bpm>0)lastSampleImportStatus+=juce::String::fromUTF8("  ·  ")+juce::String(job.embedded.bpm,job.embedded.bpm==std::round(job.embedded.bpm)?0:1)+" BPM ("+tr(job.embedded.source)+")";else if(!appending&&job.detectTempo&&job.chosenBpm()>0)lastSampleImportStatus+=juce::String::fromUTF8("  ·  ")+juce::String(job.chosenBpm(),1)+" BPM ("+tr("measured")+")";if(appending&&job.analyse){if(job.embedded.bpm<=0)lastSampleImportStatus+=juce::String::fromUTF8("  ·  ")+audioAnalysisSummary(project.tracks[(size_t)track]);message(lastSampleImportStatus);}else if(!appending&&!restoring&&job.detectTempo&&job.chosenBpm()>0)message(lastSampleImportStatus);
     }else{
         lastSampleImportStatus=result.getErrorMessage();
         if(restoring){audio.markMissing(track);reportExternal(fga::trComposed(lastSampleImportStatus)+" · "+juce::String(t.name));}
@@ -103,10 +103,10 @@ bool MainComponent::waitForSampleImportForTests(int timeoutMs){
 void MainComponent::showSampleImportLimits(){
     auto* dialog=new juce::AlertWindow("Sample import limits","Limits apply to new file imports. Total includes prepared and retained file PCM/peaks; DSP and codec overhead are additional.",juce::MessageBoxIconType::NoIcon);
     const auto limits=sampleImportLimits();
-    dialog->addTextEditor("file",juce::String(limits.fileBytes/(1024*1024)),"File size MiB (1–512)");
-    dialog->addTextEditor("decoded",juce::String(limits.decodedBytes/(1024*1024)),"Decoded sample MiB (1–512)");
-    dialog->addTextEditor("total",juce::String(limits.totalBytes/(1024*1024)),"Total decoded MiB (64–2048)");
-    dialog->addTextEditor("seconds",juce::String(limits.seconds,0),"Duration seconds (1–1800)");
+    dialog->addTextEditor("file",juce::String(limits.fileBytes/(1024*1024)),juce::String::fromUTF8("File size MiB (1–512)"));
+    dialog->addTextEditor("decoded",juce::String(limits.decodedBytes/(1024*1024)),juce::String::fromUTF8("Decoded sample MiB (1–512)"));
+    dialog->addTextEditor("total",juce::String(limits.totalBytes/(1024*1024)),juce::String::fromUTF8("Total decoded MiB (64–2048)"));
+    dialog->addTextEditor("seconds",juce::String(limits.seconds,0),juce::String::fromUTF8("Duration seconds (1–1800)"));
     dialog->addButton("Apply",1);dialog->addButton("Cancel",0);dialog->setAlwaysOnTop(true);
     dialog->enterModalState(true,juce::ModalCallbackFunction::create([dialog](int result){if(result==1){
         SampleLoadLimits next;constexpr std::int64_t mib=1024*1024;
@@ -167,7 +167,13 @@ bool MainComponent::verifySampleImport(const juce::File& folder){
         if(created){const auto& t=project.tracks[(size_t)added];check(std::abs(t.audioBpm-124)<.6&&t.audioBpmConfidence>.3,"imported audio tempo detected (124 BPM)");
             const double seconds=t.clips[0].audioDuration;adaptAudioTrack(added,0);check(project.tracks[(size_t)added].sampler.sync&&std::abs(project.clipLength(added,0)-seconds*project.tracks[(size_t)added].audioBpm/60.)<1e-3,"follow project tempo stretches the region to its musical length");
             adaptAudioTrack(added,2);check(!project.tracks[(size_t)added].sampler.sync&&std::abs(project.clipLength(added,0)-seconds*project.settings.bpm/60.)<1e-6,"original tempo restores the native length");
-            undo(false);undo(false);}
+            auto fits=[&]{const auto& s=project.tracks[(size_t)added].sampler;const auto& c=project.tracks[(size_t)added].clips[0];return std::abs(project.clipLength(added,0)-c.audioDuration*(s.sync?s.sourceBpm:project.settings.bpm/std::pow(2.,(s.transpose+s.fine*.01)/12.))/60.)<1e-6;};
+            project.tracks[(size_t)added].sampler.transpose=5;adaptAudioTrack(added,3);const auto& placed=project.tracks[(size_t)added];
+            check(std::abs(project.settings.bpm-placed.audioBpm)<1e-9&&std::abs(seconds*project.settings.bpm/60.-project.clipLength(added,0))<1e-6&&placed.sampler.transpose==5&&fits(),"a transposed audio still plays at the tempo the project takes from it");
+            undo(false);project.tracks[(size_t)added].audioBpm=80;adaptAudioTrack(added,3);check(std::abs(project.settings.bpm-80)<1e-9&&fits(),"the project takes the audio's tempo outside the genre's range too");
+            undo(false);project.tracks[(size_t)added].sampler.sync=false;project.tracks[(size_t)added].sampler.transpose=12;project.tracks[(size_t)added].audioKey=2;project.refitAudioClips();adaptAudioTrack(added,4);
+            check(project.settings.key==2&&project.tracks[(size_t)added].sampler.transpose==0&&fits(),"taking the key from the audio gives its clip the length it plays again");
+            undo(false);undo(false);undo(false);}
         loopFile.deleteFile();
     }
     {   // A stem with silence before and after it: TRIM SILENCE moves the audio clip's source,
@@ -334,7 +340,7 @@ juce::String MainComponent::audioAnalysisSummary(const Track& t)const{
     static const char* names[]{"C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"};
     const auto trust=[](double c){return tr(c>=.7?"reliable":c>=.35?"likely":"uncertain");};
     juce::String s=t.audioBpm>0?juce::String(t.audioBpm,t.audioBpm==std::round(t.audioBpm)?0:1)+" BPM ("+trust(t.audioBpmConfidence)+")":tr("tempo not detected");
-    s+="  ·  "+(t.audioKey>=0?juce::String(names[t.audioKey])+(t.audioMinor?"m":"")+" ("+trust(t.audioKeyConfidence)+")":tr("no reliable key (drums, voice or atonal)"));
+    s+=juce::String::fromUTF8("  ·  ")+(t.audioKey>=0?juce::String(names[t.audioKey])+(t.audioMinor?"m":"")+" ("+trust(t.audioKeyConfidence)+")":tr("no reliable key (drums, voice or atonal)"));
     return s;
 }
 void MainComponent::importAudioClip(const juce::File& file,int track,double beat,bool openStudio){

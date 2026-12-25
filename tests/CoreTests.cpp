@@ -154,6 +154,7 @@ void verifyGenreIdentity(){
 #include "ClubArrangementChecks.h"
 #include "ArrangementDevelopmentChecks.h"
 #include "TimelineChecks.h"
+#include "EditRegressionChecks.h"
 #include "RegenerationChecks.h"
 #include "ArrangerFixChecks.h"
 #include "VocalArrangementChecks.h"
@@ -268,7 +269,7 @@ int main(int argc,char** argv){try{
     // (musicalchecks run as their own tests, musical_review and band_review, beside this one)
     verifyRearrange();
     verifyAuditFixes();
-    verifyLeadIntegration();verifyEngineIntegration();verifyExtensionRoundTrip();verifyReviewFixes();verifyReviewFixes2();verifySectionChordCycle();verifyLibraryNames();verifyVocalArrangement();verifyTempoLane();verifyAfroDrums();fixchecks::verifyUserReportedFixes();verifyRegeneration();verifyTimelineEditing();verifyClubEdgeCases();verifyClubSeedCases();verifyGuitarAudibility();verifyGenreIdentity();
+    verifyLeadIntegration();verifyEngineIntegration();verifyExtensionRoundTrip();verifyReviewFixes();verifyReviewFixes2();verifySectionChordCycle();verifyLibraryNames();verifyVocalArrangement();verifyTempoLane();verifyAfroDrums();fixchecks::verifyUserReportedFixes();verifyRegeneration();verifyTimelineEditing();verifyEditRegressions();verifyClubEdgeCases();verifyClubSeedCases();verifyGuitarAudibility();verifyGenreIdentity();
     {
         auto vocal=fga::newProject(4);vocal.sections={{fga::Section::main,16,"Main"},{fga::Section::drop,8,"Drop"},{fga::Section::intro,8,"Intro"}};vocal.normalise();
         const auto lead=vocal.tracks[fga::leadTrack].clips;const int manual=vocal.addMidiTrack();vocal.tracks[(size_t)manual].clips[0].notes={{1,.5,72,100,0}};

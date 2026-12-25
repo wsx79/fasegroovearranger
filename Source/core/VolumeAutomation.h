@@ -41,6 +41,20 @@ struct VolumeAutomation {
     // True when the lane actually moves (not a flat line): shown in blue in the interface.
     bool moves() const {if(!active())return false;for(const auto& p:points)if(std::abs(p.value-points.front().value)>1e-6)return true;return false;}
     bool isDefault() const {return !enabled&&!locked&&points.empty();}
+    // The curve between two beats, its time counted from the first: what a cut or trimmed clip keeps.
+    // A piece of a bent segment keeps the bend it had (and a generated point its mark, see autoBendMark).
+    VolumeAutomation between(double from,double to) const {
+        VolumeAutomation part;part.enabled=enabled;part.locked=locked;if(points.empty()||!(to>from))return part;
+        auto bend=[&](double a,double b){
+            const auto next=std::upper_bound(points.begin(),points.end(),a,[](double x,const VolumePoint& p){return x<p.beat;});
+            if(next==points.begin())return points.front().curve;const auto& p=*(next-1);
+            if(next==points.end()||std::abs(p.curve)<1e-5||!(next->beat>p.beat))return p.curve;
+            const double t=(a-p.beat)/(next->beat-p.beat),w=(b-a)/(next->beat-p.beat),rise=w*(1+p.curve*(1-2*t))-p.curve*w*w;
+            return std::abs(rise)>1e-12?std::clamp(p.curve*w*w/rise,-1.,1.):0.;};
+        std::vector<double> beats{from};for(const auto& p:points)if(p.beat>from&&p.beat<to)beats.push_back(p.beat);
+        for(size_t i=0;i<beats.size();++i)part.points.push_back({beats[i]-from,valueAt(beats[i],true),bend(beats[i],i+1<beats.size()?beats[i+1]:to)});
+        part.points.push_back({to-from,valueAt(to,true),bend(to,to)});return part;
+    }
     // maxValue: 2 for a gain (volume, master), 1 for a pan or a plugin parameter (0..1).
     void normalise(double length,double maxValue=2.) {
         points.erase(std::remove_if(points.begin(),points.end(),[](const VolumePoint& p){return !std::isfinite(p.beat)||!std::isfinite(p.value)||!std::isfinite(p.curve);}),points.end());

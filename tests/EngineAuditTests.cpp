@@ -233,6 +233,13 @@ struct EngineAuditTests {
         }
         std::cout<<"Export device restart: rate-only/buffer-only/both, completion/cancellation passed\n";
     }
+    // Frozen a second time while already frozen (another range, another tempo), a track's plugins still wake up when it is unfrozen.
+    static void frozenTwice(){
+        AudioEngine engine(AudioEngine::Offline{});auto project=newProject(0);for(auto& t:project.tracks)for(auto& c:t.clips)c.notes.clear();auto& i=*engine.instruments[0];
+        i.plugin=std::make_unique<AuditPlugin>();i.effects[0].plugin=std::make_unique<AuditPlugin>(true);i.mode=2;i.prepare(44100,512);engine.publish(project);auto asset=std::make_shared<SampleAsset>();asset->rate=44100;asset->frames=4410;asset->audio.setSize(2,4414);asset->audio.clear();
+        engine.freezeTrack(0,asset,120,project.tracks[0].sessionId);requireAudit(i.plugin->isSuspended()&&i.effects[0].plugin->isSuspended(),"a frozen track's plugins rest");
+        engine.freezeTrack(0,asset,124,project.tracks[0].sessionId);engine.unfreezeTrack(0);requireAudit(!i.plugin->isSuspended()&&!i.effects[0].plugin->isSuspended(),"a track frozen twice plays again once unfrozen");
+    }
     static void densePanic(){
         AudioEngine engine(AudioEngine::Offline{});auto project=newProject(0);for(auto& t:project.tracks)for(auto& c:t.clips)c.notes.clear();auto probe=std::make_unique<MidiDeliveryProbe>();auto* plugin=probe.get();auto& i=*engine.instruments[0];i.plugin=std::move(probe);i.mode=2;i.prepare(44100,512);engine.publish(project);engine.play(true);juce::AudioBuffer<float> block(2,512);juce::AudioIODeviceCallbackContext context;auto tick=[&]{engine.audioDeviceIOCallbackWithContext(nullptr,0,block.getArrayOfWritePointers(),2,512,context);};engine.liveMidi(0,juce::MidiMessage::noteOn(2,64,(juce::uint8)100),false);tick();requireAudit(plugin->ringing[128+64],"dense panic fixture note did not start");
         i.midi.clear();for(int n=0;n<16400;++n)i.midi.addEvent(juce::MidiMessage::noteOn(1,60,(juce::uint8)90),0);tick();requireAudit(std::none_of(plugin->ringing.begin(),plugin->ringing.end(),[](bool on){return on;}),"dense schedule recovery dropped its panic");
@@ -453,7 +460,7 @@ struct EngineAuditTests {
         std::cout<<"Rack automation 32768 stereo frames: "<<ms<<" ms, C++ allocations="<<allocated<<" (local probe fixture)\n";
         engine.stop();
     }
-    static void run(){rackAutomation();exportDeviceChanges();deviceTransportMatrix();densePanic();handoffLifetime();handoffStress();liveMidiRecovery();recordedMidiEffects();stoppedStateCapture();sourceReplacementCheckpoint();selectiveSnapshots();monoMaster();snapshotKeepsOtherTracksPlaying();effects();exportCompatibility();stateRestoreOrder();programEdits();nativePresetAuthority();isolatedClipPlayback();
+    static void run(){rackAutomation();exportDeviceChanges();deviceTransportMatrix();densePanic();frozenTwice();handoffLifetime();handoffStress();liveMidiRecovery();recordedMidiEffects();stoppedStateCapture();sourceReplacementCheckpoint();selectiveSnapshots();monoMaster();snapshotKeepsOtherTracksPlaying();effects();exportCompatibility();stateRestoreOrder();programEdits();nativePresetAuthority();isolatedClipPlayback();
         // Fixed-rate fixtures must not inherit the runner's physical audio device rate or latency.
         AudioEngine engine(AudioEngine::Offline{});engine.prepareDelayLines();for(auto& instrument:engine.instruments)instrument->prepare(44100,512);auto project=newProject(571);project.sections={{Section::main,2,"Audit"}};project.masterGain=1;project.settings.bpm=120;project.settings.freeTempo=true;
         for(auto& t:project.tracks){t.gain=0;for(auto& clip:t.clips)clip.notes.clear();}project.tracks[0].gain=1;project.normalise();

@@ -227,7 +227,7 @@ private:
         if(valid.failed()){setStatus(valid.getErrorMessage());showSetupHelp();setBusy(false);return;}
         if(activeProvider==3){juce::String address;aiOllamaEndpoint(options.endpoint,address);options.endpoint=address;endpoint.setText(address,false);Localisation::setSetting("aiOllamaEndpoint",address);}
         const auto previous=model.getText();if(activeProvider==3)model.clear(juce::dontSendNotification);setBusy(true);
-        setStatus("Reading the current model catalogue…");
+        setStatus(juce::String::fromUTF8("Reading the current model catalogue…"));
         const int id=modelRequestId;juce::Component::SafePointer<AiComposerPanel> safe(this);
         modelsJob=std::make_unique<ModelListJob>(std::move(options),[safe,id,previous](juce::Result result,juce::StringArray names){
             if(!safe||id!=safe->modelRequestId)return;
@@ -249,7 +249,7 @@ private:
         for(size_t i=0;i<tracks.size();++i)if(tracks[i]->getToggleState()&&tracks[i]->isEnabled())options.tracks.push_back((int)i);
         AiHttpRequest request;auto validation=aiHttpRequest(base,options,request);if(validation.failed()){setStatus(validation.getErrorMessage());return;}
         Localisation::setSetting(("aiModel"+juce::String(provider.getSelectedItemIndex())).toRawUTF8(),options.model);Localisation::setSetting("aiOllamaEndpoint",options.endpoint);
-        ready=false;setBusy(true);setStatus("Composing MIDI and arrangement… you can cancel at any time.");setPreviewKey("The model is writing your composition. Nothing has changed in the project yet.");
+        ready=false;setBusy(true);setStatus(juce::String::fromUTF8("Composing MIDI and arrangement… you can cancel at any time."));setPreviewKey("The model is writing your composition. Nothing has changed in the project yet.");
         const int id=++requestId;juce::Component::SafePointer<AiComposerPanel> safe(this);job=std::make_unique<CompositionJob>(base,std::move(options),[safe,id](juce::Result result,Project p,juce::String summary){if(!safe||id!=safe->requestId)return;safe->owner.retiredJobs.retire(std::move(safe->job));safe->ready=result.wasOk();if(result.wasOk()){safe->composition=std::move(p);safe->setPreview([safe,summary]{juce::String report=summary+"\n\n";for(const auto& section:safe->composition.sections)report+=juce::String::fromUTF8(section.name.c_str())+juce::String::fromUTF8("  ·  ")+juce::String(section.bars)+" "+tr("bars")+"\n";report+="\n";for(const auto& track:safe->composition.tracks){size_t count=0;for(const auto& c:track.clips)count+=c.notes.size();if(count)report+=juce::String::fromUTF8(track.name.c_str())+juce::String::fromUTF8("  ·  ")+juce::String((int)count)+" MIDI\n";}return report;});safe->setStatus("Ready. Review the composition, then apply it.");}else{safe->setPreviewKey(result.getErrorMessage());safe->setStatus("Generation failed. Your project is unchanged.");}safe->setBusy(false);});job->startThread();
     }
 };

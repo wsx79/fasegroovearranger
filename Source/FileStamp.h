@@ -13,6 +13,13 @@ inline int fileStampAt(const juce::String& name){
 inline juce::String fileStampIn(const juce::String& name){const int at=fileStampAt(name);return at<0?juce::String():name.substring(at,at+fileStampLength);}
 // The name the user gave, without the date.
 inline juce::String withoutFileStamp(const juce::String& name){const int at=fileStampAt(name);if(at<0)return name;return (name.substring(0,at).trimCharactersAtEnd("_ ")+name.substring(at+fileStampLength)).trim();}
+// A name typed without its extension gets it added, never put in the place of what follows a dot: "Song v1.2" is saved as "Song v1.2.fga".
+inline juce::File withChosenExtension(const juce::File& chosen,const juce::String& filter){
+    if(chosen==juce::File()||!filter.startsWith("*.")||filter.containsAnyOf(";,"))return chosen;
+    const auto extension=filter.substring(1);if(chosen.hasFileExtension(extension))return chosen;
+    static const juce::StringArray others{".wav",".mp3",".mid",".midi",".aif",".aiff",".flac",".ogg",".fga",".fgs",".fgapreset"};
+    return chosen.getSiblingFile((others.contains(chosen.getFileExtension(),true)?chosen.getFileNameWithoutExtension():chosen.getFileName())+extension);
+}
 // A name that already says when keeps its date: it is the one the dialog proposed.
 inline juce::File stampedFile(const juce::File& chosen){
     if(chosen==juce::File()||fileStampAt(chosen.getFileNameWithoutExtension())>=0)return chosen;

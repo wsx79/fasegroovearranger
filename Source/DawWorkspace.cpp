@@ -14,8 +14,8 @@ void slider(juce::Slider& s,double low,double high,const char* suffix){s.setRang
 void tip(juce::Component& c,const char* s){c.getProperties().set("fgaTip",s);}
 }
 // Readback only: the UI never feeds an automation sample back into the project.
-void MainComponent::updateGainDisplay(juce::Slider& control,double base,const VolumeAutomation& lane,bool gesture){
-    if(gesture||(bool)control.getProperties().getWithDefault("fgaGesture",false))return;
+void MainComponent::updateGainDisplay(juce::Slider& control,double base,const VolumeAutomation& lane){
+    if(inGesture(control))return;
     for(auto* child:control.getChildren())if(auto* label=dynamic_cast<juce::Label*>(child);label&&label->isBeingEdited())return;
     const bool following=audio.isPlaying()&&lane.active();
     const double baseDb=db(base),value=db(following?base*lane.valueAt(audio.position()):base);
@@ -36,8 +36,8 @@ double MainComponent::gainFromControl(const juce::Slider& control)const{
 }
 // Absolute parameter envelopes: trim the stored value by the user's movement,
 // and never write the evaluated envelope into the project from a timer.
-void MainComponent::updatePanDisplay(juce::Slider& control,double base,const VolumeAutomation& lane,bool gesture){
-    if(gesture||inGesture(control))return;
+void MainComponent::updatePanDisplay(juce::Slider& control,double base,const VolumeAutomation& lane){
+    if(inGesture(control))return;
     for(auto* child:control.getChildren())if(auto* label=dynamic_cast<juce::Label*>(child);label&&label->isBeingEdited())return;
     const double shown=audio.isPlaying()&&lane.active()?panFromAutomation(lane.valueAt(audio.position()))*100.:base*100.;
     control.setValue(shown,juce::dontSendNotification);
@@ -72,7 +72,7 @@ TrackInspector::TrackInspector(MainComponent& m):owner(m),effects(m){
     for(auto* c:std::initializer_list<juce::Component*>{&name,&source,&section,&gain,&pan,&instrument,&editor,&mute,&solo,&lockTrack,&lockClip,&internal,&sample,&plugin,&pluginEditor,&samplerEditor,&deleteTrack,&regenerate,&loop})addAndMakeVisible(c);
     addAndMakeVisible(freeze);tip(freeze,"Render the hosted instrument and inserts; unfreeze resumes the retained plugins");Localisation::bindTip(freeze,"Render the hosted instrument and inserts; unfreeze resumes the retained plugins");freeze.onClick=[this]{owner.freezeTrack(owner.selectedTrack);};
     addAndMakeVisible(eqEnabled);eqEnabled.onClick=[this]{if(!validTrack()||updating)return;owner.checkpoint();owner.project.tracks[(size_t)owner.selectedTrack].eq.enabled=eqEnabled.getToggleState();owner.mixChanged();};
-addAndMakeVisible(eqGraphButton);eqGraphButton.setButtonText(tr("GRAPH"));Localisation::bindTip(eqGraphButton,"Open interactive graphical parametric EQ");eqGraphButton.onClick=[this]{if(validTrack())owner.openGraphicEq(owner.selectedTrack);};for(int i=0;i<4;++i){auto& knob=eqKnobs[(size_t)i];addAndMakeVisible(knob);knob.setRange(i==0?20:-18,i==0?400:18,.1);knob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);knob.setTextBoxStyle(juce::Slider::TextBoxBelow,false,45,16);Localisation::bindTip(knob,i==0?"High-pass (Hz)":i==1?"Low shelf (dB)":i==2?"Mid (dB)":"High shelf (dB)");knob.onValueChange=[this,i]{if(updating||!validTrack())return;owner.checkpointMix(&eqKnobs[(size_t)i]);auto& q=owner.project.tracks[(size_t)owner.selectedTrack].eq;q.setLegacyControl(i,eqKnobs[(size_t)i].getValue());owner.mixChanged();};}
+addAndMakeVisible(eqGraphButton);eqGraphButton.setButtonText(tr("GRAPH"));Localisation::bindTip(eqGraphButton,"Open interactive graphical parametric EQ");eqGraphButton.onClick=[this]{if(validTrack())owner.openGraphicEq(owner.selectedTrack);};for(int i=0;i<4;++i){auto& knob=eqKnobs[(size_t)i];addAndMakeVisible(knob);knob.setRange(i==0?20:-18,i==0?400:18,.1);knob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);knob.setTextBoxStyle(juce::Slider::TextBoxBelow,false,45,16);Localisation::bindTip(knob,i==0?"High-pass (Hz)":i==1?"Low shelf (dB)":i==2?"Mid (dB)":"High shelf (dB)");owner.trackGesture(knob);knob.onValueChange=[this,i]{if(updating||!validTrack())return;owner.checkpointControl(eqKnobs[(size_t)i],true);auto& q=owner.project.tracks[(size_t)owner.selectedTrack].eq;q.setLegacyControl(i,eqKnobs[(size_t)i].getValue());owner.mixChanged();};}
     name.setComponentID("track-name");name.getProperties().set("fgaRawText",true);name.setFont(Daw::font(Daw::display,true));name.setMinimumHorizontalScale(.55f);name.setEditable(false,true,false);name.onTextChange=[this]{if(updating||!validTrack())return;auto value=name.getText().trim().substring(0,128);if(value.isEmpty()){refresh();return;}auto& t=owner.project.tracks[(size_t)owner.selectedTrack];if(t.name!=value.toStdString()){owner.checkpoint();t.name=value.toStdString();owner.changed(false);}};tip(name,"Double-click to rename this track.");
     source.setFont(Daw::font(Daw::small));source.setColour(juce::Label::textColourId,Daw::textDim);source.setMinimumHorizontalScale(.5f);source.setInterceptsMouseClicks(false,false);source.setComponentID("track-source");
     section.setFont(Daw::font(Daw::body));section.setColour(juce::Label::textColourId,Daw::textDim);section.setMinimumHorizontalScale(.55f);section.setInterceptsMouseClicks(false,false);
@@ -84,10 +84,10 @@ addAndMakeVisible(eqGraphButton);eqGraphButton.setButtonText(tr("GRAPH"));Locali
     for(auto* b:{&mute,&solo,&lockTrack,&lockClip,&internal,&sample,&plugin,&loop})b->setClickingTogglesState(false);
     mute.setColour(juce::TextButton::buttonOnColourId,Daw::mute);solo.setColour(juce::TextButton::buttonOnColourId,Daw::solo);
     // Actions read the selection when clicked; nothing is cached between refreshes.
-    gain.onDragStart=[this]{gainGesture=true;owner.checkpointMix();};gain.onDragEnd=[this]{gainGesture=false;refresh();};
-    gain.onValueChange=[this]{if(updating||!validTrack())return;if(!gainGesture)owner.checkpointMix(&gain);owner.project.tracks[(size_t)owner.selectedTrack].gain=owner.gainFromControl(gain);owner.mixChanged();};
-    pan.onDragStart=[this]{panGesture=true;owner.checkpointMix();};pan.onDragEnd=[this]{panGesture=false;refresh();};
-    pan.onValueChange=[this]{if(updating||!validTrack())return;if(!panGesture)owner.checkpointMix(&pan);owner.project.tracks[(size_t)owner.selectedTrack].pan=owner.valueFromControl(pan)/100.;owner.mixChanged();};
+    owner.trackGesture(gain,[this]{refresh();});
+    gain.onValueChange=[this]{if(updating||!validTrack())return;owner.checkpointControl(gain,true);owner.project.tracks[(size_t)owner.selectedTrack].gain=owner.gainFromControl(gain);owner.mixChanged();};
+    owner.trackGesture(pan,[this]{refresh();});
+    pan.onValueChange=[this]{if(updating||!validTrack())return;owner.checkpointControl(pan,true);owner.project.tracks[(size_t)owner.selectedTrack].pan=owner.valueFromControl(pan)/100.;owner.mixChanged();};
     deleteTrack.setComponentID("delete-midi-track");deleteTrack.onClick=[this]{owner.deleteMidiTrack(owner.selectedTrack);};tip(deleteTrack,"Delete this handwritten MIDI track. Undo restores its notes and sound.");
     instrument.onClick=[this]{owner.showInstrument();};editor.onClick=[this]{owner.showEditor();};
     mute.onClick=[this]{if(!validTrack())return;owner.checkpoint();auto& t=owner.project.tracks[(size_t)owner.selectedTrack];t.mute=!t.mute;owner.mixChanged();};
@@ -118,8 +118,8 @@ void TrackInspector::refresh(){
     if(hasClip){const double bars=owner.clipLength()/4.;const int guide=std::clamp(owner.project.sectionAtBeat(owner.clipStart()),0,(int)owner.project.sections.size()-1);const auto& shown=t.clips[(size_t)clipIndex].name.empty()?owner.project.sections[(size_t)guide].name:t.clips[(size_t)clipIndex].name;section.setText(text(shown)+" / "+juce::String(bars,bars==(int)bars?0:2)+" "+tr("bars"),juce::dontSendNotification);}
     else section.setText(juce::String::fromUTF8("—"),juce::dontSendNotification);
     // A fader the user is dragging keeps its own value; the model follows it.
-    owner.updateGainDisplay(gain,t.gain,t.volume,gainGesture);
-    owner.updatePanDisplay(pan,t.pan,t.panAutomation,panGesture);
+    owner.updateGainDisplay(gain,t.gain,t.volume);
+    owner.updatePanDisplay(pan,t.pan,t.panAutomation);
     // An automated volume or pan reads in blue.
     for(auto [slider,lane]:{std::pair<juce::Slider*,const VolumeAutomation*>{&gain,&t.volume},{&pan,&t.panAutomation}}){if(lane->moves()){slider->setColour(juce::Slider::textBoxTextColourId,Daw::automation);slider->setColour(juce::Slider::thumbColourId,Daw::automation);slider->setColour(juce::Slider::rotarySliderFillColourId,Daw::automation);}else{slider->removeColour(juce::Slider::textBoxTextColourId);slider->removeColour(juce::Slider::thumbColourId);slider->removeColour(juce::Slider::rotarySliderFillColourId);}}
     const bool frozen=owner.audio.trackFrozen(ti),tempoCurved=owner.project.tempoAutomation.active();
@@ -247,8 +247,8 @@ int TrackInspector::layout(int width){
 void TrackInspector::tick(){
     if(!validTrack()||!isShowing())return;
     const auto& track=owner.project.tracks[(size_t)owner.selectedTrack];
-    owner.updateGainDisplay(gain,track.gain,track.volume,gainGesture);
-    owner.updatePanDisplay(pan,track.pan,track.panAutomation,panGesture);
+    owner.updateGainDisplay(gain,track.gain,track.volume);
+    owner.updatePanDisplay(pan,track.pan,track.panAutomation);
 }
 void TrackInspector::resized(){
     const bool collapsed=getWidth()<=40;for(auto* child:getChildren())child->setVisible(!collapsed);if(collapsed)return;
@@ -268,22 +268,22 @@ MixerStrip::MixerStrip(MainComponent& m,int ti):owner(m),track(ti){
     slider(gain,-60,6," dB");gain.setSliderStyle(juce::Slider::LinearVertical);gain.setTextBoxStyle(juce::Slider::NoTextBox,false,0,0);gain.setSkewFactor(2.2);
     slider(pan,-100,100,"%");pan.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);pan.setTextBoxStyle(juce::Slider::NoTextBox,false,0,0);pan.setMouseDragSensitivity(160);
     instrument.setColour(juce::TextButton::buttonColourId,Daw::surfaceHi);mute.setColour(juce::TextButton::buttonOnColourId,Daw::mute);solo.setColour(juce::TextButton::buttonOnColourId,Daw::solo);clip.setColour(juce::TextButton::buttonOnColourId,Daw::meterHigh);
-    gain.onDragStart=[this]{gainGesture=true;owner.checkpointMix();};gain.onDragEnd=[this]{gainGesture=false;};
-    gain.onValueChange=[this]{if(updating)return;if(!gainGesture)owner.checkpointMix(&gain);if(track<0)owner.project.masterGain=owner.gainFromControl(gain);else owner.project.tracks[(size_t)track].gain=owner.gainFromControl(gain);owner.mixChanged();};
-    pan.onDragStart=[this]{panGesture=true;owner.checkpointMix();};pan.onDragEnd=[this]{panGesture=false;};
-    pan.onValueChange=[this]{if(updating||track<0)return;if(!panGesture)owner.checkpointMix(&pan);owner.project.tracks[(size_t)track].pan=owner.valueFromControl(pan)/100.;owner.mixChanged();};
+    owner.trackGesture(gain);
+    gain.onValueChange=[this]{if(updating)return;owner.checkpointControl(gain,true);if(track<0)owner.project.masterGain=owner.gainFromControl(gain);else owner.project.tracks[(size_t)track].gain=owner.gainFromControl(gain);owner.mixChanged();};
+    owner.trackGesture(pan);
+    pan.onValueChange=[this]{if(updating||track<0)return;owner.checkpointControl(pan,true);owner.project.tracks[(size_t)track].pan=owner.valueFromControl(pan)/100.;owner.mixChanged();};
     mute.onClick=[this]{owner.checkpoint();auto& t=owner.project.tracks[(size_t)track];t.mute=!t.mute;owner.mixChanged();};solo.onClick=[this]{owner.checkpoint();auto& t=owner.project.tracks[(size_t)track];t.solo=!t.solo;owner.mixChanged();};
     instrument.onClick=[this]{if(track>=0){owner.select(track,owner.selectedSection);owner.showInstrument();}};clip.onClick=[this]{owner.audio.clearClipping();repaint();};
     tip(gain,"Track volume in dB. This changes audio, not MIDI velocities. Double-click for 0 dB.");tip(pan,"Stereo pan. Double-click to centre.");tip(mute,"Mute this track.");tip(solo,"Listen to soloed tracks.");tip(clip,"Master peak overload. Click to clear the indicator.");tip(instrument,"Open the original Fase Groove instrument controls.");refresh();
 }
-void MixerStrip::refresh(){if(track>=0&&owner.project.tracks.empty())return;effects.setVisible(true);{const auto& chain=owner.effectTrack(track<0?masterEffectTrack:track).effects;int active=0;for(const auto& fx:chain)if(!fx.bypassed)++active;effects.setButtonText("FX"+(active>0?" "+juce::String(active):juce::String()));effects.setToggleState(active>0,juce::dontSendNotification);effects.setEnabled(!owner.loadingPlugin);}updating=true;const bool master=track<0;const auto full=master?tr("MASTER"):text(owner.project.tracks[(size_t)track].name);name.setText(master?full:Localisation::upper(full),juce::dontSendNotification);name.setTooltip(full);name.setColour(juce::Label::textColourId,Daw::text);owner.updateGainDisplay(gain,master?owner.project.masterGain:owner.project.tracks[(size_t)track].gain,master?owner.project.masterAutomation:owner.project.tracks[(size_t)track].volume,gainGesture);pan.setVisible(!master&&getHeight()>=180);mute.setVisible(!master);solo.setVisible(!master);instrument.setVisible(!master&&getHeight()>=120);clip.setVisible(master);sendA.setVisible(!master);sendB.setVisible(!master);output.setVisible(!master);if(!master){auto& t=owner.project.tracks[(size_t)track];output.setButtonText(t.group==0?"G1":t.group==1?"G2":"M");for(int i=0;i<2;++i){auto& b=i==0?sendA:sendB;const auto value=t.sends[(size_t)i];b.setToggleState(value>0,juce::dontSendNotification);}owner.updatePanDisplay(pan,t.pan,t.panAutomation,panGesture);mute.setToggleState(t.mute,juce::dontSendNotification);solo.setToggleState(t.solo,juce::dontSendNotification);instrument.setButtonText(t.instrument=="internal"?"BUILT-IN":t.instrument=="sample"?"SAMPLE":"VST3 / AU");}updating=false;translateControls(*this);repaint();}
-void MixerStrip::tick(){if(track>=0&&track<(int)owner.project.tracks.size()){const auto& t=owner.project.tracks[(size_t)track];const double previousPan=pan.getValue();owner.updatePanDisplay(pan,t.pan,t.panAutomation,panGesture);
+void MixerStrip::refresh(){if(track>=0&&owner.project.tracks.empty())return;effects.setVisible(true);{const auto& chain=owner.effectTrack(track<0?masterEffectTrack:track).effects;int active=0;for(const auto& fx:chain)if(!fx.bypassed)++active;effects.setButtonText("FX"+(active>0?" "+juce::String(active):juce::String()));effects.setToggleState(active>0,juce::dontSendNotification);effects.setEnabled(!owner.loadingPlugin);}updating=true;const bool master=track<0;const auto full=master?tr("MASTER"):text(owner.project.tracks[(size_t)track].name);name.setText(master?full:Localisation::upper(full),juce::dontSendNotification);name.setTooltip(full);name.setColour(juce::Label::textColourId,Daw::text);owner.updateGainDisplay(gain,master?owner.project.masterGain:owner.project.tracks[(size_t)track].gain,master?owner.project.masterAutomation:owner.project.tracks[(size_t)track].volume);pan.setVisible(!master&&getHeight()>=180);mute.setVisible(!master);solo.setVisible(!master);instrument.setVisible(!master&&getHeight()>=120);clip.setVisible(master);sendA.setVisible(!master);sendB.setVisible(!master);output.setVisible(!master);if(!master){auto& t=owner.project.tracks[(size_t)track];output.setButtonText(t.group==0?"G1":t.group==1?"G2":"M");for(int i=0;i<2;++i){auto& b=i==0?sendA:sendB;const auto value=t.sends[(size_t)i];b.setToggleState(value>0,juce::dontSendNotification);}owner.updatePanDisplay(pan,t.pan,t.panAutomation);mute.setToggleState(t.mute,juce::dontSendNotification);solo.setToggleState(t.solo,juce::dontSendNotification);instrument.setButtonText(t.instrument=="internal"?"BUILT-IN":t.instrument=="sample"?"SAMPLE":"VST3 / AU");}updating=false;translateControls(*this);repaint();}
+void MixerStrip::tick(){if(track>=0&&track<(int)owner.project.tracks.size()){const auto& t=owner.project.tracks[(size_t)track];const double previousPan=pan.getValue();owner.updatePanDisplay(pan,t.pan,t.panAutomation);
     // Slider::repaint covers the knob only. Its numeric caption belongs to this
     // parent and must also follow automation before an unrelated A/B redraw.
     if(previousPan!=pan.getValue())repaint(pan.getX()-6,pan.getBottom(),pan.getWidth()+12,12);}
 
     const double previousValue=gain.getValue(),previousMaximum=gain.getMaximum();
-    if(track<0||track<(int)owner.project.tracks.size())owner.updateGainDisplay(gain,track<0?owner.project.masterGain:owner.project.tracks[(size_t)track].gain,track<0?owner.project.masterAutomation:owner.project.tracks[(size_t)track].volume,gainGesture);
+    if(track<0||track<(int)owner.project.tracks.size())owner.updateGainDisplay(gain,track<0?owner.project.masterGain:owner.project.tracks[(size_t)track].gain,track<0?owner.project.masterAutomation:owner.project.tracks[(size_t)track].volume);
     if(gain.getMaximum()!=previousMaximum)repaint();
     else if(gain.getValue()!=previousValue)repaint(4,gain.getBottom()+2,getWidth()-8,16);
     {const auto badges=badgeText(false)+"|"+badgeText(true);if(badges!=drawnBadges){drawnBadges=badges;repaint();}}

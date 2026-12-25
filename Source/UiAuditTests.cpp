@@ -38,6 +38,28 @@ void settleNativeFocus(juce::Component& component){
     while(!component.hasKeyboardFocus(false)&&juce::Time::getMillisecondCounterHiRes()<until)juce::MessageManager::getInstance()->runDispatchLoopUntil(5);
 }
 }
+#if FGA_SELF_TESTS
+juce::String MainComponent::knobUndoFaults(juce::Component& page,int& tested){
+    std::vector<juce::Component::SafePointer<juce::Slider>> knobs;
+    std::function<void(juce::Component&)> collect=[&](juce::Component& c){if(auto* s=dynamic_cast<juce::Slider*>(&c))if(s->isRotary()&&s->isEnabled()&&s->getWidth()>8&&s->getHeight()>8)knobs.push_back(s);for(auto* child:c.getChildren())collect(*child);};
+    collect(page);juce::StringArray faults;auto when=juce::Time::getCurrentTime();
+    for(auto& knob:knobs){
+        if(knob==nullptr)continue;++tested;const auto named=[&]{return knob==nullptr?juce::String("?"):knob->getComponentID()+knob->getProperties()["fgaControl"].toString();};const auto name=named();
+        const auto fresh=[&]{undoStack.clear();redoStack.clear();redoStack.push_back({project,true});lastCheckpointControl=nullptr;when+=juce::RelativeTime(2.);};
+        const auto at=[&](float up,bool dragged,juce::ModifierKeys mods){const auto centre=knob->getLocalBounds().toFloat().getCentre();return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),centre.translated(0,-up),mods,1,0,0,0,0,knob.getComponent(),knob.getComponent(),when,centre,when,1,dragged);};
+        const juce::ModifierKeys left(juce::ModifierKeys::leftButtonModifier);
+        fresh();knob->mouseDown(at(0,false,left));if(knob!=nullptr)knob->mouseUp(at(0,false,left));if(!undoStack.empty()||redoStack.size()!=1)faults.add(name+" click");
+        if(knob==nullptr)continue;
+        const auto before=juce::JSON::toString(projectJson(project),false,17);const float way=knob->getValue()>(knob->getMinimum()+knob->getMaximum())*.5?-1.f:1.f;
+        fresh();knob->mouseDown(at(0,false,left));for(const float up:{20.f,35.f,50.f})if(knob!=nullptr)knob->mouseDrag(at(up*way,true,left));if(knob!=nullptr)knob->mouseUp(at(50.f*way,true,left));
+        if(undoStack.size()!=1||!redoStack.empty())faults.add(name+" drag "+juce::String((int)undoStack.size()));else{undo(false);if(juce::JSON::toString(projectJson(project),false,17)!=before)faults.add(name+" Undo");}
+        if(knob==nullptr||!knob->isScrollWheelEnabled())continue;
+        fresh();juce::MouseWheelDetails wheel{0,.3f*way,false,false,false};for(int step=0;step<3;++step){when+=juce::RelativeTime(.05);if(knob!=nullptr)knob->mouseWheelMove(at(0,false,{}),wheel);}
+        if(undoStack.size()!=1)faults.add(name+" wheel "+juce::String((int)undoStack.size()));undo(false);
+    }
+    return faults.joinIntoString(", ");
+}
+#endif
 bool MainComponent::verifyWindowFocus(const juce::File& folder){
 #if !FGA_SELF_TESTS
 return false;
@@ -395,7 +417,7 @@ MainComponent::MainComponent(){
     zoomSlider.onDragStart=nullptr;zoomSlider.onValueChange=[this]{const bool editor=page==Page::editor;auto& port=editor?pianoPort:arrangementPort;const double scale=editor?piano.pixelsPerBeat:arrangement.pixelsPerBar;zoomAt(editor,zoomSlider.getValue()/scale,port.getWidth()*.5);};zoomSlider.setValue(6,juce::sendNotificationSync);
     gainSlider.onValueChange=[this]{if(!refreshing){project.tracks[(size_t)selectedTrack].gain=gainFromControl(gainSlider);mixChanged();}};
     panSlider.onValueChange=[this]{if(!refreshing){project.tracks[(size_t)selectedTrack].pan=valueFromControl(panSlider)/100.;mixChanged();}};
-    velocitySlider.onDragStart=[this]{if(!piano.selected.empty())checkpoint();};velocitySlider.onValueChange=[this]{if(!refreshing&&!piano.selected.empty()){for(int i:piano.selected)if(i>=0&&i<(int)clip().notes.size())clip().notes[(size_t)i].velocity=(int)velocitySlider.getValue();changed();}};
+    trackGesture(velocitySlider);velocitySlider.onValueChange=[this]{if(!refreshing&&!piano.selected.empty()){checkpointControl(velocitySlider);for(int i:piano.selected)if(i>=0&&i<(int)clip().notes.size())clip().notes[(size_t)i].velocity=(int)velocitySlider.getValue();changed();}};
     auto toggle=[this](juce::Button& b,bool Track::*field){b.onClick=[this,&b,field]{checkpoint();project.tracks[(size_t)selectedTrack].*field=b.getToggleState();changed(false);};};toggle(muteButton,&Track::mute);toggle(soloButton,&Track::solo);toggle(lockButton,&Track::locked);
     lockClipButton.onClick=[this]{checkpoint();clip().locked=lockClipButton.getToggleState();changed(false);};
     playButton.onClick=[this]{piano.stopPreview();if(audio.isRecording()||audio.isAudioRecording())stopPlaybackAndRecording();else togglePlayback();};stopButton.onClick=[this]{editCursor=-1;stopPlaybackAndRecording();};rewindButton.onClick=[this]{seekTimeline(0);};
@@ -485,8 +507,8 @@ playButton.setTooltip(tr("Start or pause playback."));stopButton.setTooltip(tr("
     };
     if(Updater::autoCheckEnabled()&&Updater::firstAutoCheckThisSession()&&!juce::JUCEApplication::getCommandLineParameters().contains("smoke-test"))updater.start(false);
     for(auto* s:{&tempoSlider,&swingSlider,&densitySlider,&humanizeSlider,&masterSlider,&gainSlider,&panSlider}){
-        auto callback=s->onValueChange;const bool mix=s==&masterSlider||s==&gainSlider||s==&panSlider;trackGesture(*s,(s==&densitySlider||s==&swingSlider||s==&humanizeSlider)?std::function<void()>([this]{flushGlobalFeel();}):std::function<void()>(),mix);
-        s->onValueChange=[this,s,callback,mix]{if(!refreshing&&!inGesture(*s)){if(mix)checkpointMix(s);else checkpoint(s);}if(callback)callback();};
+        auto callback=s->onValueChange;const bool mix=s==&masterSlider||s==&gainSlider||s==&panSlider;trackGesture(*s,(s==&densitySlider||s==&swingSlider||s==&humanizeSlider)?std::function<void()>([this]{flushGlobalFeel();}):std::function<void()>());
+        s->onValueChange=[this,s,callback,mix]{if(!refreshing)checkpointControl(*s,mix);if(callback)callback();};
     }
     for(auto* button:{&arrangeButton,&harmonyButton})button->setMouseClickGrabsKeyboardFocus(false);
     arrangeButton.setIcon(IconButton::Icon::song);songButton.setIcon(IconButton::Icon::dice);songButton.setPrimary(true);   // the one amber action in the headertrackButton.setIcon(IconButton::Icon::dice);sectionButton.setIcon(IconButton::Icon::dice);clipButton.setIcon(IconButton::Icon::dice);
@@ -725,6 +747,13 @@ return false;
         undo(false);const bool chordUndo=project.settings.degrees==harmonyBefore.settings.degrees&&project.tracks[0].clips==harmonyBefore.tracks[0].clips;
         feelOk=feelOk&&chordChanged&&chordUndo;report+=juce::String(chordChanged&&chordUndo?"PASS ":"FAIL ")+"classic chord menu updates MIDI and supports Undo\n";
         ok=mark("global-feel-updates-midi",feelOk)&&ok;folder.getChildFile("global-feel.txt").replaceWithText(report);
+        {   // a click on a knob is not an edit; a drag, or a run of wheel steps, is one
+            fixture();project.tracks[1].locked=false;project.tracks[2].clips[0].locked=false;changed();int knobs=0;juce::StringArray faults,counted;bool everyPage=true;
+            const auto page=[&](juce::Component& root,const juce::String& name){const int before=knobs;const auto found=knobUndoFaults(root,knobs);if(found.isNotEmpty())faults.add(name+": "+found);counted.add(name+" "+juce::String(knobs-before));everyPage=everyPage&&knobs>before;};
+            page(trackInspector,"inspector");showMixerRouting(0);page(*mixerRoutingWindow,"routing");mixerRoutingWindow->setVisible(false);
+            for(int track:{0,1,3,4,leadTrack}){select(track,0);showInstrument();page(instrumentPanel,"instrument "+juce::String(track));}
+            showArrangement();const bool oneStep=faults.isEmpty()&&everyPage;folder.getChildFile("knob-undo.txt").replaceWithText((oneStep?"PASS ":"FAIL ")+juce::String(knobs)+" knobs: a click takes no Undo step and keeps Redo, a drag or a run of wheel steps is one step and Undo restores the project\n"+counted.joinIntoString(", ")+"\n"+faults.joinIntoString("\n"));ok=mark("knob-undo-steps",oneStep)&&ok;
+        }
         project=saved;undoStack=undos;redoStack=redos;dirty=wasDirty;restoreInstruments();arrangement.pixelsPerBar=oldTimelineZoom;piano.pixelsPerBeat=oldPianoZoom;select(oldTrack,oldSection);refreshControls();updateSizes();arrangementPort.setViewPosition(oldScroll);
     }
     {

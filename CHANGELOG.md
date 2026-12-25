@@ -1,5 +1,43 @@
 # Changelog — Fase Groove Arranger
 
+## 0.117.0
+
+Different drums for every Afro House song, and a complete review of the program, looking for faults.
+
+**Music**
+
+- **Every Afro House song has its own drums.** The clap and the snare nearly always fell in the same places. Now each song chooses where they strike, among thirteen figures, and who plays them: the clap, the snare or both. The open hat and the congas change from song to song too, and one song in three brings in a tambourine or a bell. The last drop always has clap and snare together.
+- **REGENERATE TRACK on the clap gives another clap.** In Afro House the same one often came back.
+- **Techno and Electro House have different snares.** The turn of the phrase was the same in every song. In Techno the clap changes too: in one song out of two it is no longer on two and four.
+- **In Jackin’ the drop opens the hats.** The open hat was the same in the verse and in the drops. Now it grows: one or two off-beats in the intro, three in the verse, four in the first drop and one more stroke in the last.
+- **A part written again on its own stays the song’s.** In some styles the rim, closed hat, clap, shaker or tom changed a few strokes.
+- **The lead is in tune.** In songs with scoops, the notes between one scoop and the next could sound up to 40 cents flat. It happened with plugins, with samples and in the exported MIDI, not with the built-in sound. Now every note sits at its pitch. Projects you already saved are corrected when you open them.
+- **The piano’s pedal follows the hands.** In Soulful, Gospel, Deep House and Neo Soul the pedal was down nearly all the time: it filled the stop before the drop and blurred neighbouring chords. Now it only ties held chords, and lifts at the next stroke or where the harmony changes. Where a rest is written, a rest is heard.
+- **Scoops follow the notes.** Move, transpose, shorten or delete a note in the editor and its scoop or vibrato goes with it.
+
+**Playback and export**
+
+- **Loops start with a single stroke.** At some tempos the first note of a loop sounded twice at every turn.
+- **The metronome no longer skips.** Now and then a click was missing.
+- **A track frozen twice plays again** when you unfreeze it.
+- **A repeated bass note on the kick is no longer cut** as soon as it starts.
+
+**Editing**
+
+- **One knob, one Undo.** A click on a knob no longer takes an Undo step or clears Redo; one movement takes one step, everywhere.
+- **Moving a section no longer covers the free clips** at the place it lands on.
+- **Curves follow the clip** when you cut it, trim it or loop it.
+- **DEVELOP is heard at once**, writes after the theme you started from, and tells you when the clip is locked.
+- **Fitting the project to an audio file** now keeps the real tempo, even outside the genre’s range, and updates the clip’s length.
+- **The circle of fifths recognises every minor scale.**
+
+**Files and text**
+
+- **Names with accented letters** read correctly everywhere, also when you relink a sample.
+- **A name with a dot stays whole:** “Song v1.2” is saved as “Song v1.2.fga”.
+
+The kick keeps its level and its figure.
+
 ## 0.116.0
 
 - **The break sings the hook.** In the break the lead played more notes than in the drop, short ones, unrelated to the hook. Now it sings the hook at half the speed, with held notes, and closes on a note that rises towards the return. The way it says it changes from one break to the next.

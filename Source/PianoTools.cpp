@@ -16,7 +16,7 @@ sgk::GroovePattern playingPattern(const MainComponent& m){auto s=sectionPianoSet
 // varies (A same contour, B answered an eighth later, C mirrored); the last note lands on a tone
 // of the chord it meets. Everything snaps to the scale of the harmony it falls on.
 std::vector<Note> developTheme(const Project& p,int track,int fromClip,std::vector<Note> theme,int variant,int& toClip){
-    toClip=-1;const auto& t=p.tracks[(size_t)track];if(fromClip<0||fromClip+1>=(int)t.clips.size()||theme.empty())return {};
+    toClip=-1;if(!juce::isPositiveAndBelow(track,(int)p.tracks.size()))return {};const auto& t=p.tracks[(size_t)track];if(fromClip<0||fromClip+1>=(int)t.clips.size()||theme.empty())return {};
     toClip=fromClip+1;std::sort(theme.begin(),theme.end(),[](const Note& a,const Note& b){return a.start<b.start;});
     const double from=p.clipStart(track,fromClip),to=p.clipStart(track,toClip),room=p.clipLength(track,toClip);
     auto harmony=[&](double beat){return activeHarmony(p,std::max(0,p.sectionAtBeat(beat)));};
@@ -40,6 +40,7 @@ std::vector<Note> developTheme(const Project& p,int track,int fromClip,std::vect
 }
 class MusicalTools:public juce::Component {
 public:
+    void commitForTest(){commit();}
     MusicalTools(MainComponent& m,int type):owner(&m),kind(type),source(playingPattern(m)),seed((std::uint32_t)juce::Random::getSystemRandom().nextInt()){
         setLookAndFeel(&theme);for(juce::Component* c:std::initializer_list<juce::Component*>{&a,&b,&amount,&keepRhythm,&keepHarmony,&apply,&hearA,&hearB,&close,&report,&circle})addAndMakeVisible(c);
         for(auto* c:{&a,&b})c->setTooltip(controlTip(type==1?"DNA":type==2?"MORPH":type==3?"A/B":"VARIANTS"));
@@ -53,11 +54,11 @@ public:
         if(type==3){title="A/B";for(int i=0;i<sgk::numVoicings;++i){a.addItem(tr(sgk::voicingName(i)),i+1);b.addItem(tr(sgk::voicingName(i)),i+1);}a.setSelectedId(m.project.settings.voicing+1,juce::dontSendNotification);b.setSelectedId((m.project.settings.voicing+1)%sgk::numVoicings+1,juce::dontSendNotification);}
         if(type==4){title="VARIANTS";variants=sgk::GrooveEngine::progressionVariants(sectionPianoSettings(m));for(size_t i=0;i<variants.size();++i)a.addItem(tr(variants[i].name),(int)i+1);}
         if(type==9){title="DEVELOP";a.addItem(tr("A: same opening, new ending on the next chord"),1);a.addItem(tr("B: the answer comes an eighth later"),2);a.addItem(tr("C: mirrored contour in the second half"),3);
-            const auto& c=m.clip();for(int i:m.selectedNoteIndices())if(i>=0&&i<(int)c.notes.size())themeNotes.push_back(c.notes[(size_t)i]);if(themeNotes.empty())themeNotes=c.notes;}
+            const auto& c=m.clip();for(int i:m.selectedNoteIndices())if(i>=0&&i<(int)c.notes.size())themeNotes.push_back(c.notes[(size_t)i]);if(themeNotes.empty())themeNotes=c.notes;themeSession=m.project.tracks[(size_t)m.selectedTrack].sessionId;themeClip=m.clipIndex();}
         if(type==5){title="CIRCLE OF FIFTHS";circle.setFamilyFont(true);circle.setFreeMode(true);circle.onPick=[this](int root,bool minor){if(!owner)return;owner->checkpoint();auto s=resolveSectionHarmony(owner->project,owner->selectedSection);const bool modeMinor=sgk::scaleIsMinor(s.scale);s.key=root;if(minor!=modeMinor)s.scale=minor?2:0;storeHarmony(owner->project,owner->selectedSection,s);owner->changed(false);updateCircle();};circle.onMoveChord=[this](int slot,int degree,int root,bool minor){if(!owner)return;auto s=resolveSectionHarmony(owner->project,owner->selectedSection);if(slot<0||slot>=s.chordCount)return;owner->checkpoint();if(degree>=0){s.degrees[(size_t)slot]=degree;s.freeChords[(size_t)slot]=-1;s.manualChords[(size_t)slot]=false;}else{s.freeChords[(size_t)slot]=sgk::freeChordCode(root-s.key,minor);s.manualChords[(size_t)slot]=true;}storeHarmony(owner->project,owner->selectedSection,s);owner->changed(false);updateCircle();};updateCircle();}
         if(a.getSelectedId()==0)a.setSelectedId(1,juce::dontSendNotification);
         a.onChange=[this]{chosenVoice=a.getSelectedItemIndex();chosenB=false;updateReport();};b.onChange=[this]{chosenVoice=b.getSelectedItemIndex();chosenB=true;updateReport();};amount.onValueChange=[this]{updateReport();};
-        apply.onClick=[this]{commit();};hearA.onClick=[this]{if(kind==9){if(!owner)return;int to=-1;const auto answer=developTheme(owner->project,owner->selectedTrack,owner->clipIndex(),themeNotes,a.getSelectedItemIndex(),to);if(to>=0&&!answer.empty())owner->audio.playSelectedNotes(owner->selectedTrack,answer,owner->project.clipStart(owner->selectedTrack,to),false);return;}audition(a.getSelectedItemIndex());};hearB.onClick=[this]{audition(b.getSelectedItemIndex(),true);};
+        apply.onClick=[this]{commit();};hearA.onClick=[this]{if(kind==9){if(!owner)return;int to=-1;const int track=owner->trackForSession(themeSession);const auto answer=developTheme(owner->project,track,themeClip,themeNotes,a.getSelectedItemIndex(),to);if(to>=0&&!answer.empty())owner->audio.playSelectedNotes(track,answer,owner->project.clipStart(track,to),false);return;}audition(a.getSelectedItemIndex());};hearB.onClick=[this]{audition(b.getSelectedItemIndex(),true);};
         close.onClick=[this]{if(auto* dialog=findParentComponentOfClass<juce::DialogWindow>())dialog->closeButtonPressed();};
         a.setVisible(type!=5);b.setVisible(type==3);amount.setVisible(type==2);keepRhythm.setVisible(type==1);keepHarmony.setVisible(type==1);hearA.setVisible(type==3||type==9);hearB.setVisible(type==3);circle.setVisible(type==5);report.setVisible(type!=5);apply.setVisible(type!=5);
         setSize(850,650);updateReport();
@@ -72,29 +73,35 @@ private:
         auto scores=sgk::GrooveEngine::harmonyScores(s,cs,voiced);std::vector<float> transitions;
         for(int i=0;i<s.progressionLength;++i){const auto& chord=cs[(size_t)i];chords.push_back({chord.rootPc,chord.third==3,juce::String::fromUTF8(sgk::GrooveEngine::numeralForSlot(s,i).c_str()),scores.slot[(size_t)i]});transitions.push_back(scores.transition[(size_t)i]);}
         for(int i=0;i<7;++i){auto c=sgk::buildChord(s.keyRoot,s.scale,i,s.extension);diatonic.push_back({c.rootPc,c.third==3,juce::String::fromUTF8(sgk::romanNumeral(i,c).c_str()),1});}
-        circle.setState(s.keyRoot,s.scale==2,tr(sgk::scaleName(s.scale)),chords,transitions,-1,diatonic);
+        circle.setState(s.keyRoot,sgk::scaleIsMinor(s.scale),tr(sgk::scaleName(s.scale)),chords,transitions,-1,diatonic);
     }
     void updateReport(){if(!owner)return;if(kind==3)apply.setButtonText(tr(chosenB?"APPLY B":"APPLY A"));juce::String text=tr("Settings apply on the next generation; the MIDI already written stays editable.")+"\n\n";
         if(kind==3){for(auto* box:{&a,&b}){auto s=sectionPianoSettings(*owner);s.voicing=(sgk::Voicing)box->getSelectedItemIndex();auto v=sgk::GrooveEngine::voicingReport(s);text+=box==&a?"A: ":"B: ";text+=box->getText()+"\n"+tr("Range")+": "+juce::String(v.lowest)+" - "+juce::String(v.highest)+"\n"+tr("Average movement")+": "+juce::String(v.averageMove,2)+"\n"+tr("Biggest top leap")+": "+juce::String(v.biggestTopLeap)+"\n"+tr("Clashes")+": "+juce::String(v.clashes)+"\n\n";}}
         else if(kind==2){auto target=sgk::groovePatterns()[(size_t)a.getSelectedItemIndex()];auto mixed=sgk::morphPatterns(source,target,amount.getValue()/100.,seed);text+=juce::String::fromUTF8(mixed.rightHand.c_str())+"\n"+juce::String::fromUTF8(mixed.leftHand.c_str());}
         else if(kind==4&&!variants.empty()){auto s=resolveSectionHarmony(owner->project,owner->selectedSection);applyCodes(s,variants[(size_t)a.getSelectedItemIndex()].codes);for(auto& name:chordNames(s))text+=juce::String::fromUTF8(name.c_str())+"   ";}
-        else if(kind==9){int to=-1;const auto answer=developTheme(owner->project,owner->selectedTrack,owner->clipIndex(),themeNotes,a.getSelectedItemIndex(),to);
+        else if(kind==9){int to=-1;const auto answer=developTheme(owner->project,owner->trackForSession(themeSession),themeClip,themeNotes,a.getSelectedItemIndex(),to);
             if(to<0)text=tr("Select the theme's notes in a clip that has a following clip on this track: the answer goes there.");
             else if(answer.empty())text=tr("The next clip is too short for the theme: there is nothing to write.");
             else{text=tr("Theme")+": "+juce::String((int)themeNotes.size())+" "+tr("notes")+"  ->  "+tr("answer in the next clip, at the same place; it replaces the notes it covers (one Undo)")+"\n\n";for(const auto& n:answer)text+=juce::MidiMessage::getMidiNoteName(n.pitch,true,true,4)+" @ "+juce::String(n.start,2)+"   ";}}
         else text+=controlTip("DNA");report.setText(text,false);
     }
     static void applyCodes(Settings& s,const std::vector<int>& codes){sgk::ProgressionPreset preset{"Variation",s.scale,{},"",codes};auto slots=sgk::presetSlots(preset);s.manualChords.fill(false);s.chordCount=std::min(8,(int)slots.size());for(int i=0;i<s.chordCount;++i){s.degrees[(size_t)i]=slots[(size_t)i].degree;s.freeChords[(size_t)i]=slots[(size_t)i].freeCode;}}
-    void commit(){if(!owner||owner->editingRestricted())return;owner->checkpoint();auto& p=owner->project;auto& e=p.tracks[(size_t)owner->selectedTrack].engine;
+    // The answer goes after the clip the theme was taken from, whatever is selected by now, and is heard at once.
+    void writeAnswer(){auto& p=owner->project;const int track=owner->trackForSession(themeSession);int to=-1;const auto answer=developTheme(p,track,themeClip,themeNotes,a.getSelectedItemIndex(),to);
+        if(to<0||answer.empty()){updateReport();return;}
+        if(p.tracks[(size_t)track].locked||p.tracks[(size_t)track].clips[(size_t)to].locked){owner->message(tr("Unlock the track and clip first."),true);return;}
+        owner->checkpoint();auto& target=p.tracks[(size_t)track].clips[(size_t)to];const auto before=target.notes;target.loopSource.clear();target.loopLength=target.loopPhase=0;const double first=answer.front().start,last=answer.back().start+answer.back().length;
+        target.notes.erase(std::remove_if(target.notes.begin(),target.notes.end(),[&](const Note& n){return n.start>=first-1e-6&&n.start<last;}),target.notes.end());bendsFollowNotes(target,before);
+        target.notes.insert(target.notes.end(),answer.begin(),answer.end());tidyNotes(target,p.clipLength(track,to));owner->changed(true,track);updateReport();}
+    void commit(){if(!owner||owner->editingRestricted())return;if(kind==9){writeAnswer();return;}owner->checkpoint();auto& p=owner->project;auto& e=p.tracks[(size_t)owner->selectedTrack].engine;
         if(kind==1)applyPianoIntention(p,owner->selectedTrack,a.getSelectedItemIndex(),keepRhythm.getToggleState(),keepHarmony.getToggleState(),seed);
         if(kind==2){auto blend=sgk::morphPatterns(source,sgk::groovePatterns()[(size_t)a.getSelectedItemIndex()],amount.getValue()/100.,seed);for(int i=0;i<4;++i)if(e.segmentLocked[(size_t)i])sgk::copySegment(blend,source,i);e.segments={0,1,2,3};setPianoPattern(e,blend);}
-        if(kind==9){int to=-1;const auto answer=developTheme(p,owner->selectedTrack,owner->clipIndex(),themeNotes,a.getSelectedItemIndex(),to);if(to>=0&&!answer.empty()){auto& target=p.tracks[(size_t)owner->selectedTrack].clips[(size_t)to];if(!target.locked){target.loopSource.clear();target.loopLength=target.loopPhase=0;const double first=answer.front().start,last=answer.back().start+answer.back().length;
-            target.notes.erase(std::remove_if(target.notes.begin(),target.notes.end(),[&](const Note& n){return n.start>=first-1e-6&&n.start<last;}),target.notes.end());target.notes.insert(target.notes.end(),answer.begin(),answer.end());tidyNotes(target,p.clipLength(owner->selectedTrack,to));}}}
         if(kind==3)p.settings.voicing=chosenVoice>=0?chosenVoice:a.getSelectedItemIndex();if(kind==4&&!variants.empty()){auto s=resolveSectionHarmony(p,owner->selectedSection);applyCodes(s,variants[(size_t)a.getSelectedItemIndex()].codes);storeHarmony(p,owner->selectedSection,s);}
         owner->changed(false);owner->showInstrument();updateReport();
     }
     void audition(int voicing,bool fromB=false){if(!owner||owner->editingRestricted()||owner->project.tracks[(size_t)owner->selectedTrack].locked||owner->clip().locked)return;owner->ensureTimelineClip();chosenVoice=voicing;chosenB=fromB;hearA.setToggleState(voicing==a.getSelectedItemIndex(),juce::dontSendNotification);hearB.setToggleState(voicing==b.getSelectedItemIndex(),juce::dontSendNotification);owner->checkpoint();owner->project.settings.voicing=voicing;generate(owner->project,Scope::clip,owner->selectedTrack,owner->clipIndex());owner->changed();owner->showInstrument();owner->audio.seek(owner->clipStart());owner->audio.play(true);updateReport();}
-    std::vector<Note> themeNotes;juce::Component::SafePointer<MainComponent> owner;int kind;int chosenVoice=-1;bool chosenB=false;sgk::GroovePattern source;std::uint32_t seed;DawLookAndFeel theme;juce::String title;juce::ComboBox a,b;juce::Slider amount;juce::ToggleButton keepRhythm,keepHarmony;juce::TextButton apply,hearA,hearB,close;juce::TextEditor report;CircleOfFifths circle;std::vector<sgk::GrooveEngine::ProgressionVariant> variants;
+    std::vector<Note> themeNotes;std::uint64_t themeSession=0;int themeClip=-1;   // DEVELOP: where the theme was taken
+    juce::Component::SafePointer<MainComponent> owner;int kind;int chosenVoice=-1;bool chosenB=false;sgk::GroovePattern source;std::uint32_t seed;DawLookAndFeel theme;juce::String title;juce::ComboBox a,b;juce::Slider amount;juce::ToggleButton keepRhythm,keepHarmony;juce::TextButton apply,hearA,hearB,close;juce::TextEditor report;CircleOfFifths circle;std::vector<sgk::GrooveEngine::ProgressionVariant> variants;
 };
 class LearnChords:public juce::Component,private juce::MidiInputCallback {
 public:
@@ -131,6 +138,13 @@ return false;
     bool importedOk=owner.project.settings.key!=before.settings.key&&owner.project.tracks[0].clips[0].notes!=before.tracks[0].clips[0].notes&&owner.project.tracks[1].clips==before.tracks[1].clips&&owner.project.tracks[0].clips[1]==before.tracks[0].clips[1]&&owner.undoStack.size()==1;
     const auto after=owner.project;owner.undo(false);importedOk=importedOk&&owner.project.settings.key==before.settings.key&&owner.project.tracks[0].clips==before.tracks[0].clips;owner.undo(true);importedOk=importedOk&&owner.project.settings.key==after.settings.key&&owner.project.tracks[0].clips==after.tracks[0].clips;
     folder.getChildFile("harmony-import.txt").replaceWithText(importedOk?"PASS musical IMPORT MIDI updates harmonic playback, preserves locks and uses one Undo/Redo step":"FAIL musical IMPORT MIDI playback or Undo/locks");ok=importedOk&&ok;
+    // DEVELOP: the answer goes after the theme's own clip whatever is selected by now, it plays at once, one Undo removes it; a locked clip is left alone and says so.
+    {owner.project=newProject(0);owner.project.sections={{Section::main,2,"Theme"},{Section::main,2,"Answer"}};owner.project.normalise();for(auto& t:owner.project.tracks)for(auto& c:t.clips)c.notes.clear();owner.project.tracks[0].clips[0].notes={{0,.5,60,100,0},{1,.5,64,100,0},{2,1,67,100,0}};
+     owner.undoStack.clear();owner.redoStack.clear();owner.select(0,0);owner.changed();const auto theme=owner.project;MusicalTools develop(owner,9);owner.select(1,0);
+     const auto played=[&]{const auto sent=owner.audio.noteOnsSent(0);owner.audio.devices.closeAudioDevice();juce::AudioBuffer<float> block(2,512);juce::AudioIODeviceCallbackContext context;owner.audio.seek(owner.project.sectionStart(1));owner.audio.play(true);for(int n=0;n<200;++n)owner.audio.audioDeviceIOCallbackWithContext(nullptr,0,block.getArrayOfWritePointers(),2,512,context);owner.audio.stop();return (int)(owner.audio.noteOnsSent(0)-sent);};
+     develop.commitForTest();const auto& answer=owner.project.tracks[0].clips[1].notes;bool developed=answer.size()==3&&owner.project.tracks[1].clips==theme.tracks[1].clips&&owner.undoStack.size()==1&&played()==3;
+     owner.undo(false);developed=developed&&owner.project.tracks[0].clips==theme.tracks[0].clips&&played()==0;owner.project.tracks[0].clips[1].locked=true;owner.undoStack.clear();develop.commitForTest();developed=developed&&owner.project.tracks[0].clips[1].notes.empty()&&owner.undoStack.empty();
+     folder.getChildFile("develop.txt").replaceWithText(developed?"PASS DEVELOP writes the answer after the theme's clip, plays it at once, one Undo; a locked clip stays":"FAIL DEVELOP answer, playback, Undo or lock");ok=developed&&ok;}
     owner.fileChoiceForTest=std::move(fileChoice);owner.selectedTrack=originalTrack;
     owner.project=original;owner.undoStack=std::move(undos);owner.redoStack=std::move(redos);owner.changed();owner.dirty=wasDirty;
     folder.getChildFile("piano-tools.txt").replaceWithText(ok?"PASS original DNA/Morph/Voicing Coach/Chord Variants/Circle rendered; MIDI Learn retains eight slots after ten chords; Coach APPLY follows the selected voicing":"FAIL piano musical tools or MIDI Learn");

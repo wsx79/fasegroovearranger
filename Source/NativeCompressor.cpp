@@ -183,7 +183,7 @@ public:
         value.setEditable(false, true, false);
         value.onTextChange = [this] {
             auto typed = value.getText().trim().replaceCharacter(',', '.');
-            if (typed.isEmpty()) { refresh(); return; }
+            if (!typed.containsAnyOf("0123456789")) { refresh(); return; }
             const double next = typed.getDoubleValue();
             if (!std::isfinite(next)) { refresh(); return; }
             gesture([this, next] { slider.setValue(next, juce::sendNotificationSync); });
@@ -480,9 +480,9 @@ public:
             slider.setRange(parameter.range.start, parameter.range.end, 0.1);
             slider.setValue(parameter.plain(), juce::dontSendNotification);
             slider.setComponentID("native-compressor-" + juce::String(ids[i]));
-            slider.onDragStart = [this,&parameter] { if(!resetting&&processor.beforeSourceEdit)processor.beforeSourceEdit();parameterGesture=true;parameter.beginChangeGesture(); };
+            slider.onDragStart = [this,&parameter] { undoDue=parameterGesture=true;parameter.beginChangeGesture(); };
             slider.onDragEnd = [this,&parameter] { parameter.endChangeGesture();parameterGesture=false; };
-            slider.onValueChange = [this,&parameter, &slider] { if(!parameterGesture&&!resetting&&processor.beforeSourceEdit)processor.beforeSourceEdit();parameter.setValueNotifyingHost(parameter.normalized((float)slider.getValue())); };
+            slider.onValueChange = [this,&parameter, &slider] { undoStep();parameter.setValueNotifyingHost(parameter.normalized((float)slider.getValue())); };
         }
 
         formatters[0] = [](double v) { return ui::dbText(v); };
@@ -519,9 +519,9 @@ public:
             slider.setRange(0, 1, 0);
             slider.setValue(parameter.plain(), juce::dontSendNotification);
             slider.setComponentID("native-compressor-mix");
-            slider.onDragStart = [this,&parameter] { if(!resetting&&processor.beforeSourceEdit)processor.beforeSourceEdit();parameterGesture=true;parameter.beginChangeGesture(); };
+            slider.onDragStart = [this,&parameter] { undoDue=parameterGesture=true;parameter.beginChangeGesture(); };
             slider.onDragEnd = [this,&parameter] { parameter.endChangeGesture();parameterGesture=false; };
-            slider.onValueChange = [this,&parameter,&slider] { if(!parameterGesture&&!resetting&&processor.beforeSourceEdit)processor.beforeSourceEdit();parameter.setValueNotifyingHost((float)slider.getValue()); };
+            slider.onValueChange = [this,&parameter,&slider] { undoStep();parameter.setValueNotifyingHost((float)slider.getValue()); };
             knobs[6] = std::make_unique<ui::Knob>(slider, ui::loc("Dry / Wet", "Dry / Wet"),
                 ui::loc("Mix: 100% keeps the current compressor sound. 0% is dry.", "Mix: 100% mantiene il suono attuale. 0% è il segnale pulito."),
                 1.0, [](double v){ return juce::String(v * 100.0, 0) + "%"; }, juce::Colour(0xffe7dfc8));
@@ -704,7 +704,9 @@ private:
     }
 
     Compressor& processor;
-    int lastLatency=0;juce::ComboBox source;juce::Label sourceLabel;bool parameterGesture=false,resetting=false;
+    int lastLatency=0;juce::ComboBox source;juce::Label sourceLabel;bool parameterGesture=false,undoDue=false,resetting=false;
+    // One Undo step for each drag, at its first real change: a plain click takes none.
+    void undoStep(){if(parameterGesture&&!undoDue)return;undoDue=false;if(!resetting&&processor.beforeSourceEdit)processor.beforeSourceEdit();}
     std::array<juce::Slider, 7> sliders;
     std::array<std::unique_ptr<ui::Knob>, 7> knobs;
     std::array<std::function<juce::String(double)>, 6> formatters;

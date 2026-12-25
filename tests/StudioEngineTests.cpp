@@ -118,7 +118,32 @@ static void testRecordedRegions(){
     AudioTake longTake;longTake.file=longFile;longTake.rate=8000;longTake.frames=8000*360;longTake.tempo=120;const int longTrack=addAudioTake(p,longTake,false);require(longTrack>=0&&p.clipLength(longTrack,0)==720&&p.tracks[(size_t)longTrack].clips[0].notes[0].length==720,"C4: six-minute take remains 720 beats on the timeline");
     std::cout<<"Recorded-region regressions: split max error="<<error<<", move/copy/overwrite verified, long take="<<p.clipLength(longTrack,0)<<" beats\n";
 }
+// The transport at the edges of its blocks: every beat clicks once and what starts a loop is struck once a turn, wherever the
+// loop's end falls between two samples; a dry export refused or running beside another one never changes how that one sounds.
+static void testTransportEdges(){
+    using namespace fga;juce::AudioIODeviceCallbackContext context;
+    auto silent=[](double bpm){auto p=newProject(4);p.settings.freeTempo=true;p.settings.bpm=bpm;for(auto& t:p.tracks)for(auto& c:t.clips)c.notes.clear();return p;};
+    for(int block:{64,512})for(double bpm:{122.,124.}){
+        AudioEngine engine(AudioEngine::Offline{});engine.publish(silent(bpm));engine.setMetronome(true);engine.play(true);juce::AudioBuffer<float> b(2,block);
+        const double beat=60/bpm*44100;const int beats=block==64?140:60;const auto total=(size_t)((beats-.5)*beat);std::vector<float> heard;
+        while(heard.size()<total){engine.audioDeviceIOCallbackWithContext(nullptr,0,b.getArrayOfWritePointers(),2,block,context);heard.insert(heard.end(),b.getReadPointer(0),b.getReadPointer(0)+block);}
+        for(int k=0;k<beats;++k){float peak=0;const auto at=(size_t)(k*beat);for(size_t s=at>2?at-2:0;s<at+200;++s)peak=std::max(peak,std::abs(heard[s]));require(peak>.05f,"the metronome strikes every beat, also one that falls between two blocks");}
+    }
+    for(double bpm:{122.,124.,127.}){
+        auto p=silent(bpm);p.tracks[4].clips[0].notes={{0,.25,36,100,0},{4,.25,36,100,0}};p.loop=true;p.loopStart=0;p.loopEnd=4;AudioEngine engine(AudioEngine::Offline{});engine.publish(p);const auto before=engine.noteOnsSent(4);engine.play(true);
+        juce::AudioBuffer<float> b(2,512);constexpr int turns=20;const auto total=(long)(turns*4*60/bpm*44100)-600;for(long at=0;at+512<=total;at+=512)engine.audioDeviceIOCallbackWithContext(nullptr,0,b.getArrayOfWritePointers(),2,512,context);
+        require(engine.noteOnsSent(4)-before==turns,"the first beat of a loop is struck once a turn");
+    }
+    const auto folder=juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("fga-dry-export","",false);folder.createDirectory();struct Cleanup{juce::File folder;~Cleanup(){folder.deleteRecursively();}}cleanup{folder};
+    auto p=silent(120);p.sections={{Section::main,2,"Main"}};p.normalise();p.masterGain=1;for(auto& t:p.tracks)t.clips.assign(1,{});p.tracks[0].gain=1.6;p.tracks[0].sends={.8,.8};for(int k=0;k<8;++k)p.tracks[0].clips[0].notes.push_back({(double)k,.5,60,120,0});
+    AudioEngine engine(AudioEngine::Offline{});AudioExportOptions dry{44100,24};dry.dry=true;AudioExportOptions wet{44100,24};
+    require(engine.exportAudio(p,folder.getChildFile("alone.wav"),-1,false,[]{return false;},[](double){},nullptr,dry).wasOk(),"dry export");
+    bool asked=false,refused=false;const auto beside=[&]{if(!asked){asked=true;refused=engine.exportAudio(p,folder.getChildFile("second.wav"),-1,false,[]{return false;},[](double){},nullptr,wet).failed();}return false;};
+    require(engine.exportAudio(p,folder.getChildFile("beside.wav"),-1,false,beside,[](double){},nullptr,dry).wasOk()&&refused,"a second export is refused while one runs");
+    juce::MemoryBlock alone,other;require(folder.getChildFile("alone.wav").loadFileAsData(alone)&&folder.getChildFile("beside.wav").loadFileAsData(other)&&alone.getSize()>200000&&alone==other,"a refused export leaves the running dry one as it was");
+}
 void runStudioEngineTests(){
+    testTransportEdges();
     testRecordedRegions();
     testMuteAndLaneReleases();
     {

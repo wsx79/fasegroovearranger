@@ -28,12 +28,12 @@ struct Tally{
     int holes=0,held=0;                              // a driving bass: eighth bars of sixteen, and those it leaves open in their second half
     int plans=0,varied=0,breaths=0,renewed=0,pairs=0; // phrases of varied length: verses, those with two lengths or more, whose eighth bars are free; later verses, those sung otherwise
     int homes=0,whole=0;                             // songs whose first drop opens on a call of three notes or more, and those whose last drop opens on the same one
-    int afro=0,leaning=0,ghosts=0;double rims=0,doubled=0;                   // Afro: songs with a clap in the drop, on the three-three-two, on two and four with soft strokes between
+    double rims=0,doubled=0;                         // Afro: the rim's strokes in the first drop, and those that double the conga
     double grooveBars=0,crowded=0;                   // bars of verses and drops, and their odd 16ths where more melodic parts attack than the style allows
     double recalled=0,beside=0;                      // Latin: the lead's attacks outside the drops, and those a 16th beside a stroke of the clave
     int lifts=0,filled=0;                            // the lifts that keep their own drums: those whose last quarter plays the shaker or the hat at least as often as the third
     int stable=0,parts=0;                            // under a singer: parts written again alone, and those that come back the same
-    void operator+=(const Tally& o){homes+=o.homes;whole+=o.whole;afro+=o.afro;leaning+=o.leaning;ghosts+=o.ghosts;rims+=o.rims;doubled+=o.doubled;grooveBars+=o.grooveBars;crowded+=o.crowded;recalled+=o.recalled;beside+=o.beside;lifts+=o.lifts;filled+=o.filled;openings+=o.openings;opened+=o.opened;back+=o.back;on+=o.on;returns+=o.returns;later+=o.later;grown+=o.grown;freeBars+=o.freeBars;sung+=o.sung;spoken+=o.spoken;holes+=o.holes;held+=o.held;stable+=o.stable;parts+=o.parts;plans+=o.plans;varied+=o.varied;breaths+=o.breaths;renewed+=o.renewed;pairs+=o.pairs;}
+    void operator+=(const Tally& o){homes+=o.homes;whole+=o.whole;rims+=o.rims;doubled+=o.doubled;grooveBars+=o.grooveBars;crowded+=o.crowded;recalled+=o.recalled;beside+=o.beside;lifts+=o.lifts;filled+=o.filled;openings+=o.openings;opened+=o.opened;back+=o.back;on+=o.on;returns+=o.returns;later+=o.later;grown+=o.grown;freeBars+=o.freeBars;sung+=o.sung;spoken+=o.spoken;holes+=o.holes;held+=o.held;stable+=o.stable;parts+=o.parts;plans+=o.plans;varied+=o.varied;breaths+=o.breaths;renewed+=o.renewed;pairs+=o.pairs;}
 };
 static Tally listen(int genre){
     Tally t;const bool handed=isAfroLatinGenre(genre),machine=isElectronicGenre(genre);
@@ -58,9 +58,7 @@ static Tally listen(int genre){
         // the call comes home: the last drop opens on the first one's hook, note for note
         {const int first=sectionOf(p,Section::drop),last=sectionOf(p,Section::drop,true);if(first>=0&&last>first){const auto call=[&](int si){std::set<std::pair<long,int>> out;for(const auto& n:p.tracks[(size_t)leadTrack].clips[(size_t)si].notes)if(stepOf(n.start)<16)out.insert({stepOf(n.start),n.pitch});return out;};
             const auto a=call(first);if(a.size()>=3){++t.homes;t.whole+=a==call(last);}}
-         if(genre==afroHouseGenre&&first>=0){std::map<long,int> strong,soft;const auto& clap=p.tracks[6].clips[(size_t)first].notes;int top=0;for(const auto& n:clap)top=std::max(top,n.velocity);for(const auto& n:clap)++(n.velocity*10>=top*7?strong:soft)[stepOf(n.start)%16];
-            {const auto rim=strokes(p,7,first,0,p.sections[(size_t)first].bars),conga=strokes(p,13,first,0,p.sections[(size_t)first].bars);for(long k:rim){++t.rims;t.doubled+=conga.count(k);}}   // the rim, and its strokes that double the conga
-            if(top){++t.afro;t.leaning+=strong[3]>0&&strong[6]>0&&!strong[4];t.ghosts+=strong[4]>0&&strong[12]>0&&soft[7]>0;}}}
+         if(genre==afroHouseGenre&&first>=0){const auto rim=strokes(p,7,first,0,p.sections[(size_t)first].bars),conga=strokes(p,13,first,0,p.sections[(size_t)first].bars);for(long k:rim){++t.rims;t.doubled+=conga.count(k);}}}
         // the finished parts, theme and turns included, keep the style's interlock
         for(int si=0;si<(int)p.sections.size();++si){const auto& sec=p.sections[(size_t)si];const size_t room=isAfroLatinGenre(genre)?3:2;
             if(sec.type==Section::main||sec.type==Section::drop){t.grooveBars+=sec.bars;std::map<long,size_t> on;for(int ti:{0,2,3,leadTrack})for(long k:strokes(p,ti,si,0,sec.bars))++on[k];for(const auto& e:on)t.crowded+=e.first%2!=0&&e.second>room;}
@@ -74,7 +72,59 @@ static Tally listen(int genre){
     }
     return t;
 }
+// EVERY AFRO SONG HAS ITS OWN DRUMS: half of them had the same clap and all of them the same open hat. Over forty-eight new songs, the first two
+// bars of the first drop: no backbeat returns in more than one song out of five, the snare takes part, no 16th of the congas is everybody's; the last drop claps with both hands.
+static void afroKits(){
+    constexpr int songs=48;std::vector<Project> made(songs);std::vector<std::future<void>> work;
+    for(int lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[&made,lane]{for(int i=lane;i<songs;i+=4){auto p=newProject(afroHouseGenre);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);made[(size_t)i]=std::move(p);}}));
+    for(auto& w:work)w.get();
+    std::map<std::string,int> backbeats;std::map<long,int> hands;int full=0,snares=0,both=0,returns=0,renewed=0,level=0;
+    for(const auto& p:made){const int first=sectionOf(p,Section::drop),last=sectionOf(p,Section::drop,true);require(first>=0,"an Afro song has a drop");
+        // the strokes that make the backbeat: those of the clap and the snare near the louder of the two
+        const auto said=[](const Project& q,int ti,int si){std::string x(32,'.');int top=0;
+            for(int hand:{5,6})for(const auto& n:q.tracks[(size_t)hand].clips[(size_t)si].notes)top=std::max(top,n.velocity);
+            for(const auto& n:q.tracks[(size_t)ti].clips[(size_t)si].notes){const long k=stepOf(n.start);if(k>=0&&k<32&&n.velocity*10>=top*6)x[(size_t)k]='x';}
+            return x;};
+        ++backbeats[said(p,6,first)+said(p,5,first)];{const auto open=strokes(p,9,first,0,2);full+=open.size()==8;}snares+=said(p,5,first).find('x')!=std::string::npos;for(long k:strokes(p,13,first,0,2))if(k<16||!strokes(p,13,first,0,2).count(k-16))++hands[k%16];
+        if(last>first){++returns;const auto clap=strokes(p,6,last,0,2),snare=strokes(p,5,last,0,2);both+=!clap.empty()&&!snare.empty();}
+        for(const auto& c:p.tracks[4].clips)for(const auto& n:c.notes)level+=std::abs(n.start-std::round(n.start))<.05&&n.velocity<100&&p.sections[(size_t)(&c-p.tracks[4].clips.data())].type!=Section::buildup;
+        auto again=p;generateNewTake(again,Scope::track,6,0,p.settings.seed*31u+77u);renewed+=said(again,6,first)!=said(p,6,first);}
+    int most=0,common=0;for(const auto& b:backbeats)most=std::max(most,b.second);for(const auto& h:hands)common=std::max(common,h.second);
+    std::cout<<"AFRO "<<backbeats.size()<<" backbeats in "<<songs<<" songs, the commonest in "<<most<<"; a snare in "<<snares<<"; the four off-beats of the open hat in "<<full<<"; the congas' commonest 16th in "<<common<<"; both hands in "<<both<<" of "<<returns<<" last drops; a new take of the clap is another one in "<<renewed<<"\n";
+    require(backbeats.size()>=20&&most*5<=songs,"every Afro song has its own backbeat");
+    require(snares*2>=songs,"the Afro snare takes part");
+    require(full*4>=songs&&full*4<=songs*3,"the Afro open hat has more than one figure");
+    require(common*4<=songs*3,"no 16th belongs to every song's congas");
+    require(returns>0&&both==returns,"the last Afro drop claps with both hands");
+    require(renewed*4>=songs*3,"a new take of the clap is another clap");
+    require(level==0,"the Afro kick keeps its level");
+}
+// THE MACHINES TOO: every Techno and Electro song answered every other bar of its drop with the same snare and turned the phrase with the same four strokes.
+static void machineTurns(){
+    for(int genre:{technoGenre,electroHouseGenre}){std::map<std::string,int> snares;std::vector<std::future<std::string>> work;constexpr int songs=24;
+        for(int i=0;i<songs;++i)work.push_back(std::async(std::launch::async,[genre,i]{auto p=newProject(genre);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);const int first=sectionOf(p,Section::drop);std::string x(64,'.');for(long k:strokes(p,5,first,0,4))x[(size_t)k]='x';return x;}));
+        int most=0;for(auto& w:work)most=std::max(most,++snares[w.get()]);std::cout<<"SNARE of "<<genres()[(size_t)genre]<<": "<<snares.size()<<" figures in "<<songs<<" songs, the commonest in "<<most<<"\n";
+        require(snares.size()>=8&&most*4<=songs,"every "+genres()[(size_t)genre]+" song has its own snare");}
+}
+// JACKIN': THE DROP OPENS THE HATS. The open hat struck the same off-beats in the verse, in the drop and in the last drop of every song.
+static void jackinDrops(){
+    std::vector<std::future<int>> work;constexpr int songs=24;
+    for(int i=0;i<songs;++i)work.push_back(std::async(std::launch::async,[i]{auto p=newProject((int)Genre::jackinHouse);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);
+        const int verse=sectionOf(p,Section::main),first=sectionOf(p,Section::drop);int last=first;for(int s=0;s<(int)p.sections.size();++s)if(p.sections[(size_t)s].type==Section::drop)last=s;
+        const auto a=strokes(p,9,verse,0,4),b=strokes(p,9,first,0,4),c=strokes(p,9,last,0,4);return (a.size()<b.size()?1:0)+(last!=first&&c!=b?2:0)+(last==first?4:0);}));
+    int opens=0,grows=0,single=0;for(auto& w:work){const int x=w.get();opens+=x&1;grows+=x>>1&1;single+=x>>2&1;}
+    std::cout<<"JACKIN the drop opens the hats in "<<opens<<" of "<<songs<<" songs, the last one pushes in "<<grows<<" of "<<songs-single<<"\n";
+    require(opens*4>=songs*3&&grows==songs-single,"a Jackin' drop opens the hats");
+}
+// A PART WRITTEN AGAIN ALONE IS THE SONG'S: a clap, a shaker, a tom or a rim that read another lane before that lane was finished came back with other strokes.
+static void aloneAsInTheSong(){
+    const std::vector<std::pair<int,std::vector<int>>> cases{{(int)Genre::soulful,{0,16,41,62}},{deepHouseGenre,{2,34,39,41,57}},{(int)Genre::jackinHouse,{14}},{(int)Genre::chill,{63}},{afroHouseGenre,{1,8,14,18,28,30,34}}};
+    std::vector<std::future<std::string>> work;for(const auto& [genre,songs]:cases)for(int i:songs)work.push_back(std::async(std::launch::async,[genre=genre,i]{auto p=newProject(genre);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);
+        for(int ti=5;ti<16;++ti){auto again=p;generate(again,Scope::track,ti,0,0);for(size_t c=0;c<p.tracks[(size_t)ti].clips.size();++c)if(again.tracks[(size_t)ti].clips[c].notes!=p.tracks[(size_t)ti].clips[c].notes)return genres()[(size_t)genre]+" "+std::to_string(i)+" "+p.tracks[(size_t)ti].name;}return std::string();}));
+    std::string bad;for(auto& w:work){const auto x=w.get();if(!x.empty())bad+=" "+x+";";}require(bad.empty(),"a drum written again alone is the song's:"+bad);
+}
 int main(){try{
+    afroKits();machineTurns();jackinDrops();aloneAsInTheSong();
     Tally all;std::vector<std::future<Tally>> work;
     for(int lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[lane]{Tally t;for(int g=lane;g<numGenres;g+=4)t+=listen(g);return t;}));
     for(auto& w:work)all+=w.get();
@@ -84,7 +134,7 @@ int main(){try{
              <<"SINGER "<<all.spoken<<" of "<<all.freeBars<<" free bars of the drops hold a phrase, "<<all.sung<<" notes where the voice sings; "<<all.stable<<" of "<<all.parts<<" parts agree\n"
              <<"PHRASES of varied length in "<<all.varied<<" of "<<all.plans<<" verses, "<<all.breaths<<" breathe before the turn, "<<all.renewed<<" of "<<all.pairs<<" later verses are sung otherwise\n"
              <<"INTERLOCK "<<all.crowded/all.grooveBars<<" crowded 16ths a bar with the theme on; CLAVE "<<all.beside/std::max(1.,all.recalled)<<" of a Latin verse lead's attacks beside a stroke; LIFT "<<all.filled<<" of "<<all.lifts<<" fill to the end\n"
-             <<"HOME the last drop opens on the first one's call in "<<all.whole<<" of "<<all.homes<<" songs; AFRO CLAP "<<all.leaning<<" on the three-three-two, "<<all.ghosts<<" on two and four with ghosts, of "<<all.afro<<"; the rim doubles the conga on "<<all.doubled/std::max(1.,all.rims)<<" of its strokes\n"
+             <<"HOME the last drop opens on the first one's call in "<<all.whole<<" of "<<all.homes<<" songs; AFRO the rim doubles the conga on "<<all.doubled/std::max(1.,all.rims)<<" of its strokes\n"
              <<"BREATH a driving bass lets go and comes back in "<<all.holes<<" of "<<all.held<<" eighth bars\n";
     require(all.opened>=all.openings*.93,"a drop opens on its hook");
     require(all.back/all.returns>=.6&&all.back>all.on,"the last drop comes home, then goes on");
@@ -94,7 +144,6 @@ int main(){try{
     require(all.plans>0&&all.varied==all.plans&&all.breaths==all.plans&&all.renewed==all.pairs,"a singer's phrases vary, breathe and change with the verse");
     require(all.homes>0&&all.whole*100>=all.homes*92,"the last drop opens on the first one's call");
     require(all.doubled<=all.rims*.2,"the Afro rim answers the conga");
-    require(all.leaning>0&&all.ghosts>0,"the Afro clap leans on the figures of the style");
     require(all.crowded<=all.grooveBars*.008,"the interlock holds where the theme and the turn are written");
     require(all.recalled>0&&all.beside<=all.recalled*.08,"the Latin lead's recalls sit on the clave");
     require(all.lifts>0&&all.filled*10>=all.lifts*9,"a lift that keeps its drums goes on filling to the end");

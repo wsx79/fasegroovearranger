@@ -154,14 +154,14 @@ void PianoRoll::paint(juce::Graphics& g){
     label(g,expressionMode==0?"VELOCITY":expressionMode==1?"CC64":expressionMode==2?"CC1":"PITCH BEND",{vx+6,(int)velocityTop(),leftMargin()-8,(int)velocityHeight()},10,Daw::textDim);
     g.setColour(juce::Colours::black.withAlpha(.6f));g.drawHorizontalLine((int)velocityTop(),(float)vx,(float)view.getRight());
     if(ownerTrackIsDrum())for(double b=0;b<owner.clipLength();b+=grid){const float x=left+(float)(b*pixelsPerBeat);if(x<view.getX()+left||x>view.getRight())continue;auto column=juce::Rectangle<float>(x+1,velocityTop()+8,std::max(3.f,(float)(pixelsPerBeat*grid)-3),velocityHeight()-4);g.setColour(juce::Colours::white.withAlpha(((int)(b*4)/4)%2==0?.05f:.03f));g.fillRoundedRectangle(column,Daw::radius);}
-    if(showActiveNotes&&expressionMode>0){const auto& lane=owner.clip().expression[(size_t)(expressionMode-1)];juce::Path path;bool first=true;g.setColour(Daw::automation);for(const auto& p:lane.points){const float px=left+(float)(p.beat*pixelsPerBeat),py=velocityTop()+(1-(float)p.value)*velocityHeight();if(first){path.startNewSubPath(px,py);first=false;}else path.lineTo(px,py);g.fillEllipse(px-3,py-3,6,6);}g.strokePath(path,juce::PathStrokeType(1.5f));}
+    if(showActiveNotes&&expressionMode>0){const auto& lane=owner.clip().expression[(size_t)(expressionMode-1)];juce::Path path;bool first=true;g.setColour(Daw::automation);const double shown=owner.clipLength()+1e-9;for(const auto& p:lane.points){if(p.beat>shown)break;const float px=left+(float)(p.beat*pixelsPerBeat),py=velocityTop()+(1-(float)p.value)*velocityHeight();if(first){path.startNewSubPath(px,py);first=false;}else path.lineTo(px,py);g.fillEllipse(px-3,py-3,6,6);}g.strokePath(path,juce::PathStrokeType(1.5f));}
     if(showActiveNotes&&expressionMode==0)for(size_t i=0;i<notes.size();++i){const auto& n=notes[i];const float x=left+(float)(n.start*pixelsPerBeat);if(x<vx+left||x>view.getRight())continue;float h=n.velocity/127.f*velocityHeight();g.setColour(selected.count((int)i)?Daw::text:colour(owner.selectedTrack).withAlpha(.85f));g.fillRect(x-1.f,getHeight()-12-h,2.f,h);g.fillEllipse(x-3,getHeight()-15-h,6,6);}
     if(!showActiveNotes)label(g,tr("Current track notes hidden"),{vx+leftMargin()+10,(int)velocityTop()+12,std::max(0,view.getWidth()-leftMargin()-20),22},12,Daw::textDim);
     const auto local=owner.audio.position()-owner.clipStart();if(local>=0&&local<owner.clipLength()){float x=std::round(left+(float)(local*pixelsPerBeat));if(x>vx+left){g.setColour(Daw::playhead.withAlpha(.9f));g.fillRect(x,24.f,1.f,(float)getHeight()-24);}}
 }
 void PianoRoll::editVelocity(juce::Point<float> point){
     if(!showActiveNotes)return;
-    if(expressionMode>0){const double at=std::clamp(std::round(beat(point.x)/grid)*grid,0.,owner.clipLength());const double value=std::clamp((double)(getHeight()-12-point.y)/velocityHeight(),0.,1.);if(!velocityCheckpoint){owner.checkpoint();velocityCheckpoint=true;}auto& lane=owner.clip().expression[(size_t)(expressionMode-1)];lane.enabled=true;auto found=std::find_if(lane.points.begin(),lane.points.end(),[at](const auto& p){return std::abs(p.beat-at)<1./960.;});if(found!=lane.points.end())found->value=value;else lane.points.push_back({at,value,0});lane.normalise(owner.clipLength(),1);repaint();return;}
+    if(expressionMode>0){const double at=std::clamp(std::round(beat(point.x)/grid)*grid,0.,owner.clipLength());const double value=std::clamp((double)(getHeight()-12-point.y)/velocityHeight(),0.,1.);if(!velocityCheckpoint){owner.checkpoint();velocityCheckpoint=true;}auto& lane=owner.clip().expression[(size_t)(expressionMode-1)];lane.enabled=true;auto found=std::find_if(lane.points.begin(),lane.points.end(),[at](const auto& p){return std::abs(p.beat-at)<1./960.;});if(found!=lane.points.end())found->value=value;else lane.points.push_back({at,value,0});normaliseExpression(owner.clip(),owner.clipLength());repaint();return;}
     const double at=beat(point.x);int nearest=-1;double distance=12./pixelsPerBeat;
     for(size_t i=0;i<owner.clip().notes.size();++i){const auto& n=owner.clip().notes[i];if(std::abs(n.start-at)<distance){nearest=(int)i;distance=std::abs(n.start-at);}}
     if(nearest<0)return;const auto time=owner.clip().notes[(size_t)nearest].start;
@@ -483,9 +483,19 @@ juce::String MainComponent::sourceWithEffect(int track){
 const juce::String& MainComponent::cachedSourceName(int track){
     const auto i=(size_t)std::clamp(track,0,(int)project.tracks.size()-1);if(!sourceNameCached[i]){sourceNames[i]=soundSourceName(track);sourceNameCached[i]=true;}return sourceNames[i];
 }
-void MainComponent::trackGesture(juce::Slider& s,std::function<void()> onEnd,bool mix){
-    s.onDragStart=[this,&s,mix]{s.getProperties().set("fgaGesture",true);if(mix)checkpointMix();else checkpoint();};
-    s.onDragEnd=[&s,onEnd]{s.getProperties().set("fgaGesture",false);if(onEnd)onEnd();};
+void MainComponent::trackGesture(juce::Slider& s,std::function<void()> onEnd){
+    s.onDragStart=[&s]{s.getProperties().set("fgaGesture",true);s.getProperties().set("fgaUndoDue",true);s.getProperties().set("fgaHeld",s.isMouseButtonDown(true));};
+    s.onDragEnd=[&s,onEnd]{s.getProperties().set("fgaGesture",false);s.getProperties().set("fgaUndoDue",false);if(onEnd)onEnd();};
+}
+// Called by every knob and fader just before it changes the project. A drag is one Undo step, taken at its first
+// real movement: a plain click leaves Undo and Redo as they were. Wheel and keyboard steps that follow one another
+// share theirs (a wheel step arrives as a very short drag, with no button held when it starts). A slider with two
+// values has no wheel: each of its drags is a step of its own, however soon it follows the one before.
+void MainComponent::checkpointControl(juce::Slider& s,bool mix){
+    auto& state=s.getProperties();const bool dragging=inGesture(s);
+    if(dragging&&!(bool)state["fgaUndoDue"])return;
+    state.set("fgaUndoDue",false);const void* control=dragging&&((bool)state["fgaHeld"]||s.isTwoValue())?nullptr:&s;
+    if(mix)checkpointMix(control);else checkpoint(control);
 }
 void MainComponent::queueGlobalFeel(juce::Slider& control,unsigned parameter){
     pendingGlobalFeel|=parameter;dirty=true;
@@ -560,7 +570,7 @@ void MainComponent::trimHistory(){
     std::size_t total=0;for(const auto& h:undoStack)total+=h.bytes;
     while(undoStack.size()>40||(undoStack.size()>8&&total>(std::size_t)256<<20)){total-=undoStack.front().bytes;undoStack.pop_front();}
 }
-void MainComponent::checkpoint(){++editRevision;lastCheckpointControl=nullptr;if(!loadingPlugin)captureUndoPluginStates();undoStack.push_back({project,false});trimHistory();redoStack.clear();}
+void MainComponent::checkpoint(){rememberBends();++editRevision;lastCheckpointControl=nullptr;if(!loadingPlugin)captureUndoPluginStates();undoStack.push_back({project,false});trimHistory();redoStack.clear();}
 void MainComponent::checkpointMix(const void* control){++editRevision;const auto now=juce::Time::getMillisecondCounter();if(!undoStack.empty()&&control!=nullptr&&control==lastCheckpointControl&&now-lastCheckpointTime<500){lastCheckpointTime=now;return;}lastCheckpointControl=control;lastCheckpointTime=now;if(!loadingPlugin)audio.reusePluginStates(project);undoStack.push_back({project,true});trimHistory();redoStack.clear();}
 // Wheel and keyboard steps on one control within half a second share one undo step.
 void MainComponent::checkpoint(const void* control){
@@ -575,8 +585,20 @@ void MainComponent::mixChanged(){dirty=true;audio.updateMix(project);refreshKick
 // Only the window header (display legends, page title) and the status bar (project name and
 // length) are painted by the window itself.
 void MainComponent::repaintHeader(){repaint(0,0,getWidth(),toolbarBottom()+1);repaint(0,getHeight()-statusHeight,getWidth(),statusHeight);}
-void MainComponent::changed(bool schedule,int onlyTrack){if(project.tempoAutomation.active()){for(int i=0;i<maxTracks;++i)if(audio.trackFrozen(i))audio.unfreezeTrack(i);}else audio.invalidateFrozenTempo(project.settings.bpm);audio.previewKey=project.settings.key;project.normalise();
+void MainComponent::changed(bool schedule,int onlyTrack){if(project.tempoAutomation.active()){for(int i=0;i<maxTracks;++i)if(audio.trackFrozen(i))audio.unfreezeTrack(i);}else audio.invalidateFrozenTempo(project.settings.bpm);audio.previewKey=project.settings.key;project.normalise();followBends();
     songLengthCache=-1;chordNameCacheReady=false;dirty=true;audio.setLoop(project.loop,project.loopStart,project.loopEnd);if(schedule)audio.publish(project,true,onlyTrack);else{audio.updateMix(project);refreshKickLock();}refreshControls();arrangement.repaint();piano.repaint();repaintHeader();}
+// Notes edited by hand in the piano roll take their generated scoops and vibrato along (see bendsFollowNotes): the clip's
+// notes and curve are remembered before the edit, and a curve something else rewrote since is left alone.
+void MainComponent::rememberBends(){
+    bendNotes={};if(page!=Page::editor||!juce::isPositiveAndBelow(selectedTrack,(int)project.tracks.size())||clipIndex()<0)return;
+    const auto& c=clip();if(c.expression[2].points.empty())return;
+    bendNotes={project.tracks[(size_t)selectedTrack].sessionId,clipIndex(),c.notes,c.expression[2].points};
+}
+void MainComponent::followBends(){
+    if(bendNotes.clip>=0&&page==Page::editor&&juce::isPositiveAndBelow(selectedTrack,(int)project.tracks.size())&&clipIndex()==bendNotes.clip&&project.tracks[(size_t)selectedTrack].sessionId==bendNotes.session
+       &&clip().expression[2].points==bendNotes.points&&!(clip().notes==bendNotes.notes))bendsFollowNotes(clip(),bendNotes.notes);
+    rememberBends();
+}
 // Derived data asked for by paint() and the 20 Hz timer: recomputed only when the
 // harmony settings (chord names) or the form (length) change.
 const std::vector<std::string>& MainComponent::cachedChordNames(){
@@ -1064,11 +1086,11 @@ void MainComponent::applyFullScreen(bool on){
             window->setFullScreen(false);
             window->setUsingNativeTitleBar(true);
             const auto back=safe->fullScreenRestore;safe->fullScreenRestore={};
-            juce::MessageManager::callAsync([safe,back]{if(safe==nullptr)return;if(auto* w=dynamic_cast<juce::DocumentWindow*>(safe->getTopLevelComponent()))if(!back.isEmpty())w->setBounds(back);safe->fullScreenApplying=false;if(safe->appFullScreen)safe->applyFullScreen(true);});
+            juce::MessageManager::callAsync([safe,back]{if(safe==nullptr)return;if(auto* w=dynamic_cast<juce::DocumentWindow*>(safe->getTopLevelComponent()))if(!back.isEmpty())w->setBounds(back);safe->fullScreenApplying=false;if(safe->appFullScreen){safe->appFullScreen=false;safe->applyFullScreen(true);}});   // asked again meanwhile
             return;
         }
         safe->fullScreenApplying=false;
-        if(safe->appFullScreen!=enter)safe->applyFullScreen(safe->appFullScreen);
+        if(const bool wanted=safe->appFullScreen;wanted!=enter){safe->appFullScreen=enter;safe->applyFullScreen(wanted);}
     });
 }
 void MainComponent::updateLoadingProgress(){
@@ -1261,7 +1283,7 @@ void MainComponent::chooseFile(const juce::String& title,const juce::String& fil
     if(start==juce::File())start=projectFile.existsAsFile()?projectFile.getParentDirectory():juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
     if(initial==juce::File()&&!start.isDirectory())start=juce::File::getSpecialLocation(juce::File::userHomeDirectory);   // (a computer without a Documents folder)
     if(saving&&start.isDirectory()){const auto name=juce::File::createLegalFileName(withoutFileStamp(utf(project.name)));start=start.getChildFile((name.isEmpty()?juce::String("Song"):name)+"_"+fileStamp()+".fga");}
-    if((flags&juce::FileBrowserComponent::saveMode)!=0)callback=[given=std::move(callback)](juce::File file){given(stampedFile(file));};
+    if((flags&juce::FileBrowserComponent::saveMode)!=0)callback=[given=std::move(callback),filter](juce::File file){given(stampedFile(withChosenExtension(file,filter)));};
 #if FGA_SELF_TESTS
     if(fileChoiceForTest){juce::Component::SafePointer<MainComponent> safe(this);fileChoiceForTest(start,flags,[safe,callback=std::move(callback)](juce::File file){if(safe)callback(file);},[safe,cancelled=std::move(cancelled)]{if(safe&&cancelled)cancelled();});return;}
 #endif
@@ -1390,7 +1412,7 @@ void MainComponent::itemDropped(const SourceDetails& details){
     const auto path=details.description.toString().fromFirstOccurrenceOf(SampleBrowser::dragPrefix,false,false);
     filesDropped(juce::StringArray(path),details.localPosition.x,details.localPosition.y);
 }
-bool MainComponent::isInterestedInFileDrag(const juce::StringArray& files){if(editingRestricted())return false;for(auto f:files)if(juce::File(f).hasFileExtension("fga;mid;midi;wav;aif;aiff;flac;ogg"))return true;return false;}
+bool MainComponent::isInterestedInFileDrag(const juce::StringArray& files){if(editingRestricted())return false;for(auto f:files)if(juce::File(f).hasFileExtension("fga;mid;midi;wav;aif;aiff;flac;ogg;mp3"))return true;return false;}
 void MainComponent::filesDropped(const juce::StringArray& files,int x,int y){
     if(loadingPlugin){message("Please wait for the plugins to load.");return;}
     juce::File file;for(const auto& path:files)if(isInterestedInFileDrag(juce::StringArray(path))){file=juce::File(path);break;}if(file==juce::File())return;
@@ -1423,7 +1445,7 @@ void MainComponent::showChordCirclePopover(int initialSlot){
             circle.setFreeMode(true);
             circle.onPick=[this](int root,bool minor){if(!valid())return;
                 owner->checkpoint();auto& s=owner->project.settings;auto& h=owner->project.sections[(size_t)owner->selectedSection].harmony;
-                if(h.enabled){if(juce::ModifierKeys::currentModifiers.isShiftDown()){h.key=root;h.scale=minor?2:0;}else{h.freeChords[(size_t)activeSlot]=sgk::freeChordCode(root-(h.key>=0?h.key:s.key),minor);h.manualChords[(size_t)activeSlot]=true;}generate(owner->project,Scope::section,0,owner->selectedSection,0);owner->changed();refreshState();hear();return;}
+                if(h.enabled){if(juce::ModifierKeys::currentModifiers.isShiftDown()){h.key=root;if(minor!=sgk::scaleIsMinor(h.scale>=0?h.scale:s.scale))h.scale=minor?2:0;}else{h.freeChords[(size_t)activeSlot]=sgk::freeChordCode(root-(h.key>=0?h.key:s.key),minor);h.manualChords[(size_t)activeSlot]=true;}generate(owner->project,Scope::section,0,owner->selectedSection,0);owner->changed();refreshState();hear();return;}
                 if(juce::ModifierKeys::currentModifiers.isShiftDown()){
                     const bool modeMinor=sgk::scaleIsMinor(s.scale);s.key=root;if(minor!=modeMinor)s.scale=minor?2:0;
                 }else{

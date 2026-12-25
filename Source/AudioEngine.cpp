@@ -291,7 +291,8 @@ void AudioEngine::setTimeSignature(int numerator,int denominator){const EngineCo
 void AudioEngine::click(float* const* output,int channels,int count,double beat,bool force){
     if(!metronome.load()&&!force){clickLeft=0;return;}
     const double samplesPerBeat=sampleRate*60./tempo.load();const double pulse=4./timeDenominator.load();double next=std::ceil(beat/pulse-1e-9)*pulse;
-    auto triggerAt=[&]{return (int)std::llround((next-beat)*samplesPerBeat);};int trigger=triggerAt();
+    // A click that falls in this block is struck in it: rounded up to the first sample of the next one it was lost, since that block starts after it.
+    auto triggerAt=[&]{return next<beat+count/samplesPerBeat-1e-9*pulse?std::min(count-1,(int)std::llround((next-beat)*samplesPerBeat)):count;};int trigger=triggerAt();
     for(int s=0;s<count;++s){
         if(s==trigger){clickLeft=(int)(sampleRate*.03);clickPos=0;clickHz=((long long)std::llround(next/pulse)%timeNumerator.load()==0)?1760.:1100.;next+=pulse;trigger=triggerAt();}
         if(clickLeft<=0)continue;
@@ -440,11 +441,11 @@ struct AudioEngine::AnalysisCapture {
     int latency=0;juce::int64 written=0;bool complete=false;
     ~AnalysisCapture(){writers.clear();if(!complete){directory.getChildFile("mix.wav").deleteFile();for(int track:selected)directory.getChildFile("track-"+juce::String(track)+".wav").deleteFile();}}
 };
-void AudioEngine::render(float* const* output,int channels,int count,double beat,int onlyTrack,bool scheduled,AnalysisCapture* analysisCapture){
+void AudioEngine::render(float* const* output,int channels,int count,double beat,int onlyTrack,bool scheduled,AnalysisCapture* analysisCapture,double until){
     const juce::ScopedNoDenormals noDenormals;
     RenderingScope renderingScope(rendering);
     const int clipSource=exporting.load()?-1:clipPlaybackTrack.load();
-    const double samplesPerBeat=sampleRate*60./tempo.load(),end=beat+count/samplesPerBeat;
+    const double samplesPerBeat=sampleRate*60./tempo.load(),end=std::min(beat+count/samplesPerBeat,until);
     const bool dry=dryRender;busGraph.begin(count,onlyTrack>=0||dry);
     if(analysisCapture)for(int track:analysisCapture->selected)analysisCapture->audio[(size_t)track].clear(0,count);
     std::uint32_t sidechainMask=0;
@@ -599,13 +600,15 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* input,int
         if(capture.active&&capture.countIn>0){const double remaining=capture.countIn.load();const int n=std::min({blockSize,count-done,std::max(1,(int)std::ceil(remaining*sampleRate*60/tempo.load()))});float* pointers[2]{};const int used=std::min(2,channels);for(int c=0;c<used;++c)pointers[c]=output[c]?output[c]+done:nullptr;inputSegmentOffset=done;processLive(n,beat,false);render(pointers,used,n,beat,-1,false);click(pointers,used,n,-remaining,true);capture.countIn=std::max(0.,remaining-n*tempo.load()/(sampleRate*60));done+=n;if(capture.countIn<=0){recordWallStart=juce::Time::getMillisecondCounterHiRes()*.001;chaseRecord=true;}continue;}
         const int soloClip=clipPlaybackTrack.load();const double from=soloClip>=0?clipPlaybackFrom.load():loopFrom.load();const bool hasLoop=soloClip>=0?clipPlaybackLoop.load():(looping.load()&&!loopBypassed.load()&&loopTo.load()-from>=1./960.);double boundary=soloClip>=0?clipPlaybackTo.load():hasLoop?loopTo.load():length.load();
         if(beat>=boundary-1e-9){if(hasLoop){currentBeat=from;needsChase=soloClip<0;resetAt(from);continue;}playing=false;needsReset=true;resetAt(beat);flushIdle(count-done);break;}
+        // The last block of a turn ends on a whole sample, up to one past the loop's end: what starts exactly there belongs to the next turn, not to this one
+        // (it was struck twice, one sample apart, at every turn).
         // clamp before the cast: a long valid song at a high rate exceeds INT_MAX frames
         // MASTER TEMPO lane: the tempo of each sub-block (at most 256 frames, so a ramp moves smoothly).
         const bool lane=mixes.current&&mixes.current->tempoAutomation.active();
         if(lane){tempo=bpmFromAutomation(mixes.current->tempoAutomation.valueAt(beat));busGraph.setTempo(tempo.load());laneTempo=true;}else if(laneTempo){if(mixes.current){tempo=mixes.current->tempo;busGraph.setTempo(tempo.load());}laneTempo=false;}
         const int remain=(int)std::clamp(std::ceil((boundary-beat)*sampleRate*60./tempo.load()),1.,(double)std::max(1,blockSize));int n=std::min({count-done,blockSize,remain,lane?256:blockSize});
         float* pointers[2]{};int used=std::min(2,channels);for(int ch=0;ch<used;++ch)pointers[ch]=output[ch]?output[ch]+done:nullptr;
-        if(capture.active&&chaseRecord)chaseLiveRecord(beat);inputSegmentOffset=done;processLive(n,beat,capture.active.load());render(pointers,used,n,beat,soloClip);if(capture.active)capture.elapsed=capture.elapsed.load()+n*tempo.load()/(sampleRate*60);click(pointers,used,n,beat);currentBeat=beat+n*tempo.load()/(sampleRate*60.);currentSeconds=currentSeconds.load()+n/sampleRate;done+=n;
+        if(capture.active&&chaseRecord)chaseLiveRecord(beat);inputSegmentOffset=done;processLive(n,beat,capture.active.load());render(pointers,used,n,beat,soloClip,true,nullptr,hasLoop||soloClip>=0?boundary-1e-9:std::numeric_limits<double>::max());if(capture.active)capture.elapsed=capture.elapsed.load()+n*tempo.load()/(sampleRate*60);click(pointers,used,n,beat);currentBeat=beat+n*tempo.load()/(sampleRate*60.);currentSeconds=currentSeconds.load()+n/sampleRate;done+=n;
     }
     // Finalization also covers stopped preview, audition and all early returns.
 }
@@ -787,7 +790,8 @@ void AudioEngine::freezeTrack(int track,const juce::File& file,double bpm,std::u
 void AudioEngine::freezeTrack(int track,std::shared_ptr<const SampleAsset> asset,double bpm,std::uint64_t session,double gain){
     if(track<0||track>=maxTracks||!asset||asset->frames<2||!std::isfinite(gain)||gain<=0)return;
     auto state=std::make_unique<FrozenAudio>();state->rate=asset->rate;state->asset=std::move(asset);state->gain=gain;state->bpm=bpm;state->session=session;
-    {const EngineControlLock lock(*this);auto& i=*instruments[(size_t)track];if(i.plugin){i.freezePaused[0]=i.plugin->isSuspended();i.plugin->suspendProcessing(true);}for(size_t s=0;s<i.effects.size();++s)if(auto* fx=i.effects[s].plugin.get()){i.freezePaused[s+1]=fx->isSuspended();fx->suspendProcessing(true);}}frozenAudio[(size_t)track].post(std::move(state));frozenTempo[(size_t)track]=bpm;frozenFlags[(size_t)track]=true;adoptWhileStopped();}
+    {const EngineControlLock lock(*this);auto& i=*instruments[(size_t)track];const bool again=frozenFlags[(size_t)track].load();   // (frozen twice: the plugins are suspended by the first time, and must wake up all the same)
+        if(i.plugin){if(!again)i.freezePaused[0]=i.plugin->isSuspended();i.plugin->suspendProcessing(true);}for(size_t s=0;s<i.effects.size();++s)if(auto* fx=i.effects[s].plugin.get()){if(!again)i.freezePaused[s+1]=fx->isSuspended();fx->suspendProcessing(true);}}frozenAudio[(size_t)track].post(std::move(state));frozenTempo[(size_t)track]=bpm;frozenFlags[(size_t)track]=true;adoptWhileStopped();}
 void AudioEngine::removeTrackSlot(int track){
     if(track<0||track>=maxTracks||!isManualTrack(track))return;
     for(int t=track;t<maxTracks;++t)unfreezeTrack(t);
@@ -886,7 +890,6 @@ juce::Result AudioEngine::renderExport(const Project& source,const juce::File& f
     if(options.mode==AudioExportMode::loud&&!offlineLoudReady)return juce::Result::fail("Loud export is not validated; use Transparent.");
     // A dry file is written as rendered: no ceiling gain, no peak guard (stems share one level and sum to the dry mix).
     const bool modern=options.mode!=AudioExportMode::legacy&&!options.dry;if(options.dry)options.loudnessGuard=false;
-    struct DryScope{bool& flag;DryScope(bool& f,bool on):flag(f){flag=on;}~DryScope(){flag=false;}} dryScope(dryRender,options.dry);
     if(rawPeak)*rawPeak=0;
     if(onlyTrack < -1 || onlyTrack>=engineTrackCount)return juce::Result::fail("Invalid export track");
     auto p=source;p.normalise();
@@ -907,6 +910,8 @@ juce::Result AudioEngine::renderExport(const Project& source,const juce::File& f
             e.needsReset=true;e.hardReset=true;e.exporting=false;
         }
     } guard{*this};
+    // (only once this export owns the engine: a second one, refused above, must not touch the first; and it ends before playback can start again)
+    struct DryScope{bool& flag;DryScope(bool& f,bool on):flag(f){flag=on;}~DryScope(){flag=false;}} dryScope(dryRender,options.dry);
     publish(p);
     int compensation=0;
     {const EngineControlLock lock(*this);for(int ti=0;ti<engineTrackCount;++ti)if(instruments[(size_t)ti]->mode==3&&(onlyTrack<0||ti==onlyTrack))return juce::Result::fail("Relink the missing instruments before exporting.");

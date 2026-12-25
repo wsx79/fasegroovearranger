@@ -122,7 +122,7 @@ void PianoRoll::pasteNotes(){
 bool PianoRoll::editKeys(const juce::KeyPress& key){
     if(!showActiveNotes)return false;
     // Never let a shortcut change the project underneath an unfinished gesture.
-    if(!before.empty()||selecting||editingVelocity)return true;
+    if(!before.empty()||selecting||editingVelocity||erasing)return true;
     const int code=key.getKeyCode();const bool command=key.getModifiers().isCommandDown();
     if(command&&code=='X'){if(!selected.empty()){owner.copyButton.onClick();deleteSelected();}return true;}
     const bool duplicate=command&&code=='D';

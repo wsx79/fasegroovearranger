@@ -76,8 +76,8 @@ public:
             slider->setComponentID("native-return-parameter-"+juce::String(i));slider->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);slider->setTextBoxStyle(juce::Slider::TextBoxBelow,false,96,20);slider->setRange(0,1,0);slider->setScrollWheelEnabled(false);slider->setDoubleClickReturnValue(true,parameter->getDefaultValue());
             slider->setColour(juce::Slider::rotarySliderFillColourId,(!delay&&i==2)||(delay&&i==4)?juce::Colour(0xffc9d1dc):colour);slider->setColour(juce::Slider::textBoxBackgroundColourId,juce::Colours::transparentBlack);slider->setColour(juce::Slider::textBoxOutlineColourId,juce::Colours::transparentBlack);slider->setColour(juce::Slider::textBoxTextColourId,Daw::text);
             slider->textFromValueFunction=[parameter](double value){return parameter->getText((float)value,32)+" "+parameter->getLabel();};slider->valueFromTextFunction=[parameter](const juce::String& text){return parameter->getValueForText(text);};slider->setValue(parameter->getValue(),juce::dontSendNotification);
-            slider->onDragStart=[this,parameter,i]{if(processor.beforeEdit)processor.beforeEdit();gestures[(size_t)i]=true;parameter->beginChangeGesture();};slider->onDragEnd=[this,parameter,i]{parameter->endChangeGesture();gestures[(size_t)i]=false;};
-            slider->onValueChange=[this,parameter,control,i]{const bool discrete=!gestures[(size_t)i];if(discrete){if(processor.beforeEdit)processor.beforeEdit();parameter->beginChangeGesture();}parameter->setValueNotifyingHost((float)control->getValue());if(discrete)parameter->endChangeGesture();repaint(diagram);};
+            slider->onDragStart=[this,parameter,i]{undoDue=gestures[(size_t)i]=true;parameter->beginChangeGesture();};slider->onDragEnd=[this,parameter,i]{parameter->endChangeGesture();gestures[(size_t)i]=false;};
+            slider->onValueChange=[this,parameter,control,i]{const bool discrete=!gestures[(size_t)i];if((discrete||undoDue)&&processor.beforeEdit)processor.beforeEdit();undoDue=false;if(discrete)parameter->beginChangeGesture();parameter->setValueNotifyingHost((float)control->getValue());if(discrete)parameter->endChangeGesture();repaint(diagram);};
             sliders.push_back(std::move(slider));labels.push_back(std::move(label));
         }
         setResizable(true,false);setResizeLimits(740,440,1200,760);setSize(820,500);startTimerHz(20);
@@ -174,7 +174,7 @@ private:
     }
     ReturnEffect& processor;bool delay;juce::Colour colour;DawLookAndFeel theme;double lastBpm=0;
     juce::Rectangle<int> diagram,readout,meterStrip;float lastMetered=-1;float inShown[2]{},outShown[2]{};std::vector<juce::Rectangle<int>> tiles;
-    std::vector<std::unique_ptr<juce::Slider>> sliders;std::vector<std::unique_ptr<juce::Label>> labels;std::array<bool,5> gestures{};
+    std::vector<std::unique_ptr<juce::Slider>> sliders;std::vector<std::unique_ptr<juce::Label>> labels;std::array<bool,5> gestures{};bool undoDue=false;
 };
 juce::AudioProcessorEditor* ReturnEffect::createEditor(){return new ReturnEditor(*this);}
 }

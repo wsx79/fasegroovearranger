@@ -325,6 +325,7 @@ void applyInstrumentChange(Project&, int track, bool harmony);
 enum FeelParameter : unsigned { densityFeel=1, swingFeel=2, humanizeFeel=4 };
 void applyGlobalFeel(Project&, unsigned parameters);
 bool rebuildClipLoop(Clip&, double duration);
+void normaliseExpression(Clip&, double length); // the clip's pedal, modulation and bend curves, cut where the clip (or its loop source) ends
 
 SamplerSettings vocalSamplerSettings();
 void generateVocalChops(Project&,Scope,int track,int section,std::uint32_t seed);
@@ -375,6 +376,11 @@ void applyPianoIntention(Project&,int track,int intention,bool keepRhythm,bool k
 // Section-aligned clip gestures retain the fixed instrument routing.
 bool transferClip(Project&, int track, int from, int to, bool copy);
 void tidyNotes(Clip&, double beats);
+// The scoops and vibrato the generator writes belong to its notes. After an edit by hand (`before`: the clip's notes
+// until then) they follow the note that moved, stop with the one shortened and leave with the one deleted; when the notes
+// are replaced by others they go. A bend curve drawn by the user is never touched.
+void bendsFollowNotes(Clip&, const std::vector<Note>& before);
+void clearGeneratedBends(Clip&);
 double songDropTarget(const Project&);   // the song plan's drop target: attacks a bar of the drops against the verses
 // the song's character (0 driving, 1 aggressive, 2 relaxed, 3 syncopated, 4 minimal, 5 elegant), drawn from its seed and genre,
 // and the 16ths of the bar its band leans on (bit 0 is the downbeat)

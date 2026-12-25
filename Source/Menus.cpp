@@ -209,7 +209,9 @@ void MainComponent::showClipMenu(int track,int index){
     menu.addItem(32,tr("Clear Extracted Groove"),project.settings.grooveEnabled);menu.addItem(31,tr("Reset Clip Feel to Global"),candidate&&std::any_of(candidate->feel.begin(),candidate->feel.end(),[](double v){return v>=0;}));
     menu.addItem(1,tr("Regenerate this clip only"),hasClip);menu.addItem(2,tr("Lock generation"),hasClip,hasClip&&project.tracks[(size_t)track].clips[(size_t)index].locked);menu.addItem(6,tr("LOOP CLIP"),hasClip,hasClip&&project.loop&&project.loopMatches(project.clipStart(track,index),project.clipStart(track,index)+project.clipLength(track,index)));menu.addItem(7,tr("Clear loop"),project.loop||project.hasLoopRegion());
     juce::Component::SafePointer<MainComponent> safe(this);menu.showMenuAsync(juce::PopupMenu::Options(),[safe,track,index](int id){if(!safe||!id)return;safe->selectClip(track,index,true);
-        if(id==30){const auto asset=safe->audio.sampleAsset(track);if(!asset)return;safe->checkpoint();auto& t=safe->project.tracks[(size_t)track];auto& c=safe->clip();c.span=safe->clipLength();c.audioOffset=t.sampler.start*asset->seconds();c.audioDuration=std::min(c.span*60./safe->project.settings.bpm,std::max(0.,t.sampler.end*asset->seconds()-c.audioOffset));if(c.audioDuration<=0){safe->undo(false);return;}c.loopLength=c.loopPhase=0;c.loopSource.clear();c.notes[0].length=c.span;safe->changed();return;}
+        if(id==30){const auto asset=safe->audio.sampleAsset(track);if(!asset)return;const auto& s=safe->project.tracks[(size_t)track].sampler;const double left=(s.end-s.start)*asset->seconds();if(left<=0)return;safe->checkpoint();auto& c=safe->clip();c.span=safe->clipLength();
+            const double sourcePerBeat=60./(s.sync?s.sourceBpm:safe->project.settings.bpm/std::pow(2.,(s.transpose+s.fine*.01)/12.));   // a transposed sample runs through its file faster or slower
+            c.audioOffset=s.start*asset->seconds();c.audioDuration=std::min(c.span*sourcePerBeat,left);safe->project.refitAudioClips();safe->changed();return;}
         if(id>=40&&id<=44){safe->adaptAudioTrack(track,id-40);return;}
         if(id==33){safe->showStudio(0);return;}
         if(id==32){safe->checkpoint();safe->project.settings.grooveEnabled=false;generate(safe->project);safe->changed();return;}
@@ -500,7 +502,9 @@ bool MainComponent::verifyExports(const juce::File& folder,const juce::PluginDes
         const bool named=dated.existsAsFile()&&name.startsWith("Dated song_")&&fileStampAt(name)==11&&name.length()==11+fileStampLength&&project.name=="Dated song"&&fileStampAt(proposed.getFileNameWithoutExtension())>0;
         save(false);check(named&&projectFile==dated&&folder.findChildFiles(juce::File::findFiles,false,"Dated song*.fga").size()==1,"a saved project carries date and time, and SAVE keeps its file");
         const auto dates=folder.findChildFiles(juce::File::findDirectories,false,"*-stems-*");bool same=!dates.isEmpty();for(const auto& dir:dates)for(const auto& f:dir.findChildFiles(juce::File::findFiles,false))same=same&&fileStampIn(f.getFileName()).isNotEmpty()&&fileStampIn(f.getFileName())==fileStampIn(dir.getFileName());
-        check(same&&fileStampAt(chosen.getFileName())>0&&fileStampAt(midi.getFileName())>0,"mix, MIDI and every stem carry date and time, the stems those of their folder");projectFile=oldFile;}
+        check(same&&fileStampAt(chosen.getFileName())>0&&fileStampAt(midi.getFileName())>0,"mix, MIDI and every stem carry date and time, the stems those of their folder");
+        fileChoiceForTest=[&](const juce::File&,int,std::function<void(juce::File)> accepted,std::function<void()>){accepted(folder.getChildFile("Take v1.2"));};save(true);fileChoiceForTest={};
+        check(projectFile.getFileName().startsWith("Take v1.2_")&&projectFile.hasFileExtension("fga")&&project.name=="Take v1.2","a name with a dot in it is saved whole");projectFile=oldFile;}
     check(writeProjectFile(folder.getChildFile("Saved.fga"))&&Localisation::setting("lastSaveFolder")==folder.getFullPathName(),"successful Save remembers its directory");check(Localisation::setting("lastExportFolder")==folder.getFullPathName(),"export remembers its directory and retains it after an invalid destination");
     Localisation::setSetting("exportPeakMode",oldMode);Localisation::setSetting("exportCeilingDb",oldCeiling);Localisation::setSetting("exportLoudnessGuard",oldGuard);
     if(effect){closePluginEditor();audio.clearEffect(0,1);}
@@ -547,12 +551,12 @@ void MainComponent::adaptAudioTrack(int track,int action){
         const int tonic=(h.key+(t.audioMinor&&!projectMinor?9:!t.audioMinor&&projectMinor?3:0))%12;s.transpose=((tonic-t.audioKey)%12+18)%12-6;s.fine=0;
         if(!s.sync){s.sync=true;s.sourceBpm=project.settings.bpm;}}
     if(action==2){s.sync=false;s.transpose=0;s.fine=0;}
-    if(action==3&&t.audioBpm>0){project.settings.bpm=std::clamp(t.audioBpm,20.,300.);s.sync=false;s.sourceBpm=t.audioBpm;s.normalise();project.refitAudioClips();}
+    if(action==3&&t.audioBpm>0){// The project takes this tempo even outside the genre's range; a transposed audio stays in the stretcher, or it would play at another speed.
+        auto& settings=project.settings;const auto& range=genreProfile(settings.genre);settings.bpm=std::clamp(t.audioBpm,30.,300.);if(settings.bpm<range.minBpm||settings.bpm>range.maxBpm)settings.freeTempo=true;
+        s.sync=s.transpose!=0||s.fine!=0;s.sourceBpm=t.audioBpm;}
     if(action==4&&t.audioKey>=0){const bool minorNow=sgk::scaleIsMinor(project.settings.scale);project.settings.key=t.audioKey;if(minorNow!=t.audioMinor)project.settings.scale=t.audioMinor?2:0;s.transpose=0;s.fine=0;
-        s.normalise();applyInstrumentSettings(0,true);refreshControls();message(tr("Project key set from the audio; harmonic parts follow it. Undo restores it."));return;}
-    s.normalise();
-    for(auto& c:t.clips)if(c.audioOffset>=0&&c.audioDuration>0){const double beats=c.audioDuration*(s.sync?s.sourceBpm:project.settings.bpm/std::pow(2.,(s.transpose+s.fine*.01)/12.))/60.;c.span=beats;for(auto& n:c.notes){n.start=0;n.length=beats;}}
-    project.normalise();changed();
+        project.refitAudioClips();applyInstrumentSettings(0,true);refreshControls();message(tr("Project key set from the audio; harmonic parts follow it. Undo restores it."));return;}
+    project.refitAudioClips();changed();   // every region lasts what its audio now plays
     if(action==3){refreshControls();message(tr("Project tempo set from the audio. Undo restores it."));return;}
     message(action==0?tr("Audio follows the project tempo; pitch is preserved. Undo restores it."):action==1?tr("Audio transposed to the project key")+" ("+juce::String(s.transpose>0?"+":"")+juce::String(s.transpose)+" st). "+tr("Undo restores it."):tr("Original tempo and key restored."));
 }

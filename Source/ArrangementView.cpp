@@ -269,7 +269,7 @@ void ArrangementView::setHover(int track,int clip){
 }
 void ArrangementView::mouseExit(const juce::MouseEvent&){setHover(-1,-1);}
 void ArrangementView::mouseDown(const juce::MouseEvent& e){
-    {const int row=rowAt(e.y);if(row>=0&&!owner.editingRestricted()){const int ti=trackAtRow(row),ci=clipAt(ti,e.position.x);if(ci>=0&&e.y>=rowY(row)+15&&e.y<=rowY(row)+24&&e.x>=owner.arrangementPort.getViewPositionX()+headerWidth){const auto& c=owner.project.tracks[(size_t)ti].clips[(size_t)ci];const double x=headerWidth+owner.project.clipStart(ti,ci)/4*pixelsPerBar,end=x+owner.project.clipLength(ti,ci)/4*pixelsPerBar;if(c.audioOffset>=0&&(std::abs(e.x-x)<10||std::abs(e.x-end)<10)){fadeTrack=ti;fadeClip=ci;fadeSide=std::abs(e.x-x)<10?0:1;owner.checkpoint();return;}}}}
+    {const int row=rowAt(e.y);if(row>=0&&!owner.editingRestricted()&&e.mods.isLeftButtonDown()&&!e.mods.isPopupMenu()){const int ti=trackAtRow(row),ci=clipAt(ti,e.position.x);if(ci>=0&&e.y>=rowY(row)+15&&e.y<=rowY(row)+24&&e.x>=owner.arrangementPort.getViewPositionX()+headerWidth){const auto& c=owner.project.tracks[(size_t)ti].clips[(size_t)ci];const double x=headerWidth+owner.project.clipStart(ti,ci)/4*pixelsPerBar,end=x+owner.project.clipLength(ti,ci)/4*pixelsPerBar;if(c.audioOffset>=0&&(std::abs(e.x-x)<10||std::abs(e.x-end)<10)){fadeTrack=ti;fadeClip=ci;fadeSide=std::abs(e.x-x)<10?0:1;fadeMoved=false;return;}}}}
 
     if(e.mods.isMiddleButtonDown()){panning=true;panStart=owner.arrangementPort.getViewPosition();panAnchor=e.getEventRelativeTo(&owner).position;grabKeyboardFocus();owner.suspendFollow();return;}
     const int heightEdge=heightEdgeAt(e);
@@ -370,7 +370,7 @@ int ArrangementView::rowY(int row) const {int y=rulerHeight;for(int r=0;r<row;++
 int ArrangementView::rowAt(int y) const {if(y<rulerHeight||y>=totalHeight())return -1;for(int r=0;r<(int)owner.project.tracks.size();++r)if(y<rowY(r+1))return r;return -1;}
 float ArrangementView::volumeY(int track,double value) const {return (float)(rowY(rowForTrack(track))+rowHeight(rowForTrack(track))+72-value*64./envelopeMax(track));}
 int ArrangementView::pointAt(int track,juce::Point<float> pos) const {const auto& points=envelope(track).points;for(size_t i=0;i<points.size();++i)if(pos.getDistanceFrom({headerWidth+(float)(points[i].beat/4*pixelsPerBar),volumeY(track,points[i].value)})<8)return (int)i;return -1;}
-void ArrangementView::editPoint(juce::Point<float> pos,bool snap){if(dragTrack<0||dragPoint<0)return;auto& points=envelope(dragTrack).points;auto& point=points[(size_t)dragPoint];double beat=(pos.x-headerWidth)*4./pixelsPerBar;if(snap)beat=std::round(beat);const double low=dragPoint>0?points[(size_t)dragPoint-1].beat+1./960.:0,high=dragPoint+1<(int)points.size()?points[(size_t)dragPoint+1].beat-1./960.:owner.project.length();point.beat=std::clamp(beat,low,high);const double ceiling=envelopeMax(dragTrack);point.value=std::clamp((volumeY(dragTrack,0)-pos.y)*ceiling/64.,0.,ceiling);}
+void ArrangementView::editPoint(juce::Point<float> pos,bool snap){if(dragTrack<0||dragPoint<0)return;auto& points=envelope(dragTrack).points;auto& point=points[(size_t)dragPoint];double beat=(pos.x-headerWidth)*4./pixelsPerBar;if(snap)beat=std::round(beat);const double low=dragPoint>0?points[(size_t)dragPoint-1].beat+1./960.:0,high=dragPoint+1<(int)points.size()?points[(size_t)dragPoint+1].beat-1./960.:owner.project.length();point.beat=std::clamp(beat,low,std::max(low,high));const double ceiling=envelopeMax(dragTrack);point.value=std::clamp((volumeY(dragTrack,0)-pos.y)*ceiling/64.,0.,ceiling);}
 int ArrangementView::sectionAt(float x) const {int result=0;const double beat=(x-headerWidth)*4./pixelsPerBar;for(size_t i=0;i<owner.project.sections.size();++i)if(beat>=owner.project.sectionStart((int)i))result=(int)i;return result;}
 double ArrangementView::gridBeats()const{return gridStep(false);}
 // SNAP on: gestures lock to the grid; off: free. Shift during a drag does the opposite.
@@ -433,7 +433,7 @@ void ArrangementView::mouseDoubleClick(const juce::MouseEvent& e){const int heig
         // An audio clip (stem, loop) opens in the Studio, where its trims, speed and gain are edited.
         if(ci>=0&&owner.project.tracks[(size_t)ti].instrument=="sample"&&owner.project.tracks[(size_t)ti].clips[(size_t)ci].audioOffset>=0){owner.select(ti,owner.selectedSection);owner.showStudio(0);return;}owner.showEditor();}}
 void ArrangementView::mouseDrag(const juce::MouseEvent& e){
-    if(fadeTrack>=0){auto& c=owner.project.tracks[(size_t)fadeTrack].clips[(size_t)fadeClip];const double from=owner.project.clipStart(fadeTrack,fadeClip),duration=owner.project.clipLength(fadeTrack,fadeClip),at=(e.x-headerWidth)*4./pixelsPerBar;const double seconds=std::clamp((fadeSide?from+duration-at:at-from)*60./owner.project.settings.bpm,0.,std::min(30.,duration*60./owner.project.settings.bpm));(fadeSide?c.clipFadeOut:c.clipFadeIn)=seconds;repaint();return;}
+    if(fadeTrack>=0){if(!fadeMoved){owner.checkpoint();fadeMoved=true;}auto& c=owner.project.tracks[(size_t)fadeTrack].clips[(size_t)fadeClip];const double from=owner.project.clipStart(fadeTrack,fadeClip),duration=owner.project.clipLength(fadeTrack,fadeClip),at=(e.x-headerWidth)*4./pixelsPerBar;const double seconds=std::clamp((fadeSide?from+duration-at:at-from)*60./owner.project.settings.bpm,0.,std::min(30.,duration*60./owner.project.settings.bpm));(fadeSide?c.clipFadeOut:c.clipFadeIn)=seconds;repaint();return;}
 
     if(panning){const auto offset=e.getEventRelativeTo(&owner).position-panAnchor;owner.arrangementPort.setViewPosition(panStart.x-juce::roundToInt(offset.x),panStart.y-juce::roundToInt(offset.y));return;}
     if(heightTrack>=0){trackHeights[(size_t)heightTrack]=std::clamp(heightBefore+juce::roundToInt(e.position.y-heightAnchorY),40,240);owner.updateSizes();repaint();return;}
@@ -443,6 +443,7 @@ void ArrangementView::mouseDrag(const juce::MouseEvent& e){
         owner.project.tracks[(size_t)resizeTrack]=resizeBefore->tracks[(size_t)resizeTrack];
         const int index=owner.project.detachTrack(resizeTrack,resizeSectionIndex);   // no-op on free tracks
         if(index>=0&&owner.project.trimClipStart(resizeTrack,index,start)){resizeLastLength=owner.project.clipLength(resizeTrack,index)+(owner.project.tracks[(size_t)resizeTrack].freeTimeline!=resizeBefore->tracks[(size_t)resizeTrack].freeTimeline?1e-9:0.);}
+        else resizeLastLength=resizeOriginalLength;   // refused: nothing to keep, release restores the clip
         owner.refreshControls();repaint();return;}
     if(resizeBefore){const double step=gridStep(e.mods.isShiftDown()),grid=resizeTrack<0?4.:step<=0?1./960.:step;const double duration=std::clamp(std::round((resizeOriginalLength+(e.position.x-resizeAnchorX)*4./pixelsPerBar)/grid)*grid,resizeTrack<0?4.:.25,resizeTrack<0?512.:maxClipBeats);
         if(duration!=resizeLastLength){
@@ -465,7 +466,7 @@ void ArrangementView::mouseDrag(const juce::MouseEvent& e){
         const auto now=dragBounds();repaint(dragDirty.isEmpty()?now:dragDirty.getUnion(now));dragDirty=now;
         const auto local=e.getEventRelativeTo(&owner.arrangementPort);owner.arrangementPort.autoScroll(local.x,local.y,30,12);return;}
     if(dragTrack<0||dragPoint<0)return;auto& points=envelope(dragTrack).points;if(dragPoint>=(int)points.size())return;if(bending)points[(size_t)dragPoint].curve=std::clamp(originalCurve+(dragY-e.position.y)/40.,-1.,1.);else editPoint(e.position,!e.mods.isShiftDown());owner.dirty=true;owner.audio.updateMix(owner.project);repaint();}
-void ArrangementView::mouseUp(const juce::MouseEvent&){if(fadeTrack>=0){fadeTrack=fadeClip=-1;owner.changed();return;}
+void ArrangementView::mouseUp(const juce::MouseEvent&){if(fadeTrack>=0){const int track=fadeTrack,clip=fadeClip;fadeTrack=fadeClip=-1;if(fadeMoved)owner.changed();else owner.selectClip(track,clip);return;}   // a click on the handle only selects
     if(panning){panning=false;return;}
     // A click without a drag on the loop strip seeks there, as before.
     if(loopGesture!=loopNone){const bool moved=loopGestureActive;loopGesture=loopNone;loopGestureActive=false;if(!moved)owner.seekTimeline(loopPressBeat);repaint();return;}

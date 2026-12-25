@@ -237,15 +237,15 @@ inline void verifyEditorRegenerate(){
                 check(snare==std::vector<long>{1,3,5,7},"Soulful leaves room for the kick while keeping the snare backbeat");
                 check(accents==4,"Soulful clap keeps all four backbeats with velocity headroom");
             }else{
-                int first=0,repeat=0,backbeat=0;
+                // (the figure is the song's own: what holds for every song is that the turn is a figure, and that the same bar later answers with less)
+                int first=0,repeat=0;
                 for(const auto& n:p.tracks[5].clips[i].notes){
                     const auto step=std::lround(n.start*4);
-                    if(step>=26&&step<32&&step!=28)++first;
-                    if(step>=58&&step<64&&step!=60)++repeat;
-                    if(step==60)++backbeat;
+                    if(step>=16&&step<32)++first;
+                    if(step>=48&&step<64)++repeat;
                 }
-                check(first>=3&&backbeat==1,"first snare figure and later backbeat survive");
-                check(repeat==(g==fga::Genre::techno?0:1),"Techno leaves space and Electro keeps its last pickup");
+                check(first>=4,"the electronic drop turns its first phrase on a snare figure");
+                check(repeat>=1&&repeat<=2&&repeat<first,"a later snare answer leaves the groove its space");
             }
         }
     }

@@ -10,9 +10,12 @@ namespace {
 constexpr double tick=1./960.;
 Clip slice(const Clip& source,double offset,double duration,double position){
     Clip part=source;part.notes.clear();part.position=position;part.span=duration;
-    for(auto n:source.notes){const double from=std::max(offset,n.start),to=std::min(offset+duration,n.start+n.length);if(to-from<tick)continue;n.start=from-offset;n.length=to-from;part.notes.push_back(n);}
+    for(auto n:source.notes){const double from=std::max(offset,n.start),to=std::min(offset+duration,n.start+n.length);if(to-from<tick-1e-9)continue;n.start=from-offset;n.length=to-from;part.notes.push_back(n);}
     tidyNotes(part,duration);
-    for(size_t lane=0;lane<part.expression.size();++lane){const auto& original=source.expression[lane];auto& sliced=part.expression[lane];sliced.points.clear();if(original.active()){sliced.points.push_back({0,original.valueAt(offset),0});for(auto p:original.points)if(p.beat>offset&&p.beat<offset+duration){p.beat-=offset;sliced.points.push_back(p);}sliced.points.push_back({duration,original.valueAt(offset+duration),0});}}
+    for(size_t lane=0;lane<part.expression.size();++lane){const auto& original=source.expression[lane];auto& sliced=part.expression[lane];sliced.points.clear();if(!original.active())continue;
+        // a loop keeps the part of its source the clip does not show, curves included: extending the piece brings it back
+        const double shown=source.audioOffset<0&&source.loopLength>0?std::max(duration,source.loopLength-std::fmod(source.loopPhase+offset,source.loopLength)):duration;
+        sliced=original.between(offset,offset+shown);}
     if(offset>0)part.clipFadeIn=0;if(offset+duration<source.span-1e-9)part.clipFadeOut=0;
     if(source.audioOffset>=0&&source.span>0){const double secondsPerBeat=source.audioDuration/source.span;part.audioOffset=source.audioOffset+offset*secondsPerBeat;part.audioDuration=duration*secondsPerBeat;part.loopLength=0;part.loopPhase=0;part.loopSource.clear();}
     else if(source.loopLength>0){part.loopPhase=std::fmod(source.loopPhase+offset,source.loopLength);}
@@ -207,10 +210,12 @@ void Project::moveGuide(int from,int to){
     if(from<0||to<0||from>=(int)sections.size()||to>=(int)sections.size()||from==to)return;
     const double oldStart=sectionStart(from),oldEnd=sectionStart(from+1),duration=oldEnd-oldStart;
     const double destination=from<to?sectionStart(to+1)-duration:sectionStart(to);
-    // Keep the two boundary splits atomic so a failure cannot leave half of them applied.
+    // A clip lying across the place the section lands on is cut there too: whole, it would cover the section that moved in.
+    const double landing=from<to?sectionStart(to+1):sectionStart(to);
+    // Keep the boundary splits atomic so a failure cannot leave half of them applied.
     std::vector<std::pair<size_t,std::vector<Clip>>> saved;
     for(size_t ti=0;ti<tracks.size();++ti)if(tracks[ti].freeTimeline)saved.push_back({ti,tracks[ti].clips});
-    if(!splitFreeAt(oldStart)||!splitFreeAt(oldEnd)){
+    if(!splitFreeAt(oldStart)||!splitFreeAt(oldEnd)||!splitFreeAt(landing)){
         for(auto& item:saved)tracks[item.first].clips=std::move(item.second);
         return;
     }

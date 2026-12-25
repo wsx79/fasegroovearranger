@@ -351,6 +351,14 @@ inline void verifyBand(){
                 const unsigned turn=phraseAccentCell(song,si,b+span-1)&~songAccentCell(song);
                 ++all;rhymed+=std::all_of(close.begin(),close.end(),[&](long k){return open.count(k)>0||((turn>>k)&1u);});}}}}
      check(all>0&&rhymed*10>=all*7,"the verse comp's closing bar rhymes its opening bar");}
+    // WHAT IS WRITTEN SILENT IS HEARD SILENT: with the pedal of the sung styles the piano still stops before a drop, and no
+    // chord rings on under the next attack a semitone away
+    for(int g:{1,2,3,10}){const auto song=samples::song(g,2);if(!song.tracks[0].engine.pedalCC)continue;struct Heard{double at,off,end;int pitch;};std::vector<Heard> heard;std::map<int,size_t> keys;std::vector<size_t> rings;bool down=false;
+        for(const auto& e:events(song,0)){if(e.controller==64){const bool now=e.velocity>=64;if(down&&!now){for(auto k:rings)heard[k].end=e.beat;rings.clear();}down=now;continue;}if(e.controller>=0)continue;
+            if(e.velocity>0){keys[e.pitch]=heard.size();heard.push_back({e.beat,e.beat,e.beat,e.pitch});}else if(auto it=keys.find(e.pitch);it!=keys.end()){auto& n=heard[it->second];n.off=n.end=e.beat;if(down)rings.push_back(it->second);keys.erase(it);}}
+        int rubs=0,filled=0;for(size_t i=0;i<heard.size();++i)for(size_t k=i>48?i-48:0;k<i;++k){const int d=std::abs(heard[i].pitch-heard[k].pitch)%12;rubs+=(d==1||d==11)&&heard[k].off<=heard[i].at+.02&&heard[k].end>heard[i].at+.06;}
+        for(size_t si=0;si+1<song.sections.size();++si){const double gap=song.sections[si].dropGap,line=song.sectionStart((int)si+1);if(gap<=0)continue;for(const auto& n:heard)filled+=n.off<=line-gap+.05&&n.end>line-gap+.1&&n.at<line-gap;}
+        check(rubs==0&&filled==0,"the piano's pedal keeps the written silences and never blurs two chords");}
     // THE BEND LANE IS PART OF THE TAKE: APPLY and regenerating another track give the lead's bend lane back unchanged,
     // and every scoop the lane writes sits at the start of a long lead note of the take (its note, not a neighbour)
     for(int g:{0,1,4,9,13,15}){auto song=samples::song(g,2);auto again=song;generate(again);auto keys=song;generate(keys,Scope::track,0,0,4242);
@@ -358,7 +366,12 @@ inline void verifyBand(){
             check(again.tracks[(size_t)leadTrack].clips[ci].expression[2]==c.expression[2],"APPLY keeps the lead's bend lane");
             check(keys.tracks[(size_t)leadTrack].clips[ci].expression[2]==c.expression[2],"regenerating the keys keeps the lead's bend lane");
             for(const auto& q:c.expression[2].points){if(std::abs(q.value-.40)>1e-9)continue;++scoops;owned+=std::any_of(c.notes.begin(),c.notes.end(),[&](const Note& n){return n.length>=.75-1e-6&&std::abs(n.start-q.beat)<.2;});}}
-        check(owned==scoops,"every bend scoop belongs to a long lead note");}
+        check(owned==scoops,"every bend scoop belongs to a long lead note");
+        // and the notes between two bends stay in tune: the curve waits at the centre until just before the next scoop
+        double off=0;for(const auto& c:song.tracks[(size_t)leadTrack].clips){const auto& lane=c.expression[2];if(!lane.enabled||lane.points.empty())continue;
+            for(const auto& n:c.notes){if(std::any_of(lane.points.begin(),lane.points.end(),[&](const VolumePoint& q){return std::abs(q.value-.40)<1e-9&&std::abs(q.beat-n.start)<.2;}))continue;
+                for(double b=n.start;b<n.start+n.length-1./60.;b+=1./16.)off=std::max(off,std::abs(lane.valueAt(b)-.5)*400);}}
+        check(off<1,"a lead note without a bend of its own plays at its pitch");}
     // THE COMP COVERS THE FORM: after every pass that thins, trades or breathes, the keys or the guitar still strike in
     // nine bars in ten of every verse and drop, in every song of every genre (the comp is never thinned into gaps)
     for(int g=0;g<numGenres;++g)for(unsigned seed=1;seed<=6;++seed){const auto& song=samples::song(g,seed);int bars=0,covered=0;

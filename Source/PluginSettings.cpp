@@ -31,7 +31,7 @@ void PluginSettings::refreshText(){
 void PluginSettings::timerCallback(){
     if(!isVisible())return;const auto s=catalog.progressState();
     auto text=tr(s.scanning?"Scanning plugins...":s.checked<s.total?"Plugin scan stopped":"Plugin scan complete")+"  "+juce::String(s.count)+" "+tr("plugins");
-    if(s.failed){text+="  · "+juce::String(s.failed)+" "+tr("skipped");}
+    if(s.failed){text+=juce::String::fromUTF8("  · ")+juce::String(s.failed)+" "+tr("skipped");}
     if(s.scanning){text+="  "+juce::String(s.checked)+" / "+juce::String(s.total);}
     status.setText(text,juce::dontSendNotification);status.setTooltip(s.current);
     const bool busy=s.scanning;for(auto* b:{&choose,&clear,&rescan,&retry})b->setEnabled(!busy);cancel.setEnabled(busy);
