@@ -4,6 +4,8 @@
 // THE COMPOSITION, measured: what a listener should find in any song, on many songs of every style. Each line prints its figure, so a
 // change that weakens one of them is seen before it is heard.
 #include "../Source/core/SongChoice.h"
+#include "../Source/core/ElectronicStyles.h"
+#include "../ThirdParty/fasegroovepiano/Source/engine/GrooveEngine.h"
 #include <algorithm>
 #include <cmath>
 #include <future>
@@ -118,13 +120,52 @@ static void jackinDrops(){
 }
 // A PART WRITTEN AGAIN ALONE IS THE SONG'S: a clap, a shaker, a tom or a rim that read another lane before that lane was finished came back with other strokes.
 static void aloneAsInTheSong(){
-    const std::vector<std::pair<int,std::vector<int>>> cases{{(int)Genre::soulful,{0,16,41,62}},{deepHouseGenre,{2,34,39,41,57}},{(int)Genre::jackinHouse,{14}},{(int)Genre::chill,{63}},{afroHouseGenre,{1,8,14,18,28,30,34}}};
+    const std::vector<std::pair<int,std::vector<int>>> cases{{(int)Genre::soulful,{0,8,16,41,62}},{deepHouseGenre,{2,34,39,41,57}},{(int)Genre::jackinHouse,{14}},{(int)Genre::chill,{63}},{(int)Genre::latinHouse,{0,3,7}},{(int)Genre::discoHouse,{8}},{afroHouseGenre,{1,8,14,18,28,30,34}}};
     std::vector<std::future<std::string>> work;for(const auto& [genre,songs]:cases)for(int i:songs)work.push_back(std::async(std::launch::async,[genre=genre,i]{auto p=newProject(genre);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);
-        for(int ti=5;ti<16;++ti){auto again=p;generate(again,Scope::track,ti,0,0);for(size_t c=0;c<p.tracks[(size_t)ti].clips.size();++c)if(again.tracks[(size_t)ti].clips[c].notes!=p.tracks[(size_t)ti].clips[c].notes)return genres()[(size_t)genre]+" "+std::to_string(i)+" "+p.tracks[(size_t)ti].name;}return std::string();}));
-    std::string bad;for(auto& w:work){const auto x=w.get();if(!x.empty())bad+=" "+x+";";}require(bad.empty(),"a drum written again alone is the song's:"+bad);
+        for(int ti:{2,3,5,6,7,8,9,10,11,12,13,14,15}){auto again=p;generate(again,Scope::track,ti,0,0);for(size_t c=0;c<p.tracks[(size_t)ti].clips.size();++c)if(again.tracks[(size_t)ti].clips[c].notes!=p.tracks[(size_t)ti].clips[c].notes)return genres()[(size_t)genre]+" "+std::to_string(i)+" "+p.tracks[(size_t)ti].name;}return std::string();}));
+    std::string bad;for(auto& w:work){const auto x=w.get();if(!x.empty())bad+=" "+x+";";}require(bad.empty(),"a part written again alone is the song's:"+bad);
+}
+// THE REST OF THE SONG IS ITS OWN TOO. The loop of the drop was different in every song; what stands around it was not: the chords of the refrain were seven in thirty-two songs, the drums
+// opened, broke, climbed and left in the same way, the clap was the same one. Twenty-four new songs of each style, counted by what a listener would call the same.
+struct Outline{std::string refrain,clap,intro,outro,lift,lift2,breaks,breaks2;bool minor=false;int held=0,ground=0;};
+static Outline outline(int genre,int i){
+    auto p=newProject(genre);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);Outline o;o.minor=sgk::scaleIsMinor(p.settings.scale);const int drop=sectionOf(p,Section::drop);
+    const auto figure=[&](std::initializer_list<int> lanes,int si,int from,int to){std::string x;for(int ti:lanes){for(long k:strokes(p,ti,si,from,to))x+=std::to_string(k)+",";x+=";";}return x;};
+    {const auto h=activeHarmony(p,drop);for(int k=0;k<h.chordCount;++k)o.refrain+=std::to_string(h.degrees[(size_t)k])+"/"+std::to_string(h.freeChords[(size_t)k])+" ";o.refrain+=std::to_string(h.scale);}
+    // who plays, four bars at a time: an edge of the song is the order in which the hands come in and leave, not the ghosts of a shaker
+    const auto who=[&](int si,int from,int bars){std::string x;for(int at=0;at<2;++at)for(int ti=5;ti<16;++ti)x+=strokes(p,ti,si,from+at*bars,from+(at+1)*bars).size()>=2?'x':'.';return x;};
+    o.clap=figure({6},drop,0,2);if(o.clap==";")o.clap=figure({5},drop,0,2);   // (where the clap is silent the snare has the backbeat)
+    o.intro=who(0,0,4);{const int last=(int)p.sections.size()-1;o.outro=who(last,p.sections[(size_t)last].bars-8,4);}
+    int lifts=0,breaks=0;for(int si=0;si<(int)p.sections.size();++si){const int bars=p.sections[(size_t)si].bars;const auto type=p.sections[(size_t)si].type;
+        if(type==Section::buildup&&bars>=4&&++lifts<=2)(lifts==1?o.lift:o.lift2)=figure({4,5,6,15},si,0,2)+figure({4,5,6,15},si,bars-2,bars);
+        if(type==Section::breakdown&&bars>=8&&++breaks<=2)(breaks==1?o.breaks:o.breaks2)=[&]{std::string x;for(int half=0;half<2;++half)for(int ti=0;ti<=leadTrack;++ti){if(ti==16)continue;const auto n=strokes(p,ti,si,half*bars/2,(half+1)*bars/2).size();x+=n?'x':'.';}return x;}();
+        // the guitar and the pad against the bass and the hands: a semitone held for half a beat or more; and the lift's bass under the held chord
+        for(int a:{3,2})for(int b:{1,0,3})if(a!=b)for(const auto& m:p.tracks[(size_t)a].clips[(size_t)si].notes)for(const auto& n:p.tracks[(size_t)b].clips[(size_t)si].notes){if(std::abs(m.pitch-n.pitch)!=1)continue;
+            const double from=std::max(m.start,n.start),both=std::min(m.start+m.length,n.start+n.length)-from;if(both<.5)continue;const auto ch=chordAtBeat(activeHarmony(p,si),p.sectionStart(si)+from+.1);
+            if(b!=1&&ch.third==3&&((std::min(m.pitch,n.pitch)-ch.rootPc)%12+12)%12==2)continue;++o.held;o.ground+=type==Section::buildup&&b==1;}}
+    return o;
+}
+static void everySongItsOutline(){
+    static constexpr int songs=24;struct Style{Genre genre;int refrains,claps,edges,lifts,breaks,minor;};   // the least number of different ones in twenty-four songs (0: not asked)
+    static constexpr Style styles[]{{Genre::pianoHouse,14,8,7,16,0,4},{Genre::soulful,14,8,7,16,0,4},{Genre::gospel,14,8,7,16,0,0},{Genre::discoHouse,14,8,7,16,0,0},{Genre::ninetiesHouse,14,8,7,16,0,4},{Genre::danceStabs,14,8,7,16,0,0},
+        {Genre::jackinHouse,14,8,7,0,0,0},{Genre::deepHouse,0,8,7,16,0,0},{Genre::latinHouse,0,8,0,0,0,0},{Genre::techno,0,0,7,0,8,0},{Genre::electroHouse,0,0,7,0,8,0}};
+    static constexpr int count=(int)(sizeof(styles)/sizeof(styles[0]));std::vector<Outline> made((size_t)(count*songs));std::vector<std::future<void>> work;
+    for(int lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[&made,lane]{for(int k=lane;k<(int)made.size();k+=4)made[(size_t)k]=outline((int)styles[k/songs].genre,k%songs);}));
+    for(auto& w:work)w.get();
+    std::string bad;int held=0,ground=0;
+    for(int g=0;g<count;++g){const auto& st=styles[g];std::map<std::string,int> refrain,clap,intro,outro,lift,pause;int minor=0,twice=0;
+        for(int i=0;i<songs;++i){const auto& o=made[(size_t)(g*songs+i)];++refrain[o.refrain];++clap[o.clap];++intro[o.intro];++outro[o.outro];++lift[o.lift];++pause[o.breaks];minor+=o.minor;twice+=(!o.lift2.empty()&&o.lift2==o.lift)||(st.breaks&&!o.breaks2.empty()&&o.breaks2==o.breaks);held+=o.held;ground+=o.ground;}
+        const auto most=[](const std::map<std::string,int>& m){int n=0;for(const auto& x:m)n=std::max(n,x.second);return n;};const auto name=genres()[(size_t)(int)st.genre];
+        std::cout<<"OUTLINE of "<<name<<": refrains "<<refrain.size()<<" (the commonest in "<<most(refrain)<<"), claps "<<clap.size()<<" ("<<most(clap)<<"), openings "<<intro.size()<<" ("<<most(intro)<<"), closings "<<outro.size()<<" ("<<most(outro)<<"), lifts "<<lift.size()<<" ("<<most(lift)<<"), breaks "<<pause.size()<<" ("<<most(pause)<<"); in a minor key "<<minor<<"; the same lift or break twice in "<<twice<<"\n";
+        const auto ask=[&](const char* what,const std::map<std::string,int>& m,int least){if(least&&((int)m.size()<least||most(m)*2>songs))bad+=" "+name+" "+what+";";};
+        ask("refrain",refrain,st.refrains);ask("clap",clap,st.claps);ask("opening",intro,st.edges);ask("closing",outro,st.edges);ask("lift",lift,st.lifts);ask("break",pause,st.breaks);
+        if(st.minor&&(minor<st.minor||minor>songs-st.minor))bad+=" "+name+" keys;";if(st.lifts&&twice*8>songs)bad+=" "+name+" says the same lift or break twice;";}
+    std::cout<<"HANDS a semitone held by the guitar or the pad "<<held<<" times in "<<count*songs<<" songs, against the bass of a lift "<<ground<<"\n";
+    require(bad.empty(),"every song has its own outline:"+bad);
+    require(held*20<=count*songs&&ground==0,"two hands do not hold a semitone");
 }
 int main(){try{
-    afroKits();machineTurns();jackinDrops();aloneAsInTheSong();
+    afroKits();machineTurns();jackinDrops();aloneAsInTheSong();everySongItsOutline();
     Tally all;std::vector<std::future<Tally>> work;
     for(int lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[lane]{Tally t;for(int g=lane;g<numGenres;g+=4)t+=listen(g);return t;}));
     for(auto& w:work)all+=w.get();

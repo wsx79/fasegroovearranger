@@ -73,6 +73,12 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
     // An Electro drop is not the last one again: its place in the song turns the motif, so keys, guitar and drums
     // (not only bass and lead) take another figure in each drop.
     const auto motif=(clip.motifSeed?clip.motifSeed:clip.seed)+(drop&&!techno?(std::uint32_t)std::lround(std::max(0.,begin)/32.)*0x9e3779b9U:0U);const int variant=(int)(draw(motif)%8);
+    // THE BREAK HAS ITS OWN SCENE. Every break of every song was the same three players: the stabs, the off-beat hat, a bass note held.
+    // Six scenes now, the song's own order, so two breaks of a song are never the same one: that one; the hand percussion, the stabs from
+    // the half; the riff alone, close and dry, the bass from the half; the bass line alone, the stabs from the half; one long chord a
+    // bar, the hats from the half; half time, a clap on the third beat. Read from the song's seed and form: every part knows the scene.
+    int scene=0,half=0;if(breakdown&&section>=0&&section<(int)p.sections.size()&&clip.loopLength<=0){int before=0;for(int i=0;i<section;++i)before+=p.sections[(size_t)i].type==Section::breakdown;
+        scene=(int)((draw(s.seed^0x63d83595U)%6+(unsigned)before*5U)%6);half=std::max(1,p.sections[(size_t)section].bars/2);}
     // Independent musical choices give a vocabulary of phrases rather than eight
     // bundles in which rhythm, contour and accompaniment always move together.
     const auto rhythm=draw(motif+401U),contour=draw(motif+809U),reply=draw(motif+1201U),kit=draw(motif+1609U);
@@ -142,7 +148,9 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
         const int answerBeat=techno?1+int((turn>>4)%3):2;
         if(track==1){
             if(build&&bar>=bars-2)continue;
-            if(breakdown){if(bar%4==0){const auto chord=chordForBeat(s,begin+base);note(base,1.4,36+chord.rootPc,70);}continue;}
+            if(breakdown&&scene==2&&bar<half)continue;
+            const bool aloneBass=breakdown&&scene==3&&bar<half;
+            if(breakdown&&!aloneBass){if(bar%4==0||scene==2&&bar==half){const auto chord=chordForBeat(s,begin+base);note(base,1.4,36+chord.rootPc,70);}continue;}
             // Sixteenth cells, -1 ends a row. Rows 8-11 add rolling, offbeat and gallop
             // figures that leave the four-to-the-floor kick its downbeats.
             static constexpr int cells[12][12]{{0,3,6,8,11,14,-1},{2,5,6,10,13,14,-1},{0,2,6,8,11,14,-1},{0,3,7,8,10,14,15,-1},{0,3,6,10,12,14,-1},{2,4,7,10,12,15,-1},{0,2,5,8,10,13,-1},{0,3,6,9,11,14,15,-1},
@@ -162,12 +170,19 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
                     if(tone==1)pitch=nearestPitch(chord.rootPc+chord.fifth,pitch,28,47);
                     else if(tone==2&&pitch+12<=47)pitch+=12;
                 }
-                note(at,std::clamp(e.gate*.32,.08,.28),pitch,(cell%4==0?104:88)+(int)(variation%11));
+                note(at,std::clamp(e.gate*.32,.08,.28),pitch,(cell%4==0?104:88)+(int)(variation%11)-(aloneBass?22:0));
             }
         }else if(track==0||track==3){
             if((build&&(!techno||track==3))||(mixing&&(!techno||track==3||bar%4!=0))||(track==3&&(bar%4!=(beats<12?0:2)||breakdown)))continue;
+            if(breakdown&&(scene==1||scene==3)&&bar<half)continue;
+            if(breakdown&&scene==4){   // one long chord a bar
+                const auto chord=chordForBeat(s,begin+base);previousVoicing=voiceTriad(chord,previousVoicing);const int voices=bar<half?3:4;
+                for(int voice=0;voice<voices;++voice)note(base,3.8,previousVoicing[(size_t)voice],56-voice*3);
+                continue;}
+            const bool riffAlone=breakdown&&scene==2;   // the drop's own figure, close and dry
             if(track==0&&techno){
-                static constexpr double stabBeats[8][2]{{1.5,-1},{1.5,2.75},{0.75,2.25},{1.5,3.5},{1.75,-1},{2.5,-1},{.5,2.5},{.75,3.25}};
+                static constexpr double stabBeats[20][2]{{1.5,-1},{1.5,2.75},{0.75,2.25},{1.5,3.5},{1.75,-1},{2.5,-1},{.5,2.5},{.75,3.25},
+                    {.5,-1},{1.25,3.25},{.75,1.5},{1.75,2.5},{.5,3.5},{3.25,-1},{.25,1.75},{1.5,2.25},{2.75,3.5},{.75,2.75},{2.25,-1},{.5,1.25}};
                 const bool answer=bar%4>=2;const int fig=(rhythm+(answer?reply%5:0))%std::size(stabBeats);
                 // Each take also decides whether the second stab stays, whether phrase ends get a
                 // pickup, and the register: the same eight figures no longer bound the vocabulary.
@@ -193,7 +208,7 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
                         }
                     }
                     const double at=base+pos;const auto chord=chordForBeat(s,begin+at);
-                    const int root=nearestPitch(chord.rootPc,previousRoot,low,low+12);previousRoot=root;const double length=breakdown?1.25:.16;
+                    const int root=nearestPitch(chord.rootPc,previousRoot,low,low+12);previousRoot=root;const double length=breakdown&&!riffAlone?1.25:.16;
                     note(at,length,root,breakdown?55:70);note(at,length,root+chord.fifth,64);
                     if(!mixing&&!breakdown)note(at,length,root+12,57);
                     if(drop){note(at,length,root+chord.third,58);if(chord.seventh>=0)note(at,length,root+chord.seventh,52);}
@@ -217,12 +232,13 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
                         }
                     }
                 }
-                for(int hit=0;hit<(breakdown?1:6);++hit){if(!breakdown&&stabs[fig][hit]<0)break;if(!breakdown&&hit>0&&hit==rest)continue;
-                    const double pos=breakdown?1.:stabs[hit>=2?ending:fig][hit];
+                const bool one=breakdown&&!riffAlone;
+                for(int hit=0;hit<(one?1:6);++hit){if(!one&&stabs[fig][hit]<0)break;if(!one&&hit>0&&hit==rest)continue;
+                    const double pos=one?1.:stabs[hit>=2?ending:fig][hit];
                     if(trade&&!keysSpeak&&pos>=2.)continue;
                     const double at=base+pos;
                     const auto chord=chordForBeat(s,begin+at);previousVoicing=voiceTriad(chord,previousVoicing);
-                    const double duration=breakdown?1.25:(keysSpeak&&pos>=2.? .34:.18);
+                    const double duration=one?1.25:(keysSpeak&&pos>=2.? .34:.18);
                     for(size_t voice=0;voice<previousVoicing.size();++voice)
                         note(at,duration,previousVoicing[voice],(breakdown?52:hit==0?72:63)-(int)voice*3);
                 }
@@ -294,17 +310,17 @@ bool generateElectronicClip(const Project& p,Clip& clip,int track,double begin,d
                 else{
                     // The turn of the phrase and the stroke that answers every other bar of a drop: every song had the same two. Drawn for the kit (Electro draws again for each drop).
                     static constexpr double turns[6][4]{{2.5,3.,3.5,3.75},{2.75,3.,3.5,3.75},{2.25,2.75,3.25,3.75},{3.,3.25,3.5,3.75},{2.75,3.25,3.5,3.75},{2.5,2.75,3.25,3.75}},answers[6][2]{{3.,0.},{2.75,0.},{3.5,0.},{1.5,3.5},{1.75,3.},{2.5,3.25}};
-                    const bool turning=fill||(drop&&bar==1);
+                    const bool turning=(fill&&!(breakdown&&(scene==2||scene==4)&&bar<half))||(drop&&bar==1);
                     if(turning){const auto& cell=turns[kit%6];for(int i=0;i<4;++i)hit(cell[i],cell[i]==3.?(techno?88:100):76+(i==3?25:i==2?15:0));}
                     else if(drop&&bar%2==1){const auto& answer=answers[(kit>>4)%6];hit(answer[0],techno?88:100);if(answer[1]>0)hit(answer[1],techno?80:90);if(!techno&&answer[1]<=0&&answer[0]<3.5)hit(3.75,82);}}}
             // Techno: two and four in one song out of two; in the others on four alone, in every other bar, or two and the 16th before four. Electro keeps its two and four.
-            else if(lane==2){const int hand=techno?(int)((kit>>8)%8):0;if(!breakdown){if(hand<4||hand==7||(hand==5&&bar%2==1))hit(1,techno?89:111);if(hand==7)hit(2.75,92);else if(hand<5||(bar%2==1))hit(3,techno?95:115);
+            else if(lane==2){const int hand=techno?(int)((kit>>8)%8):0;if(breakdown){if(scene==5)hit(2,bar<half?72:84);}else{if(hand<4||hand==7||(hand==5&&bar%2==1))hit(1,techno?89:111);if(hand==7)hit(2.75,92);else if(hand<5||(bar%2==1))hit(3,techno?95:115);
                 if(variant%3==1&&bar%4==3&&hand!=7)hit(2.75,52);if(variant%3==2&&bar%4==1)hit(3.875,58);if(techno&&variant%4==2&&bar%2==1)hit(3.75,62);}}
-            else if(lane==4){const int steps=techno||variant%2?16:8;for(int step=0;step<steps;++step){if(breakdown&&step%4!=2)continue;if(step%2&&(density<.35||(draw(motif+unsigned(step)*53U)%5==0)))continue;hit(step*4./steps,(step%4==2?85:techno?58:70)+(int)(variation%8));}}
+            else if(lane==4){const int steps=techno||variant%2?16:8;for(int step=0;step<steps;++step){if(breakdown&&(scene==5?(step*16/steps)%4!=0&&(step*16/steps)%4!=2:step*16/steps%4!=2))continue;if(breakdown&&(scene==1||scene==2||scene==4)&&bar<half)continue;if(step%2&&(density<.35||(draw(motif+unsigned(step)*53U)%5==0)))continue;hit(step*4./steps,(step%4==2?85:techno?58:70)+(int)(variation%8));}}
             else if(lane==5){if(!breakdown&&!build)for(int beat=0;beat<4;++beat)if(beat==0||(draw(motif+unsigned(beat)*71U)%5!=0))hit(beat+.5,drop?96:80);}
             else if(lane==6){if(drop&&(techno||bar%8>=4)){const int pattern=(variant+(techno?0:(int)std::lround(std::max(0.,begin)/32.)))%3;if(pattern==0){hit(1,techno?85:75);hit(3,techno?90:82);if(bar%4==3)hit(3.75,65);}else for(int beat=0;beat<4;++beat)hit(beat+(pattern==1?.5:.0),techno?80:67);}}
-            else if(lane==7){if(!breakdown)for(int step=1;step<16;step+=2)if((variation+step*31)%100<(unsigned)(density*100))hit(step*.25,54+(step%4)*7);}
-            else if(lane==3){if(!mixing&&!breakdown&&bar%2==variant%2){hit(1.75,65);if(techno)hit(3.25,60);}}
+            else if(lane==7){if(!breakdown||scene==1||(scene==3&&bar>=half))for(int step=1;step<16;step+=2)if((variation+step*31)%100<(unsigned)(density*100))hit(step*.25,54+(step%4)*7);}
+            else if(lane==3){if(!mixing&&(!breakdown||scene==1||(scene==2&&bar>=half))&&bar%2==variant%2){hit(1.75,65);if(techno)hit(3.25,60);}}
             else if(lane==8){if(!techno&&drop&&bar%2==0){hit(.5,68);hit(2.5,75);}}
             else if(lane==9){if(techno&&!mixing&&!breakdown&&density>.65&&bar%4==2)hit(2.75,70);}
             else if(lane==10){if(techno&&drop&&bar%4==3)hit(3.5,63);}

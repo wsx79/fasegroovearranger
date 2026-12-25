@@ -1,5 +1,27 @@
 # Changelog — Fase Groove Arranger
 
+## 0.118.0
+
+Every song has more of its own: the chords of the chorus, the build-ups, the openings, the claps.
+
+**Music**
+
+- **Choruses have more chord progressions.** Piano House, Soulful, Funky & Disco and ’90s Piano House had seven, and in Piano House the same one came back in one song out of three. Now there are about three times as many. In one song out of three the chorus has two phrases: it starts the same and ends another way.
+- **The hook is easier to recognise.** In many songs the second drop starts on the same two chords as the first, so the melody returns as it was.
+- **Piano House, Soulful and ’90s Piano House in minor keys too.** Piano House and Soulful were always in a major key.
+- **Every build-up is different.** The first bars were nearly empty and the roll was always the same. Now the snare, clap, toms and kick grow in ten ways, and two build-ups of a song are never the same.
+- **Intros and outros change from song to song.** Who comes in first and who stays last changes. The kick and the eight-bar phrases stay regular, for the mix.
+- **Different breaks in Techno and Electro House.** They were nearly all alike. Now the riff may stay alone, or the bass, the percussion, one long chord, or a half-time beat.
+- **Techno stabs have more rhythms**: from eight figures to twenty.
+- **Claps and hats change in the house styles.** The clap stays around two and four, with different answers. In Latin House it follows the clave.
+- **The hands no longer clash.** In build-ups in a minor key the bass held a note a semitone from the chord. In breaks the guitar, the pad and the piano held neighbouring notes for a whole bar. Now it hardly ever happens.
+
+**Playback**
+
+- **No note hangs under a stretched clip.** In rare cases, when a clip was stretched to exactly where a note of the covered clip ended, that note went on sounding.
+
+Songs you have already saved do not change until you regenerate them.
+
 ## 0.117.0
 
 Different drums for every Afro House song, and a complete review of the program, looking for faults.

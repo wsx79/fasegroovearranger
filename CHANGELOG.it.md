@@ -1,5 +1,27 @@
 # Novità — Fase Groove Arranger
 
+## 0.118.0
+
+Ogni brano ha di più di suo: gli accordi del ritornello, le salite, le aperture, i clap.
+
+**Musica**
+
+- **I ritornelli hanno più giri di accordi.** Piano House, Soulful, Funky & Disco e ’90s Piano House ne avevano sette, e in Piano House lo stesso tornava in un brano su tre. Ora sono circa il triplo. In un brano su tre il ritornello è fatto di due frasi: comincia uguale e finisce in un altro modo.
+- **L’hook si riconosce di più.** In molti brani il secondo drop parte con gli stessi due accordi del primo, così la melodia torna com’era.
+- **Piano House, Soulful e ’90s Piano House anche in minore.** Piano House e Soulful erano sempre in maggiore.
+- **Ogni build-up è diverso.** Le prime battute erano quasi vuote e la rullata era sempre la stessa. Ora snare, clap, tom e cassa crescono in dieci modi, e due build-up dello stesso brano non sono mai uguali.
+- **Intro e outro cambiano da un brano all’altro.** Cambia chi entra per primo e chi resta per ultimo. La cassa e le frasi di otto battute restano regolari, per il mix.
+- **Break diversi in Techno ed Electro House.** Prima si somigliavano quasi tutti. Ora può restare solo il riff, solo il basso, le percussioni, un accordo lungo oppure un tempo dimezzato.
+- **In Techno gli stab hanno più ritmi**: da otto figure a venti.
+- **Clap e piatti cambiano negli stili house.** Il clap resta attorno al due e al quattro, con risposte diverse. In Latin House segue la clave.
+- **Le mani non si pestano più.** Nei build-up in minore il basso teneva una nota a un semitono dall’accordo. Nei break chitarra, pad e piano tenevano note vicine per una battuta intera. Ora non succede quasi più.
+
+**Riproduzione**
+
+- **Nessuna nota resta appesa sotto una clip allungata.** In rari casi, allungando una clip fino a dove finiva una nota di quella coperta, la nota continuava a suonare.
+
+I brani già salvati non cambiano finché non li rigeneri.
+
 ## 0.117.0
 
 Una batteria diversa per ogni brano Afro House, e una revisione completa del programma alla ricerca di errori.
