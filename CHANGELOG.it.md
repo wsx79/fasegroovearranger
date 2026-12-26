@@ -1,5 +1,28 @@
 # Novità — Fase Groove Arranger
 
+## 0.120.0
+
+L’ultimo ritornello è lo stesso brano, e lì succede qualcosa che non capita altrove.
+
+**Musica**
+
+- **Ogni canzone ha il suo momento.** Una volta sola, nell’ultimo drop degli stili suonati: la band si ferma e batte insieme il ritmo dell’hook sopra la cassa, oppure il basso canta l’hook con la melodia per due battute, oppure il basso tace per due battute e poi rientra. Quale dei tre, e dove, cambia da brano a brano. Con **VOCE PRESENTE** il momento resta sotto il cantante.
+- **Il giro di basso è quello della canzone.** In Soulful, Gospel, Deep House, Neo Soul e Chill l’ultimo drop tornava con un altro giro: del primo restava meno della metà dei colpi. Ora torna la stessa linea, che poi si sviluppa. Vale anche per le strofe.
+- **Si sente prima chi prende la parola.** Al ritorno, in due brani su tre piano, chitarra o conga rispondono alla melodia già nelle prime otto battute. Prima succedeva in quattro su dieci.
+- **Il basso lascia passare la risposta.** Mentre una mano ha la parola, il basso tiene i colpi che portano l’accordo e lascia gli altri.
+- **L’ultima parola è della melodia.** Quando chiude la frase con due note, piano e chitarra non le ribattono più insieme per caso: gliene lasciano una da sola.
+- **Nel Latin House il basso porta dentro il nuovo accordo.** Quando l’armonia cambia a metà battuta, il colpo in levare prima del cambio ha già la nuova fondamentale e risuona fino a dentro l’accordo. Prima si fermava un attimo prima, o restava sulla nota vecchia. Il terzo movimento resta libero.
+- **In Techno si muove il pavimento sotto il riff.** Per otto battute dell’ultimo drop il basso si sposta su un’altra nota della tonalità: il riff resta identico e suona come se l’accordo fosse cambiato.
+- **Un solo charleston anche in Techno ed Electro House.** Quello chiuso raddoppiava ogni colpo di quello aperto; ora gli lascia il posto.
+
+**Correzioni**
+
+- **Le conga non perdono più colpi** quando la loro nota è ai limiti della tastiera MIDI (0 o 127), e tengono i loro tre tamburi anche se cambi la nota della traccia.
+- **Il basso non chiude più di quattro frasi di fila allo stesso modo.** In alcuni brani arrivava a sette, con le pause in mezzo.
+- **Tom e campanaccio si fanno da parte solo se le conga suonano.** Con le conga in MUTE restavano più piano senza motivo.
+
+I brani già salvati non cambiano finché non li rigeneri.
+
 ## 0.119.0
 
 Gli accordi hanno un loro ritmo, e il basso li segue.

@@ -210,6 +210,9 @@ struct Project {
     double beatAtSeconds(double seconds) const;
     // Every automation envelope with its value ceiling (for edits that move or cut time).
     std::vector<std::pair<VolumeAutomation*, double>> envelopes();
+    // VOCALS PRESENT: the melody the two drops (the first and the last) have without the singer. The bass and the drums go on answering it.
+    struct UnsungDrop {int section=0,bars=0;std::vector<Note> notes;};
+    std::vector<UnsungDrop> unsungLead;
     bool loop = false;
     double loopStart = 0, loopEnd = 0;
     // Loop locators. An empty region (start == end) means no loop region at all.
@@ -323,6 +326,7 @@ std::vector<int> listeningOrder(const Project&);   // the tracks in the order th
 void applyInstrumentChange(Project&, int track, bool harmony);
 // Header edits explicitly take precedence on unlocked generated tracks.
 enum FeelParameter : unsigned { densityFeel=1, swingFeel=2, humanizeFeel=4 };
+void rememberMelody(Project&);   // before VOCALS PRESENT is turned on: keeps the melody the bass and the drums answer
 void applyGlobalFeel(Project&, unsigned parameters);
 bool rebuildClipLoop(Clip&, double duration);
 void normaliseExpression(Clip&, double length); // the clip's pedal, modulation and bend curves, cut where the clip (or its loop source) ends

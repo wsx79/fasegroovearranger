@@ -209,8 +209,62 @@ static void peoplePlayIt(){
         if(o.both)bad+=" "+name+" hats;";if(o.wide*25>o.chords)bad+=" "+name+" hands;";if(o.far*25>o.moves)bad+=" "+name+" strings;";if(o.grind*250>o.beats)bad+=" "+name+" strings against the hands;";if(o.leaps*50>o.steps)bad+=" "+name+" bass;";if(o.struck*100>o.chords)bad+=" "+name+" tune;";}
     require(bad.empty(),"the parts can be played by people:"+bad);
 }
+// THE LAST DROP IS THE SAME SONG, AND SOMETHING HAPPENS IN IT ONCE: the bass comes back on its own line; for a bar the band strikes one rhythm together, or for two the bass says the hook with the
+// melody, or it is silent and comes back; under a Techno riff the floor moves. And the congas keep every stroke wherever their lane is on the MIDI keyboard.
+struct Return{bool drops=false,moment=false,ground=false;double bass=0;int hats=0;};
+static Return lastReturnOf(int genre,int i){
+    auto p=newProject(genre);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);Return o;int first=-1,last=-1;for(int s=0;s<(int)p.sections.size();++s)if(p.sections[(size_t)s].type==Section::drop){if(first<0)first=s;last=s;}
+    const auto step=[](const Note& n){return (long)std::floor(n.start*4+.36);};const auto at=[&](int ti,int si){std::map<long,int> x;for(const auto& n:p.tracks[(size_t)ti].clips[(size_t)si].notes)x[step(n)]=n.pitch;return x;};
+    for(size_t s=0;s<p.sections.size();++s){const auto open=at(9,(int)s);for(const auto& c:at(8,(int)s))o.hats+=(int)open.count(c.first);}
+    if(first==last||p.sections[(size_t)last].bars<16)return o;o.drops=true;const int bars=p.sections[(size_t)last].bars;const auto bass=at(1,last),was=at(1,first),lead=at(leadTrack,last),hat=at(8,last);
+    {int in=0,all=0;for(long k=0;k<128;++k){const bool a=bass.count(k)>0,b=was.count(k)>0;in+=a&&b;all+=a||b;}o.bass=all?(double)in/all:1;}
+    const auto range=[](const std::map<long,int>& x,long from,long to){return std::vector<std::pair<long,int>>(x.lower_bound(from),x.lower_bound(to));};
+    for(int bar=4;bar<bars;++bar){const long k=bar*16L;const auto b=range(bass,k,k+14);
+        if(bar%4==3&&b.size()>=3&&range(hat,k,k+12).empty()&&!range(hat,k-16,k-4).empty()){for(int ti:{5,6,13}){const auto s=range(at(ti,last),k,k+14);size_t met=0;for(const auto& x:b)met+=std::any_of(s.begin(),s.end(),[&](const auto& y){return y.first==x.first;});o.moment=o.moment||met==b.size();}}
+        if(bar%4==0){const auto two=range(bass,k,k+32),tune=range(lead,k,k+32);bool same=two.size()>=4&&two.size()==tune.size();for(size_t j=0;same&&j<two.size();++j)same=two[j].first==tune[j].first&&(tune[j].second-two[j].second)%12==0;
+            o.moment=o.moment||same||(range(bass,k,k+30).empty()&&!range(bass,k+30,k+32).empty()&&!range(bass,k-16,k).empty());}}
+    {const long mid=(bars>=32?16:8)*16L;const auto pc=[&](long from){std::map<int,int> n;for(const auto& x:range(bass,from,from+128))++n[x.second%12];int best=0;for(const auto& x:n)if(x.second>n[best])best=x.first;return best;};o.ground=pc(0)!=pc(mid);}
+    return o;
+}
+static void songHasItsMoment(){
+    static constexpr int songs=8;std::vector<Return> made((size_t)(numGenres*songs));std::vector<std::future<void>> work;
+    for(int lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[&made,lane]{for(size_t k=(size_t)lane;k<made.size();k+=4)made[k]=lastReturnOf((int)k/songs,(int)k%songs);}));for(auto& w:work)w.get();
+    int drops=0,moments=0,hats=0,grounds=0,technos=0;std::string bad;
+    for(int g=0;g<numGenres;++g){double bass=0;int n=0;for(int i=0;i<songs;++i){const auto& o=made[(size_t)(g*songs+i)];hats+=o.hats;if(!o.drops)continue;++n;bass+=o.bass;if(g==(int)Genre::techno){++technos;grounds+=o.ground;}if(!isElectronicGenre(g)){++drops;moments+=o.moment;}}
+        if(n&&g!=(int)Genre::electroHouse&&bass/n<.6)bad+=" "+genres()[(size_t)g]+" "+std::to_string(bass/n)+";";}   // (Electro House writes another bass for its last drop: that is the style)
+    std::cout<<"MOMENT the last drop has its own bar in "<<moments<<" of "<<drops<<" songs; the floor moves under "<<grounds<<" of "<<technos<<" Techno riffs; hats struck open and closed "<<hats<<"\n";
+    require(hats==0,"a pair of hats is open or closed, in a machine too");require(bad.empty(),"the last drop comes back on the song's bass line:"+bad);
+    require(drops>80&&moments*10>=drops*8,"something happens once in the last drop");require(technos>0&&grounds*10>=technos*7,"the floor moves under a Techno riff");
+}
+// The Latin bass leans into a chord that changes in the middle of the bar: its stroke on the "and" of two has the new root and is still ringing when the chord comes, and beat three is not struck for it.
+static void tumbaoLeansIn(){
+    std::vector<std::future<std::array<int,4>>> work;for(int i=0;i<8;++i)work.push_back(std::async(std::launch::async,[i]{std::array<int,4> x{};auto p=newProject((int)Genre::latinHouse);generateNewTake(p,Scope::song,0,0,(unsigned)i*7919u+13u);
+        for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;const auto h=activeHarmony(p,si);if((type!=Section::main&&type!=Section::drop)||h.chordSteps>8)continue;
+            for(int bar=0;bar<p.sections[(size_t)si].bars;++bar){const double b=bar*4+2,at=p.sectionStart(si);const auto now=chordAtBeat(h,at+b+.01);if(now.rootPc==chordAtBeat(h,at+b-.01).rootPc)continue;++x[0];bool leans=false,says=false,three=false;
+                for(const auto& n:p.tracks[1].clips[(size_t)si].notes){const bool root=((n.pitch-now.rootPc)%12+12)%12==0;if(root&&n.start>b-.6&&n.start<b-.2&&n.start+n.length>b+.05)leans=true;if(root&&n.start>=b-.1&&n.start<b+1.1)says=true;three=three||std::abs(n.start-b)<.1;}x[1]+=leans;x[2]+=leans||says;x[3]+=three;}}return x;}));
+    std::array<int,4> all{};for(auto& w:work){const auto x=w.get();for(size_t k=0;k<4;++k)all[k]+=x[k];}std::cout<<"TUMBAO of "<<all[0]<<" chords that begin on beat three the bass says "<<all[2]<<", leaning into "<<all[1]<<"; beat three struck "<<all[3]<<" times\n";
+    require(all[0]>200&&all[2]*100>=all[0]*85&&all[1]*10>=all[0]*7&&all[3]*4<=all[0],"the tumbao leans into the change and leaves beat three");
+}
+// The singer takes the melody's place, not the rhythm section's: the bass and the snare play the same song with and without, and a part written again alone under the singer is the song's.
+static void singerKeepsTheRhythm(){
+    std::vector<std::future<std::string>> work;for(int genre:{(int)Genre::soulful,(int)Genre::pianoHouse,(int)Genre::discoHouse,(int)Genre::ninetiesHouse})work.push_back(std::async(std::launch::async,[genre]{
+        for(unsigned seed:{13u,7932u}){auto p=newProject(genre),v=p;v.settings.vocalsPresent=true;generateNewTake(p,Scope::song,0,0,seed);generateNewTake(v,Scope::song,0,0,seed);auto on=p;rememberMelody(on);on.settings.vocalsPresent=true;
+            for(int ti:{1,5,6}){auto alone=v;generate(alone,Scope::track,ti,0,0);auto turned=on;generate(turned,Scope::track,ti,0,0);
+                for(size_t c=0;c<p.tracks[(size_t)ti].clips.size();++c){const auto& was=p.tracks[(size_t)ti].clips[c].notes;if(v.tracks[(size_t)ti].clips[c].notes!=was||alone.tracks[(size_t)ti].clips[c].notes!=was||turned.tracks[(size_t)ti].clips[c].notes!=was)
+                    return genres()[(size_t)genre]+" "+std::to_string(seed)+" "+p.tracks[(size_t)ti].name;}}}
+        return std::string();}));
+    std::string bad;for(auto& w:work)if(const auto x=w.get();!x.empty())bad+=" "+x+";";require(bad.empty(),"the bass and the backbeat are the same with the singer:"+bad);
+}
+static void congasEverywhere(){
+    std::vector<std::future<std::string>> work;for(int genre:{(int)Genre::afroHouse,(int)Genre::latinHouse})for(unsigned seed:{19791u,415627u})work.push_back(std::async(std::launch::async,[genre,seed]{
+        const auto song=[&]{auto p=newProject(genre);generateNewTake(p,Scope::song,0,0,seed);return p;}();const auto hits=[](const Project& p,int ti){std::pair<int,int> n;for(const auto& c:p.tracks[(size_t)ti].clips)for(const auto& x:c.notes){++n.first;n.second+=x.velocity;}return n;};
+        for(int base:{0,1,126,127}){auto p=song;p.tracks[13].engine.midiNote=base;generate(p,Scope::track,13,0,0);if(hits(p,13)!=hits(song,13))return genres()[(size_t)genre]+" "+std::to_string(seed)+" on note "+std::to_string(base);}
+        // (and the tom and the cowbell step back for congas that play, not for a lane that is off)
+        auto off=newProject(genre);off.tracks[13].mute=true;generateNewTake(off,Scope::song,0,0,seed);if(hits(off,15).second+hits(off,14).second<hits(song,15).second+hits(song,14).second)return genres()[(size_t)genre]+" "+std::to_string(seed)+" leaves a hole";return std::string();}));
+    std::string bad;for(auto& w:work)if(const auto x=w.get();!x.empty())bad+=" "+x+";";require(bad.empty(),"the congas keep their strokes on every note:"+bad);
+}
 int main(){try{
-    peoplePlayIt();afroKits();machineTurns();jackinDrops();aloneAsInTheSong();everySongItsOutline();
+    songHasItsMoment();singerKeepsTheRhythm();tumbaoLeansIn();congasEverywhere();peoplePlayIt();afroKits();machineTurns();jackinDrops();aloneAsInTheSong();everySongItsOutline();
     Tally all;std::vector<std::future<Tally>> work;
     for(int lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[lane]{Tally t;for(int g=lane;g<numGenres;g+=4)t+=listen(g);return t;}));
     for(auto& w:work)all+=w.get();

@@ -93,6 +93,8 @@ int main(int argc,char** argv){
             auto p=fga::newProject(0);p.settings.randomAutomation=false;fga::generate(p,fga::Scope::song,0,0,4242);
             p.tempoAutomation.enabled=true;p.tempoAutomation.points={{0,fga::automationFromBpm(120),0},{16,fga::automationFromBpm(110),.3}};
             p.settings.vocalsPresent=true;p.settings.vocalPhrase=4;{fga::Project varied;check(fga::projectFromJson(fga::projectJson(p),varied).wasOk()&&varied.settings.vocalPhrase==4,"phrases of varied length stay with the project");}
+            {auto sung=p;sung.unsungLead={{1,8,{{0.,.5,72,90,0},{1.25,.25,74,88,0}}},{2,16,{{.5,1.,76,91,0}}}};fga::Project back;const bool read=fga::projectFromJson(fga::projectJson(sung),back).wasOk();
+             check(read&&back.unsungLead.size()==2&&back.unsungLead[0].section==1&&back.unsungLead[1].bars==16&&back.unsungLead[0].notes==sung.unsungLead[0].notes&&back.unsungLead[1].notes==sung.unsungLead[1].notes,"the melody the bass and the drums answer under a singer stays with the project");}
             p.settings.vocalPhrase=3;p.settings.vocalBars={1,0,1,1,0};p.normalise();
             bool anyAutomatic=false;for(const auto& sec:p.sections)anyAutomatic=anyAutomatic||sec.harmony.automatic;
             fga::Project q;check(fga::projectFromJson(fga::projectJson(p),q).wasOk(),"project with the newer fields reloads");

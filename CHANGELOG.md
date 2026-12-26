@@ -1,5 +1,28 @@
 # Changelog — Fase Groove Arranger
 
+## 0.120.0
+
+The last chorus is the same song, and something happens there that happens nowhere else.
+
+**Music**
+
+- **Every song has its moment.** Once only, in the last drop of the played styles: the band stops and strikes the hook’s rhythm together over the kick, or the bass sings the hook with the melody for two bars, or the bass is silent for two bars and then comes back. Which of the three, and where, changes from song to song. With **VOCALS PRESENT** it stays, under the singer.
+- **The bass line belongs to the song.** In Soulful, Gospel, Deep House, Neo Soul and Chill the last drop came back on another line: less than half of the first one’s strokes were left. Now the same line returns, and then develops. The verses do the same.
+- **You hear sooner who takes the word.** When the hook returns, in two songs out of three the piano, the guitar or the congas answer the melody within the first eight bars. It used to be four in ten.
+- **The bass lets the answer through.** While a hand has the word, the bass keeps the strokes that carry the chord and leaves the others.
+- **The last word is the melody’s.** When it closes a phrase with two notes, piano and guitar no longer happen to strike both along with it: they leave it one of its own.
+- **In Latin House the bass carries the new chord in.** Where the harmony changes in the middle of the bar, the off-beat stroke before it already has the new root and rings into the chord. It used to stop just before, or keep the old note. Beat three stays free.
+- **In Techno the floor moves under the riff.** For eight bars of the last drop the bass moves to another note of the key: the riff stays identical and sounds as if the chord had changed.
+- **One hi-hat in Techno and Electro House too.** The closed one doubled every stroke of the open one; now it leaves it the place.
+
+**Fixes**
+
+- **The congas no longer lose strokes** when their note is at the edge of the MIDI keyboard (0 or 127), and they keep their three drums even if you change the track’s note.
+- **The bass no longer ends more than four phrases in a row the same way.** In some songs it went up to seven, rests left out.
+- **The tom and the cowbell step back only if the congas play.** With the congas on MUTE they stayed softer for no reason.
+
+Songs you have already saved do not change until you regenerate them.
+
 ## 0.119.0
 
 Chords have a rhythm of their own, and the bass follows them.
