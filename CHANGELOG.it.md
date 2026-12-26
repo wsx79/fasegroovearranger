@@ -1,5 +1,20 @@
 # Novità — Fase Groove Arranger
 
+## 0.121.0
+
+Temi che si cantano al primo ascolto, un momento che non si può prevedere e drop che arrivano pieni.
+
+**Musica**
+
+- **L’hook cresce da una piccola idea.** In molti brani una cellula di tre o quattro note viene detta, ridetta e poi ha la sua risposta, invece di una linea che salta qua e là. La melodia fa un salto per battuta e poi cammina (Dance Stabs tiene i suoi salti larghi). Gli hook restano tutti diversi.
+- **Il momento dell’ultimo drop ha due forme nuove.** Oltre alla band che batte insieme, al basso che canta e al basso che tace, la band può fermarsi sul primo colpo di due battute e lasciare sola la melodia, oppure il piano o la chitarra possono cantare con lei, una terza o una sesta sotto.
+- **Non si sa più dove arriverà.** Cadeva sempre nelle stesse poche battute; ora il punto lo decide quello che fa la melodia, in qualsiasi frase tranne le ultime battute. Dance Stabs e Neo Soul non scelgono più sempre lo stesso. Arriva anche in tutti i drop da 16 battute: prima ne restava senza uno su tre.
+- **Dopo il momento la storia va avanti.** Nella maggior parte dei brani il piano o la chitarra riprende un pezzo dell’hook e lo porta oltre la stanghetta, dentro la frase dopo, invece di tornare tutti al proprio posto. Afro e Latin House tengono la risposta delle conga.
+- **I drop arrivano pieni.** Ogni frase partiva dalla sua battuta più piano e cresceva sempre allo stesso modo, così il drop entrava nel suo punto più debole. Ora entra forte e poi si distende, e le frasi dopo cambiano forma a turno. La velocity della cassa resta ferma.
+- **Il basso del build-up resta sotto il drop.** Cresceva più forte della linea che annuncia, e l’arrivo sembrava un passo indietro.
+- **In Electro House l’ultimo drop richiama il primo giro di basso.** Si apre con quello per sei battute, poi va per la sua strada.
+- **’90s House, Dance Stabs e Latin House aprono gli hook in più modi.** In Latin un brano su tre partiva con lo stesso ritmo; ora uno su otto.
+
 ## 0.120.0
 
 L’ultimo ritornello è lo stesso brano, e lì succede qualcosa che non capita altrove.

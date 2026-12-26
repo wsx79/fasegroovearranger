@@ -1,5 +1,20 @@
 # Changelog — Fase Groove Arranger
 
+## 0.121.0
+
+Tunes you can sing after one listen, a moment nobody can predict, and drops that arrive in full.
+
+**Music**
+
+- **The hook grows from one small idea.** In many songs a cell of three or four notes is said, said again and answered, instead of a line that leaps from place to place. The melody leaps once in a bar and then walks (Dance Stabs keeps its wide jumps). The hooks remain all different.
+- **The moment of the last drop has two new forms.** Besides striking together, the bass that sings and the bass that falls silent, the band can stop on the first beat of two bars and leave the melody alone, or the piano or the guitar can sing with the melody, a third or a sixth below.
+- **You no longer know where it will come.** It was always at the same few bars; now it is placed by what the melody does there, in any phrase but the last bars. Dance Stabs and Neo Soul no longer always choose the same one. It also comes in every 16-bar drop, where one in three went without.
+- **Something comes of it.** In most songs, after the moment the piano or the guitar takes up a piece of the hook and carries it over the barline into the next phrase, instead of everyone going back to their place. Afro and Latin House keep their congas’ answer.
+- **Drops arrive in full.** Every phrase used to start at its softest bar and swell the same way, so the drop came in on its weakest one. Now a drop comes in strong and then gives way, and the phrases after it take turns in shape. The kick keeps its velocity.
+- **The bass of the build-up stays under the drop.** It grew louder than the line it announces, and the arrival felt like a step down.
+- **In Electro House the last drop recalls the first bass line.** It opens on it for six bars, then goes its own way.
+- **’90s House, Dance Stabs and Latin House open their hooks in more ways.** In Latin one song in three began on the same rhythm; now one in eight.
+
 ## 0.120.0
 
 The last chorus is the same song, and something happens there that happens nowhere else.

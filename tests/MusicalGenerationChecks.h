@@ -72,7 +72,7 @@ inline void verify(){
     }
     // Keep the drop entry and develop its inner reply. These two songs
     // have opposite opening intervals and land on different accents.
-    for(unsigned seed:{1124498u,530573u}){
+    for(unsigned seed:{1124498u,126707u}){
         auto song=newProject(int(Genre::soulful));
         generate(song,Scope::song,0,0,seed);
         std::vector<int> drops;
@@ -112,6 +112,31 @@ inline void verify(){
         const auto lead=song.tracks[leadTrack].clips;
         generate(song,Scope::track,leadTrack,0,0);
         check(lead==song.tracks[leadTrack].clips,"return stays stable on lead Apply");
+    }
+    // It is a leaning and not a rule: over many songs the reply sets off the way the hook did clearly more often than the other way.
+    {
+        int same=0,other=0;
+        for(unsigned i=0;i<40;++i){
+            auto song=newProject(int(Genre::soulful));
+            generate(song,Scope::song,0,0,i*104807u+77u);
+            std::vector<int> drops;
+            for(int si=0;si<int(song.sections.size());++si)
+                if(song.sections[si].type==Section::drop)drops.push_back(si);
+            if(drops.size()<2||song.sections[drops.back()].bars<8)continue;
+            const auto opens=[&](int section,int index){
+                std::vector<int> line;
+                for(const auto& n:song.tracks[leadTrack].clips[section].notes){
+                    const int step=int(std::lround(4*n.start))-16*index;
+                    if(step>=0&&step<16)line.push_back(n.pitch);
+                }
+                return line.size()<2?0:line[1]-line[0];
+            };
+            const int call=opens(drops.front(),0),sixth=opens(drops.back(),6);
+            const int turn=call*(sixth?sixth:opens(drops.back(),7));
+            same+=turn>0;other+=turn<0;
+        }
+        if(same<15||same*2<other*3)std::cout<<"replies the way of the hook "<<same<<", the other way "<<other<<"\n";
+        check(same>=15&&same*2>=other*3,"replies lean toward the direction of the hook");
     }
     // Two different lead releases give the bass different reply rhythms.
     struct Reply {unsigned seed;int step,spacing;};
@@ -193,8 +218,8 @@ inline void verify(){
     // A phrase-ending stress can revoice the groove without moving
     // the kick. The next hook replies in the player's own vocabulary.
     for(const auto& item:std::vector<std::pair<Genre,std::vector<int>>>{
-            {Genre::ukGarage,{210,213,221}},
-            {Genre::pianoHouse,{208,210,212,214,216}}}){
+            {Genre::ukGarage,{211,214,216,222}},
+            {Genre::pianoHouse,{208,210,212,214,216,220}}}){
         auto song=newProject(int(item.first));
         generate(song,Scope::song,0,0,90001u);
         int si=0;

@@ -219,22 +219,41 @@ static Return lastReturnOf(int genre,int i){
     if(first==last||p.sections[(size_t)last].bars<16)return o;o.drops=true;const int bars=p.sections[(size_t)last].bars;const auto bass=at(1,last),was=at(1,first),lead=at(leadTrack,last),hat=at(8,last);
     {int in=0,all=0;for(long k=0;k<128;++k){const bool a=bass.count(k)>0,b=was.count(k)>0;in+=a&&b;all+=a||b;}o.bass=all?(double)in/all:1;}
     const auto range=[](const std::map<long,int>& x,long from,long to){return std::vector<std::pair<long,int>>(x.lower_bound(from),x.lower_bound(to));};
-    for(int bar=4;bar<bars;++bar){const long k=bar*16L;const auto b=range(bass,k,k+14);
+    // (a hand that joins the melody: the same strokes, below it, by steps that are a third to a sixth away; the band that stops: one stroke a bar from the bass and the hands, and no small percussion)
+    const auto keys=at(0,last),guitar=at(3,last),shaker=at(11,last);
+    for(int bar=0;bar+2<=bars;bar+=2){const long k=bar*16L;const auto tune=range(lead,k,k+32);if(tune.size()<4)continue;
+        for(const auto* hand:{&keys,&guitar}){const auto h=range(*hand,k,k+32);size_t met=0;for(const auto& x:tune)met+=std::any_of(h.begin(),h.end(),[&](const auto& y){const int under=x.second-y.second;return y.first==x.first&&under>=3&&under<=9;});o.moment=o.moment||(met*4>=tune.size()*3&&h.size()<=tune.size()+1);}
+        const auto stopped=[&](const std::map<long,int>& x){return range(x,k+3,k+15).empty()&&range(x,k+19,k+29).empty();};o.moment=o.moment||(tune.size()>=5&&stopped(bass)&&stopped(keys)&&stopped(guitar)&&range(hat,k+3,k+29).empty()&&range(shaker,k+3,k+29).empty());}
+    for(int bar=2;bar<bars;++bar){const long k=bar*16L;const auto b=range(bass,k,k+14);
         if(bar%4==3&&b.size()>=3&&range(hat,k,k+12).empty()&&!range(hat,k-16,k-4).empty()){for(int ti:{5,6,13}){const auto s=range(at(ti,last),k,k+14);size_t met=0;for(const auto& x:b)met+=std::any_of(s.begin(),s.end(),[&](const auto& y){return y.first==x.first;});o.moment=o.moment||met==b.size();}}
-        if(bar%4==0){const auto two=range(bass,k,k+32),tune=range(lead,k,k+32);bool same=two.size()>=4&&two.size()==tune.size();for(size_t j=0;same&&j<two.size();++j)same=two[j].first==tune[j].first&&(tune[j].second-two[j].second)%12==0;
+        if(bar%2==0){const auto two=range(bass,k,k+32),tune=range(lead,k,k+32);bool same=two.size()>=4&&two.size()==tune.size();for(size_t j=0;same&&j<two.size();++j)same=two[j].first==tune[j].first&&(tune[j].second-two[j].second)%12==0;
             o.moment=o.moment||same||(range(bass,k,k+30).empty()&&!range(bass,k+30,k+32).empty()&&!range(bass,k-16,k).empty());}}
     {const long mid=(bars>=32?16:8)*16L;const auto pc=[&](long from){std::map<int,int> n;for(const auto& x:range(bass,from,from+128))++n[x.second%12];int best=0;for(const auto& x:n)if(x.second>n[best])best=x.first;return best;};o.ground=pc(0)!=pc(mid);}
     return o;
+}
+// THE DROP IS THE ARRIVAL: the bass of the build-up stays under the line it announces, and the first two bars of a drop are not the weakest of its phrase
+// (every phrase used to swell from its softest bar); the hook leaps once a bar at most, but for the stabs.
+static void dropsArriveInFull(){
+    struct Song {int builds=0,loud=0,bars=0,leaps=0;double in=0,rest=0;bool played=true;};static constexpr int songs=3;std::vector<Song> made((size_t)(numGenres*songs));std::vector<std::future<void>> work;
+    for(int lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[&made,lane]{for(size_t k=(size_t)lane;k<made.size();k+=4){const int g=(int)k/songs;auto p=newProject(g);p.settings.randomAutomation=false;generate(p,Scope::song,0,0,(unsigned)(k%songs)*7919u+101u);auto& o=made[k];o.played=!isElectronicGenre(g);
+        const auto mean=[&](int ti,int si,double from,double to){double sum=0;int n=0;for(const auto& x:p.tracks[(size_t)ti].clips[(size_t)si].notes)if(!x.articulationKey&&x.velocity>40&&x.start>=from&&x.start<to){sum+=x.velocity;++n;}return n?sum/n:0.;};bool hook=false;
+        for(int si=0;si<(int)p.sections.size();++si){if(p.sections[(size_t)si].type!=Section::drop)continue;
+            if(si&&p.sections[(size_t)si-1].type==Section::buildup){const double lift=mean(1,si-1,0.,1e9);std::vector<int> v;for(const auto& x:p.tracks[1].clips[(size_t)si].notes)v.push_back(x.velocity);std::sort(v.begin(),v.end());if(lift>0&&v.size()>8){++o.builds;o.loud+=lift>=v[v.size()*3/4];}}
+            if(p.sections[(size_t)si].bars>=8)for(int ti:{0,1}){const double in=mean(ti,si,0.,8.),rest=mean(ti,si,8.,32.);if(in>0&&rest>0){o.in+=in;o.rest+=rest;}}
+            if(!hook&&g!=(int)Genre::danceStabs){hook=true;for(int bar=0;bar<2;++bar){std::map<long,int> line;for(const auto& x:p.tracks[(size_t)leadTrack].clips[(size_t)si].notes)if(x.start>=bar*4.-.1&&x.start<bar*4.+3.9){auto& q=line[std::lround(x.start*4)];q=std::max(q,x.pitch);}int was=-1,wide=0;for(const auto& [at,q]:line){wide+=was>=0&&std::abs(q-was)>=5;was=q;}++o.bars;o.leaps+=wide>=3;}}}}}));for(auto& w:work)w.get();
+    int builds=0,loud=0,bars=0,leaps=0;double in=0,rest=0;for(const auto& o:made){builds+=o.builds;loud+=o.loud;if(!o.played)continue;in+=o.in;rest+=o.rest;bars+=o.bars;leaps+=o.leaps;}
+    std::cout<<"ARRIVES build-ups whose bass is louder than the drop's strong strokes "<<loud<<" of "<<builds<<"; the drop's first two bars at "<<(rest>0?in/rest*100:0)<<"% of the six that follow; hook bars with three leaps "<<leaps<<" of "<<bars<<"\n";
+    require(builds>20&&loud*10<=builds,"the bass of a build-up stays under the drop");require(rest>0&&in>=rest*.96,"a drop comes in full");require(bars>40&&leaps*20<=bars,"a hook leaps once, and then it walks");
 }
 static void songHasItsMoment(){
     static constexpr int songs=8;std::vector<Return> made((size_t)(numGenres*songs));std::vector<std::future<void>> work;
     for(int lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[&made,lane]{for(size_t k=(size_t)lane;k<made.size();k+=4)made[k]=lastReturnOf((int)k/songs,(int)k%songs);}));for(auto& w:work)w.get();
     int drops=0,moments=0,hats=0,grounds=0,technos=0;std::string bad;
     for(int g=0;g<numGenres;++g){double bass=0;int n=0;for(int i=0;i<songs;++i){const auto& o=made[(size_t)(g*songs+i)];hats+=o.hats;if(!o.drops)continue;++n;bass+=o.bass;if(g==(int)Genre::techno){++technos;grounds+=o.ground;}if(!isElectronicGenre(g)){++drops;moments+=o.moment;}}
-        if(n&&g!=(int)Genre::electroHouse&&bass/n<.6)bad+=" "+genres()[(size_t)g]+" "+std::to_string(bass/n)+";";}   // (Electro House writes another bass for its last drop: that is the style)
+        if(n&&bass/n<(g==(int)Genre::electroHouse?.5:.6))bad+=" "+genres()[(size_t)g]+" "+std::to_string(bass/n)+";";}   // (Electro House goes on to another line after six bars: that is the style)
     std::cout<<"MOMENT the last drop has its own bar in "<<moments<<" of "<<drops<<" songs; the floor moves under "<<grounds<<" of "<<technos<<" Techno riffs; hats struck open and closed "<<hats<<"\n";
     require(hats==0,"a pair of hats is open or closed, in a machine too");require(bad.empty(),"the last drop comes back on the song's bass line:"+bad);
-    require(drops>80&&moments*10>=drops*8,"something happens once in the last drop");require(technos>0&&grounds*10>=technos*7,"the floor moves under a Techno riff");
+    require(drops>80&&moments*100>=drops*95,"something happens once in the last drop");require(technos>0&&grounds*10>=technos*7,"the floor moves under a Techno riff");
 }
 // The Latin bass leans into a chord that changes in the middle of the bar: its stroke on the "and" of two has the new root and is still ringing when the chord comes, and beat three is not struck for it.
 static void tumbaoLeansIn(){
@@ -264,7 +283,7 @@ static void congasEverywhere(){
     std::string bad;for(auto& w:work)if(const auto x=w.get();!x.empty())bad+=" "+x+";";require(bad.empty(),"the congas keep their strokes on every note:"+bad);
 }
 int main(){try{
-    songHasItsMoment();singerKeepsTheRhythm();tumbaoLeansIn();congasEverywhere();peoplePlayIt();afroKits();machineTurns();jackinDrops();aloneAsInTheSong();everySongItsOutline();
+    dropsArriveInFull();songHasItsMoment();singerKeepsTheRhythm();tumbaoLeansIn();congasEverywhere();peoplePlayIt();afroKits();machineTurns();jackinDrops();aloneAsInTheSong();everySongItsOutline();
     Tally all;std::vector<std::future<Tally>> work;
     for(int lane=0;lane<4;++lane)work.push_back(std::async(std::launch::async,[lane]{Tally t;for(int g=lane;g<numGenres;g+=4)t+=listen(g);return t;}));
     for(auto& w:work)all+=w.get();
