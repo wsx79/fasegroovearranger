@@ -151,6 +151,7 @@ struct Track {
     EngineOptions engine;
     bool vocalChops = false; // optional generated sample part; keeps legacy routing IDs
     int part = 0;            // optional generated band part on an added track: 1 sub-bass, 2 counter-melody (0 none)
+    int partId = -1;         // which one among its kind (0, 1, ..): it keeps it when another is deleted, so its idea stays its own
     // VST articulation profile, applied to generated clips while the track plays a plugin:
     // 0 off, 1 dynamics on the mod wheel (CC1), 2 keyswitches C0 long / C#0 short, 3 legato overlap.
     int articulation = 0;

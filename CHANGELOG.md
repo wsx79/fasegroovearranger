@@ -1,5 +1,27 @@
 # Changelog — Fase Groove Arranger
 
+## 0.123.0
+
+What you write by hand stays yours, and the band takes its ideas further.
+
+**Fixes**
+
+- **Notes you retouched on Sub bass and Counter melody are no longer lost.** Regenerating one clip of the piano, the bass or the Lead used to rewrite both parts in the whole song. Now they follow the band only in the bars that changed, and a clip you retouched stays as it is until you regenerate it.
+- **Deleting one of two counter melodies, or of two subs, no longer changes the other,** not even after saving and reopening the project.
+- **The sub is never above the bass,** also when the bass goes below its lowest E.
+
+**Music**
+
+- **The sub doubles the bass less.** It chooses the register where fewest notes are at the same pitch. In Techno and Electro House, where the bass already lives down there, it holds the floor under the line instead of repeating its attacks.
+- **The counter melody grows from the lead’s phrase.** It takes up its outline: upside down while it goes along with it, as the lead sings it where it closes the eight bars.
+- **Something always comes of the last drop’s moment.** Where the lead leaves no room for the piano or the guitar, a piece of the hook goes to the bass, and in Afro and Latin House to the congas. It happened in six songs out of ten; now in nearly all of them, within four bars.
+- **Later verses develop the harmony more often.** Also when the progression already ends on the dominant: the second time another road leads to it.
+- **The bass breathes in the eighth bar again.** When the bar had two chords the pause was filled in. Now it is silent and says the chord as it comes back.
+
+Projects saved with an earlier version open as before. In those, Sub bass and Counter melody follow the band again once you have regenerated them.
+
+Songs you already saved do not change until you regenerate them.
+
 ## 0.122.0
 
 A new sub bass and a new counter melody, bass lines and hooks you remember, and a project that always gives back the same song.

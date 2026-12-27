@@ -84,7 +84,7 @@ juce::String aiContext(const Project& p,const AiOptions& o){
         if(!o.wholeSong)for(size_t ci=0;ci<t.clips.size()&&examples.size()<6;++ci){Array notes;for(size_t n=0;n<t.clips[ci].notes.size()&&n<32;++n){const auto& x=t.clips[ci].notes[n];notes.add(Array{x.start,x.pitch,x.length,x.velocity,x.lane});}examples.add(object({{"start",p.clipStart(i,(int)ci)},{"beats",p.clipLength(i,(int)ci)},{"locked",t.clips[ci].locked},{"notes",notes}}));}
         const auto role=t.vocalChops?"vocal_chops":t.part==1?"sub_bass":t.part==2?"counter_melody":isDrumTrack(i)?"drum":i==0?"piano":i==1?"bass":i==2?"strings":i==3?"guitar":i==leadTrack?"lead":"MIDI";
         const bool sliced=t.vocalChops&&t.instrument=="sample"&&t.sampler.mode==2&&t.sampler.sliceCount>0;
-        const int lowRange=sliced?t.sampler.sliceBase:t.part==1?28:t.part==2?55:t.engine.rangeLow;
+        const int lowRange=sliced?t.sampler.sliceBase:t.part==1?24:t.part==2?55:t.engine.rangeLow;
         const int highRange=sliced?std::min(127,t.sampler.sliceBase+t.sampler.sliceCount-1):t.part==1?47:t.part==2?84:t.engine.rangeHigh;
         tracks.add(object({{"id",i},{"name",juce::String::fromUTF8(t.name.c_str())},{"role",role},{"low",lowRange},{"high",highRange},{"drum_pitch",isDrumTrack(i)?(t.engine.midiNote>=0?t.engine.midiNote:fgd::defaultNote(i-4)):-1},{"examples",examples}}));
     }

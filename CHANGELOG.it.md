@@ -1,5 +1,27 @@
 # Novità — Fase Groove Arranger
 
+## 0.123.0
+
+Quello che scrivi a mano resta tuo, e la band sviluppa di più le sue idee.
+
+**Correzioni**
+
+- **Le note ritoccate a mano di Sub bass e Counter melody non si perdono più.** Rigenerando una clip di piano, basso o Lead, le due parti venivano riscritte in tutto il brano. Ora seguono la band solo nelle battute cambiate, e una clip che hai ritoccato resta com’è finché non la rigeneri tu.
+- **Eliminare uno di due controcanti, o di due sub, non cambia più l’altro,** nemmeno dopo aver salvato e riaperto il progetto.
+- **Il sub non sta mai sopra il basso,** anche quando il basso scende sotto il Mi più grave.
+
+**Musica**
+
+- **Il sub raddoppia meno il basso.** Sceglie il registro in cui ha meno note alla stessa altezza. In Techno ed Electro House, dove il basso vive già laggiù, tiene il pavimento sotto la linea invece di ripeterne gli attacchi.
+- **Il controcanto nasce dalla frase del Lead.** Ne riprende il profilo: capovolto mentre l’accompagna, come lei lo canta quando chiude le otto battute.
+- **Il momento dell’ultimo drop ha sempre un seguito.** Se il Lead non lascia spazio al piano o alla chitarra, un frammento dell’hook passa al basso, e in Afro e Latin House alle conga. Succedeva in sei brani su dieci; ora in quasi tutti, entro quattro battute.
+- **Le strofe successive sviluppano l’armonia più spesso.** Anche quando il giro finisce già sulla dominante, la seconda volta ci arriva da un’altra strada.
+- **Il basso torna a respirare nell’ottava battuta.** Quando la battuta aveva due accordi la pausa veniva riempita. Ora tace e dice l’accordo quando rientra.
+
+I progetti salvati con una versione precedente si aprono come prima. In quelli, Sub bass e Counter melody seguono la band di nuovo dopo che le rigeneri una volta.
+
+I brani già salvati non cambiano finché non li rigeneri.
+
 ## 0.122.0
 
 Un sub bass e un controcanto nuovi, giri di basso e hook che si ricordano, e un progetto che ti ridà sempre lo stesso brano.

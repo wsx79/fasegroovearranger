@@ -135,10 +135,10 @@ static Outline outline(int genre,int i){
     // how long the chords last: in the refrain, and in the first verse against it
     const auto pace=[&](int si){const auto h=activeHarmony(p,si);std::string x;int run=0;const int n=std::clamp(h.chordCount,1,8);for(int k=0;k<n;++k){run+=h.chordSteps;if(k+1<n&&h.degrees[(size_t)k]==h.degrees[(size_t)k+1]&&h.freeChords[(size_t)k]==h.freeChords[(size_t)k+1])continue;x+=std::to_string(run/4)+"+";run=0;}return x;};
     o.pace=pace(drop);{const int verse=sectionOf(p,Section::main);o.rides=verse>=0&&pace(verse)=="8+8+"&&o.pace!="8+8+";}
-    // where the chord changes on beat three the bass says the new root (the tonic held below is Afro House's own); and no hand of the band strikes a semitone with another
+    // where the chord changes on beat three the bass says the new root (the tonic held below is Afro House's own; in the eighth bar, where it has let go, it says it coming back); and no hand of the band strikes a semitone with another
     if(!isElectronicGenre(genre)&&genre!=(int)Genre::latinHouse)for(int si=0;si<(int)p.sections.size();++si){const auto type=p.sections[(size_t)si].type;const auto h=activeHarmony(p,si);if((type!=Section::main&&type!=Section::drop)||h.chordSteps!=8||p.tracks[1].clips[(size_t)si].notes.empty())continue;
         for(int bar=0;bar<p.sections[(size_t)si].bars;++bar){const double at=p.sectionStart(si)+bar*4+2;const auto now=chordAtBeat(h,at+.05),was=chordAtBeat(h,at-.05);if(now.rootPc==was.rootPc)continue;++o.turns;
-            for(const auto& n:p.tracks[1].clips[(size_t)si].notes)if(n.start>bar*4+1.4&&n.start<bar*4+3.15&&((n.pitch-now.rootPc)%12==0||(genre==(int)Genre::afroHouse&&(n.pitch-p.settings.key)%12==0))){++o.told;break;}}}
+            for(const auto& n:p.tracks[1].clips[(size_t)si].notes)if(n.start>bar*4+1.4&&n.start<bar*4+(bar%16==7?4.:3.15)&&((n.pitch-now.rootPc)%12==0||(genre==(int)Genre::afroHouse&&(n.pitch-p.settings.key)%12==0))){++o.told;break;}}}
     if(!isElectronicGenre(genre))for(int si=0;si<(int)p.sections.size();++si){const auto step=[](const Note& n){return (long)std::floor(n.start*4+.36);};
         for(int a:{3,2})for(int b:{1,leadTrack,0})for(const auto& m:p.tracks[(size_t)a].clips[(size_t)si].notes)for(const auto& n:p.tracks[(size_t)b].clips[(size_t)si].notes){const int d=std::abs(m.pitch-n.pitch);if((d!=1&&d!=13)||step(m)!=step(n))continue;
             const auto ch=chordAtBeat(activeHarmony(p,si),p.sectionStart(si)+m.start+.05);if(ch.third==3&&((std::min(m.pitch,n.pitch)-ch.rootPc)%12+12)%12==2)continue;++o.struck;}}
@@ -297,7 +297,7 @@ int main(){try{
              <<"BREATH a driving bass lets go and comes back in "<<all.holes<<" of "<<all.held<<" eighth bars\n";
     require(all.opened>=all.openings*.93,"a drop opens on its hook");
     require(all.back/all.returns>=.6&&all.back>all.on,"the last drop comes home, then goes on");
-    require(all.grown*10>=all.later*6,"a later verse grows its harmony");
+    require(all.grown*10>=all.later*8,"a later verse grows its harmony");
     require(all.spoken>=all.freeBars*.65&&all.sung==0,"the band answers the singer with its hook");
     require(all.stable==all.parts,"a part written again alone agrees with the song");
     require(all.plans>0&&all.varied==all.plans&&all.breaths==all.plans&&all.renewed==all.pairs,"a singer's phrases vary, breathe and change with the verse");
@@ -306,6 +306,6 @@ int main(){try{
     require(all.crowded<=all.grooveBars*.008,"the interlock holds where the theme and the turn are written");
     require(all.recalled>0&&all.beside<=all.recalled*.08,"the Latin lead's recalls sit on the clave");
     require(all.lifts>0&&all.filled*10>=all.lifts*9,"a lift that keeps its drums goes on filling to the end");
-    require(all.holes*10>=all.held*7,"a driving bass lets go before the phrase turns");
+    require(all.holes*10>=all.held*9,"a driving bass lets go before the phrase turns");
     std::cout<<"Composition checks passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAILED: "<<e.what()<<"\n";return 1;}}

@@ -36,6 +36,9 @@ int main(int argc,char** argv){try{
         {   // An added sub-bass part survives save and load; a file without it has none.
             auto v=fga::newProject(1);const int sub=v.addPartTrack(1);fga::Project back;
             check(sub>=0&&fga::projectFromJson(fga::projectJson(v),back).wasOk()&&back.tracks[(size_t)sub].part==1&&back.tracks[(size_t)sub].clips==v.tracks[(size_t)sub].clips,"a sub-bass part round-trips with its notes");
+            {auto two=v;two.addPartTrack(2);const int last=two.addPartTrack(2);fga::generate(two);const auto kept=two.tracks[(size_t)last];two.deleteMidiTrack(last-1);fga::Project opened;
+             check(fga::projectFromJson(fga::projectJson(two),opened).wasOk()&&opened.tracks[(size_t)last-1].partId==kept.partId&&kept.partId==1,"a part keeps its number in the file");
+             fga::generate(opened);bool same=true;for(size_t ci=0;ci<kept.clips.size();++ci)same=same&&opened.tracks[(size_t)last-1].clips[ci].notes==kept.clips[ci].notes;check(same,"a counter melody left alone is the same after saving and opening");}
         }
         {   // VOCALS PRESENT round-trips; a file without it (older projects) loads it off.
             auto v=fga::newProject(1);v.settings.vocalsPresent=true;fga::Project back;
