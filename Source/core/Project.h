@@ -59,12 +59,12 @@ struct Clip {
     // Saved default when this take was rendered; preserves an explicit Strings take
     // while distinguishing a later user change to Off. -1 migrates legacy clips.
     int stringsStyleAtGeneration = -1;
-    // Runtime only (not saved, not compared): the engine output the band passes last shaped.
-    // The same output again (an unchanged APPLY) keeps the shaped notes instead of redoing them
-    // against a context that another take has meanwhile changed.
+    // Not compared, saved with the project: the engine output the band passes last shaped, and the song it was shaped for.
+    // The same again (an unchanged APPLY, today or when the project is opened next) keeps the shaped notes instead of
+    // redoing them against a context that another take has meanwhile changed.
     std::uint64_t bandSource = 0;
     std::uint64_t bandResult = 0;   // ...and the notes that shaping produced
-    // Set when the engine's take also listened to a neighbour (the Latin guitar answers the montuno): the take as it was
+    // Runtime only. Set when the engine's take also listened to a neighbour (the Latin guitar answers the montuno): the take as it was
     // before that, so the same take is recognised whatever the neighbour has become since. Zero: the notes speak for themselves.
     std::uint64_t takeSource = 0;
     bool operator==(const Clip& o) const { return stringsStyleAtGeneration == o.stringsStyleAtGeneration && notes == o.notes && motifSeed == o.motifSeed && seed == o.seed && locked == o.locked && span == o.span && audioOffset == o.audioOffset && audioDuration == o.audioDuration && clipFadeIn == o.clipFadeIn && clipFadeOut == o.clipFadeOut && expression == o.expression && feel == o.feel && loopPhase == o.loopPhase && loopLength == o.loopLength && loopSource == o.loopSource && position == o.position && role == o.role && name == o.name; }
@@ -327,6 +327,7 @@ void applyInstrumentChange(Project&, int track, bool harmony);
 // Header edits explicitly take precedence on unlocked generated tracks.
 enum FeelParameter : unsigned { densityFeel=1, swingFeel=2, humanizeFeel=4 };
 void rememberMelody(Project&);   // before VOCALS PRESENT is turned on: keeps the melody the bass and the drums answer
+void setVocals(Project&,bool present,int phrase);   // VOCALS PRESENT and its phrases: the song with the singer, or without
 void applyGlobalFeel(Project&, unsigned parameters);
 bool rebuildClipLoop(Clip&, double duration);
 void normaliseExpression(Clip&, double length); // the clip's pedal, modulation and bend curves, cut where the clip (or its loop source) ends

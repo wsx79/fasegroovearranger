@@ -120,8 +120,7 @@ void MainComponent::showVocalPhraseMenu(){
     juce::Component::SafePointer<MainComponent> safe(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&vocalsButton),[safe](int id){
         if(!safe||id<1||id>5||safe->loadingPlugin||id-1==safe->project.settings.vocalPhrase)return;auto& self=*safe;
-        self.checkpoint();self.project.settings.vocalPhrase=id-1;
-        if(self.project.settings.vocalsPresent)for(int ti:{0,2,3,leadTrack})if(ti<(int)self.project.tracks.size()&&!self.project.tracks[(size_t)ti].locked)generate(self.project,Scope::track,ti,self.selectedSection);
+        self.checkpoint();if(self.project.settings.vocalsPresent)setVocals(self.project,true,id-1);else self.project.settings.vocalPhrase=id-1;
         self.changed();});
 }
 void MainComponent::showAddSectionMenu(){

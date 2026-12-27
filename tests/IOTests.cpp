@@ -179,5 +179,11 @@ int main(int argc,char** argv){try{
      fit.settings.targetEnabled=true;fit.settings.targetToleranceSeconds=0;auto exact=fga::projectJson(fit);check(juce::JSON::toString(exact).contains("targetToleranceSeconds")&&fga::projectFromJson(exact,back).wasOk()&&back.settings.targetToleranceSeconds==0,"an exact tolerance is saved and loaded");
      exact["settings"].getDynamicObject()->removeProperty("targetToleranceSeconds");check(fga::projectFromJson(exact,back).wasOk()&&back.settings.targetToleranceSeconds==5,"a project without a tolerance uses five seconds");
      exact["settings"].getDynamicObject()->setProperty("targetToleranceSeconds",-1);check(fga::projectFromJson(exact,back).failed(),"a negative tolerance is rejected");}
+    // A song opened again is the song that was saved: APPLY on one of its tracks gives back the same notes (to a millionth of a beat: the file is text).
+    for(int genre:{0,1,7,11,14,15}){auto song=fga::newProject(genre);fga::generateNewTake(song,fga::Scope::song,0,0,40961u+(unsigned)genre);fga::Project opened;
+        check(fga::projectFromJson(juce::JSON::parse(juce::JSON::toString(fga::projectJson(song),false,17)),opened).wasOk(),"a generated song opens again");
+        for(int track:{0,1,2,3,8,fga::leadTrack}){auto again=opened;fga::generate(again,fga::Scope::track,track,0,0);
+            for(size_t ci=0;ci<song.tracks[(size_t)track].clips.size();++ci){const auto& was=song.tracks[(size_t)track].clips[ci].notes;const auto& now=again.tracks[(size_t)track].clips[ci].notes;
+                check(std::equal(was.begin(),was.end(),now.begin(),now.end(),[](const fga::Note& a,const fga::Note& b){return a.pitch==b.pitch&&a.velocity==b.velocity&&std::abs(a.start-b.start)<1e-6&&std::abs(a.length-b.length)<1e-6;}),"APPLY after opening a project keeps the notes of the track");}}}
     tmp.deleteRecursively();std::cout<<"Project persistence, schema validation and MIDI import passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

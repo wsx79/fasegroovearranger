@@ -1,5 +1,33 @@
 # Changelog — Fase Groove Arranger
 
+## 0.122.0
+
+A new sub bass and a new counter melody, bass lines and hooks you remember, and a project that always gives back the same song.
+
+**Music**
+
+- **The sub bass is new.** It plays the bass line’s own notes, one or two octaves below, without its ornaments: held, tight or steady, by style and by song. It used to hold the chord’s root under whatever the bass was doing, and the two low notes beat against each other. It also plays when the bass is muted.
+- **The counter melody is new.** A second tune with an idea of its own, two bars long, that comes back and is answered every eight bars. It moves where the lead holds or rests and goes by step, mostly against the lead’s direction. Long lines in the sung styles, clipped answers in the chopped ones, a loop in Techno and Electro House, the clave in Afro and Latin House.
+- **REGENERATE TRACK on Sub bass and Counter melody gives another part.** It used to write the same one again.
+- **Songs that turn on two bars.** Every song used to go round four chords or more. Now a share of them, different for each style, goes round two bars, as the style does: often in Deep House and Jackin’, seldom in Gospel, never in Afro House, which has its own.
+- **The bass repeats its phrase.** In three songs out of four, outside Afro, Latin and the electronic styles, over the same chords it says the same thing again instead of changing at every turn: that is how you come to remember it.
+- **Afro, Latin, Deep House and Chill have hooks that stay in your head.** The first bar is said again with another ending. The hooks built this way were one or two in ten; now they are about half.
+- **The strings leave room for the melody two octaves up as well.** In Chill they could hold a semitone under it for bars.
+
+**Fixes**
+
+- **Changing key changes every clip.** In one song out of three, a few clips stayed in the old key, or did not come back with it.
+- **APPLY no longer depends on what you did before.** After changing tempo, bass mode or strings mode, or muting a track, some parts stayed written for the previous settings. Now you hear the song of the settings you see, and if you go back you find the first one again.
+- **A project opened again is the one you saved.** APPLY on a single track of a reopened project could rewrite piano, strings, guitar and lead with other notes. Projects saved from this version on keep what is needed.
+- **DENSITY, SWING and FEEL respect VOCALS PRESENT.** Moving them could take the parts back into the singer’s range.
+- **VOCALS PRESENT on and then off gives back the song you had.** The button rewrote keys, strings, guitar and Lead one at a time, and turning it off did not bring back the same notes. Now the song is the one APPLY writes. Bass, drums and added parts you edited stay as they are.
+- **The bass is silent in every stop before a drop** and leaves the mix-out clean also when the chord changes in the middle of the bar.
+- **Deleting an added track no longer changes the others,** and an audio clip on one of these tracks is no longer emptied.
+
+The code that writes the band has also been tidied up: hundreds of repeated passages now live in one place.
+
+Songs you already saved do not change until you regenerate them.
+
 ## 0.121.0
 
 Tunes you can sing after one listen, a moment nobody can predict, and drops that arrive in full.

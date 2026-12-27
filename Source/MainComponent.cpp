@@ -347,7 +347,7 @@ void MainComponent::addMidiTrack(bool vocal){
 void MainComponent::addPartTrack(int part){
     if(editingRestricted()||loadingPlugin||project.tracks.size()>=maxTracks)return;
     instrumentPanel.flushRender();checkpoint();const int track=project.addPartTrack(part);if(track<0)return;
-    select(track,0);changed();message(tr(part==1?"Sub bass: the chord root under the bass, mono below 100 Hz. It follows every new bass or harmony.":"Counter melody: short answers in the lead's gaps, a fifth below. It follows every new lead."));
+    select(track,0);changed();message(tr(part==1?"Sub bass: the bass line's own notes an octave or two below, mono below 100 Hz. It follows every new bass or harmony.":"Counter melody: a second voice that moves while the lead holds or rests. It follows every new lead."));
 }
 juce::String MainComponent::effectPath(int track,int slot,juce::Colour& colour)const{
     const juce::String arrow=juce::String::fromUTF8(" \xe2\x86\x92 ");juce::String where;

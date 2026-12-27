@@ -1,5 +1,33 @@
 # Novità — Fase Groove Arranger
 
+## 0.122.0
+
+Un sub bass e un controcanto nuovi, giri di basso e hook che si ricordano, e un progetto che ti ridà sempre lo stesso brano.
+
+**Musica**
+
+- **Il sub bass è nuovo.** Suona le stesse note del basso, una o due ottave sotto, senza gli abbellimenti: tenuto, asciutto o regolare, secondo lo stile e il brano. Prima teneva la fondamentale qualunque cosa facesse il basso, e le due note gravi si disturbavano. Suona anche quando il basso è in MUTE.
+- **Il controcanto è nuovo.** Una seconda melodia con una sua idea di due battute, che torna e riceve una risposta ogni otto. Si muove dove il Lead tiene o tace e va per gradi, quasi sempre in direzione opposta. Linee lunghe negli stili cantati, risposte secche in quelli spezzati, un loop in Techno ed Electro House, la clave in Afro e Latin House.
+- **RIGENERA TRACCIA su Sub bass e Counter melody dà davvero un’altra parte.** Prima riscriveva la stessa.
+- **Brani che girano su due battute.** Prima ogni brano girava su quattro accordi o più. Ora una parte, diversa per ogni stile, gira su due battute come si fa in quel genere: spesso in Deep House e Jackin’, di rado in Gospel, mai in Afro House, che ha i suoi giri.
+- **Il basso ripete la sua frase.** In tre brani su quattro, tranne in Afro, Latin e negli stili elettronici, sugli stessi accordi dice di nuovo la stessa cosa invece di cambiare a ogni giro: è così che lo si ricorda.
+- **Afro, Latin, Deep House e Chill hanno hook che restano in testa.** La prima battuta viene ridetta con un altro finale. Gli hook fatti così erano uno o due su dieci; ora sono circa la metà.
+- **Gli archi lasciano spazio alla melodia anche a due ottave di distanza.** In Chill potevano tenere per battute intere un semitono contro di lei.
+
+**Correzioni**
+
+- **Cambiando tonalità cambiano tutte le clip.** In un brano su tre qualche clip restava nella tonalità vecchia, o non tornava indietro.
+- **APPLICA non dipende più da quello che hai fatto prima.** Dopo aver cambiato tempo, modo del basso o degli archi, o messo in MUTE una traccia, alcune parti restavano scritte per le impostazioni precedenti. Ora senti il brano delle impostazioni che vedi, e se torni indietro ritrovi quello di prima.
+- **Un progetto riaperto è quello che hai salvato.** APPLICA su una sola traccia di un progetto riaperto poteva riscrivere piano, archi, chitarra e Lead con altre note. I progetti salvati da questa versione in poi conservano ciò che serve.
+- **DENSITÀ, SWING e FEEL rispettano VOCE PRESENTE.** Muovendoli, le parti potevano tornare nella zona del cantante.
+- **VOCE PRESENTE accesa e poi spenta ridà il brano di prima.** Il pulsante riscriveva tastiere, archi, chitarra e Lead uno alla volta, e spegnendolo non tornavano le stesse note. Ora il brano è lo stesso che scrive APPLICA. Basso, batteria e parti aggiunte che hai modificato restano come sono.
+- **Il basso tace in ogni stop prima del drop** e lascia pulita la coda per il mix anche quando l’accordo cambia a metà battuta.
+- **Eliminare una traccia aggiunta non cambia più le altre,** e una clip audio su una di queste tracce non viene più svuotata.
+
+Anche il codice che scrive la band è stato riordinato: centinaia di passaggi ripetuti ora stanno in un posto solo.
+
+I brani già salvati non cambiano finché non li rigeneri.
+
 ## 0.121.0
 
 Temi che si cantano al primo ascolto, un momento che non si può prevedere e drop che arrivano pieni.

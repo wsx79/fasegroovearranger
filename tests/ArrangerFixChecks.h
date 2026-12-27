@@ -3,6 +3,7 @@
 // Regression checks for user-reported arranger problems (loop, GENERATE SONG,
 // instrument-panel changes and the MIDI editor's REGENERATE).
 #pragma once
+#include <functional>
 namespace fixchecks {
 inline std::vector<std::tuple<int,int,int,int>> trackPrint(const fga::Track& t){
     std::vector<std::tuple<int,int,int,int>> r;
@@ -164,8 +165,8 @@ inline void verifyEditorRegenerate(){
             check(room,phrase==1?"singer on bars 3-4: the lead answers in bars 1-2":"8-bar phrases: the lead answers in bars 5-8");}
         auto regen=on;fga::generate(regen,fga::Scope::clip,fga::leadTrack,2,0);check(regen.tracks[fga::leadTrack].clips[2]==on.tracks[fga::leadTrack].clips[2],"a clip regeneration matches the song pass with VOCALS PRESENT");
         auto genre=on;fga::applyGenre(genre,7);check(genre.settings.vocalsPresent,"a genre change keeps VOCALS PRESENT");
-        // the button: the setting, then piano, strings, guitar and lead regenerate with their own takes
-        auto toggled=off;toggled.settings.vocalsPresent=true;for(int ti:{0,2,3,fga::leadTrack})fga::generate(toggled,fga::Scope::track,ti,0,0);
+        // the button on a song that is there
+        auto toggled=off;fga::setVocals(toggled,true,toggled.settings.vocalPhrase);
         bool reshaped=toggled.tracks[fga::leadTrack].clips!=off.tracks[fga::leadTrack].clips;
         for(size_t ci=0;ci<toggled.tracks[fga::leadTrack].clips.size();++ci){const int si=toggled.sectionAtBeat(toggled.clipStart(fga::leadTrack,(int)ci)+.01);if(si<0||toggled.sections[(size_t)si].type!=fga::Section::main)continue;const double from=toggled.sectionStart(si),at=toggled.clipStart(fga::leadTrack,(int)ci);
             for(const auto& n:toggled.tracks[fga::leadTrack].clips[ci].notes)reshaped=reshaped&&((int)std::floor((at+n.start-from)/4+1e-9))%4>=2;}
@@ -252,15 +253,19 @@ inline void verifyEditorRegenerate(){
     {   // SUB BASS and COUNTER MELODY: added parts written from the band, following it on every regeneration.
         auto q=fga::newProject(0);q.settings.randomAutomation=false;fga::generate(q,fga::Scope::song,0,0,99);
         const int sub=q.addPartTrack(1),counter=q.addPartTrack(2);check(sub>=0&&counter>=0&&q.tracks[(size_t)sub].part==1&&q.tracks[(size_t)counter].part==2,"sub-bass and counter-melody tracks are added");
-        auto lead=[&](double a,double b){for(size_t ci=0;ci<q.tracks[fga::leadTrack].clips.size();++ci){const double at=q.clipStart(fga::leadTrack,(int)ci);for(const auto& n:q.tracks[fga::leadTrack].clips[ci].notes)if(at+n.start<b&&at+n.start+n.length>a)return true;}return false;};
-        auto verify=[&](const char* when){size_t subNotes=0,counterNotes=0;bool rootOk=true,rangeOk=true,quietOk=true,apart=true,toneOk=true;
-            for(size_t ci=0;ci<q.tracks[(size_t)sub].clips.size();++ci){const double at=q.clipStart(sub,(int)ci);const int si=q.sectionAtBeat(at+.01);const auto type=q.sections[(size_t)si].type;
-                for(const auto& n:q.tracks[(size_t)sub].clips[ci].notes){++subNotes;const auto ch=fga::chordAtBeat(fga::activeHarmony(q,si),std::round((at+n.start)*4)/4);rootOk=rootOk&&((n.pitch-ch.rootPc)%12+12)%12==0;rangeOk=rangeOk&&n.pitch>=26&&n.pitch<=37;
+        struct Sung {double start,end;int pitch;};
+        auto line=[&](int track){std::vector<Sung> v;for(size_t ci=0;ci<q.tracks[(size_t)track].clips.size();++ci){const double at=q.clipStart(track,(int)ci);for(const auto& n:q.tracks[(size_t)track].clips[ci].notes)if(!n.articulationKey&&n.velocity>0)v.push_back({at+n.start,at+n.start+n.length,n.pitch});}std::sort(v.begin(),v.end(),[](const Sung& x,const Sung& y){return x.start<y.start;});return v;};
+        auto verify=[&](const char* when){size_t subNotes=0,counterNotes=0;int other=0,rubs=0,together=0,outside=0;bool rangeOk=true,quietOk=true,oneVoice=true;
+            const auto bass=line(1),lead=line(fga::leadTrack);
+            for(size_t ci=0;ci<q.tracks[(size_t)sub].clips.size();++ci){const double at=q.clipStart(sub,(int)ci);const auto type=q.sections[(size_t)q.sectionAtBeat(at+.01)].type;
+                for(const auto& n:q.tracks[(size_t)sub].clips[ci].notes){++subNotes;const Sung* under=nullptr;for(const auto& b:bass)if(b.start<=at+n.start+.06)under=&b;
+                    other+=!under||(under->pitch-n.pitch)%12!=0||n.pitch>under->pitch;rangeOk=rangeOk&&n.pitch>=24&&n.pitch<=43;
                     quietOk=quietOk&&type!=fga::Section::intro&&type!=fga::Section::outro&&type!=fga::Section::breakdown;}}
-            for(size_t ci=0;ci<q.tracks[(size_t)counter].clips.size();++ci){const double at=q.clipStart(counter,(int)ci);const int si=q.sectionAtBeat(at+.01);
-                for(const auto& n:q.tracks[(size_t)counter].clips[ci].notes){++counterNotes;apart=apart&&!lead(at+n.start,at+n.start+n.length*.9);const auto ch=fga::chordAtBeat(fga::activeHarmony(q,si),at+n.start);const int iv=((n.pitch-ch.rootPc)%12+12)%12;toneOk=toneOk&&(iv==0||iv==ch.third||iv==ch.fifth||iv==ch.seventh);}}
-            check(subNotes>0&&counterNotes>0,when);check(rootOk&&rangeOk,"the sub plays the chord root between D1 and C#2");check(quietOk,"the sub rests in intros, outros and breaks");
-            check(apart,"the counter melody never sounds with a lead note");check(toneOk,"the counter melody stays on chord tones");};
+            double last=-1;for(const auto& n:line(counter)){++counterNotes;oneVoice=oneVoice&&n.start>=last-1e-6;last=n.end;const auto h=fga::activeHarmony(q,q.sectionAtBeat(n.start+.01));const auto& steps=sgk::scaleIntervals(h.scale);const auto ch=fga::chordAtBeat(h,n.start+.01);
+                const int inKey=((n.pitch-h.key)%12+12)%12,inChord=((n.pitch-ch.rootPc)%12+12)%12;outside+=std::find(steps.begin(),steps.end(),inKey)==steps.end()&&inChord!=0&&inChord!=ch.third&&inChord!=ch.fifth&&inChord!=ch.seventh;
+                for(const auto& m:lead)if(m.start<n.end-.05&&m.end>n.start+.05){const int apart=std::abs(m.pitch-n.pitch)%12;rubs+=apart==1||apart==11;together+=std::abs(m.start-n.start)<.06&&m.end-m.start<.5;}}
+            check(subNotes>0&&counterNotes>0,when);check(other*50<=(int)subNotes&&rangeOk,"the sub says the bass line's own notes, an octave or two below");check(quietOk,"the sub rests in intros, outros and breaks");
+            check(oneVoice&&outside==0,"the counter melody is one voice in the song's key");check(rubs*50<=(int)counterNotes,"the counter melody does not rub a semitone against the lead");check(together*10<=(int)counterNotes,"the counter melody moves where the lead holds or rests");};
         verify("both parts are written");
         {const auto& e=q.tracks[(size_t)sub].engine;check(e.pump>=.5&&e.pumpSource==1,"the sub is sidechained to the kick");
          std::vector<double> kicks;for(size_t ci=0;ci<q.tracks[4].clips.size();++ci){const double at=q.clipStart(4,(int)ci);for(const auto& n:q.tracks[4].clips[ci].notes)kicks.push_back(at+n.start);}
@@ -268,7 +273,32 @@ inline void verifyEditorRegenerate(){
          check(aligned,"a sub attack near a kick starts exactly on it");}
         fga::generate(q,fga::Scope::track,fga::leadTrack,0,1234);verify("a new lead rewrites the counter melody");
         auto again=q;fga::generate(again,fga::Scope::track,counter,0,0);check(again.tracks[(size_t)counter].clips==q.tracks[(size_t)counter].clips,"regenerating the counter melody alone is deterministic");
+        for(int track:{sub,counter}){auto fresh=q;fga::generateNewTake(fresh,fga::Scope::track,track,0,4711);check(fresh.tracks[(size_t)track].clips!=q.tracks[(size_t)track].clips,"a new version of an added part is another part");
+            for(int ti=0;ti<fga::trackCount;++ti)check(fresh.tracks[(size_t)ti].clips==q.tracks[(size_t)ti].clips,"...and leaves the band as it was");}
+        // the parts belong to the song, not to their neighbours: they stay the same when another added track goes, and the sub plays when the bass is muted
+        auto fewer=q;fewer.tracks.erase(fewer.tracks.begin()+sub);fewer.normalise();fga::generate(fewer);auto whole=q;fga::generate(whole);
+        check(fewer.tracks[(size_t)sub].part==2&&fewer.tracks[(size_t)sub].clips==whole.tracks[(size_t)counter].clips,"deleting the sub does not rewrite the counter melody");
+        auto quiet=q;quiet.tracks[1].mute=true;fga::generate(quiet);size_t low=0;for(const auto& c:quiet.tracks[(size_t)sub].clips)low+=c.notes.size();check(low>0,"the sub plays the line of a bass that is muted");
     }
+    // APPLY WRITES THE SONG OF THESE SETTINGS, whatever they were before: the same notes as with nothing remembered, and the first song again when the setting goes back.
+    for(int genre:{1,9,13}){auto song=fga::newProject(genre);song.settings.randomAutomation=false;song.addPartTrack(1);song.addPartTrack(2);fga::generateNewTake(song,fga::Scope::song,0,0,6151u+(unsigned)genre);
+        const auto same=[](const fga::Project& a,const fga::Project& b){for(size_t ti=0;ti<a.tracks.size();++ti)for(size_t ci=0;ci<a.tracks[ti].clips.size();++ci)if(a.tracks[ti].clips[ci].notes!=b.tracks[ti].clips[ci].notes)return false;return true;};
+        const std::pair<const char*,std::function<void(fga::Project&)>> edits[]{{"key",[](fga::Project& p){p.settings.key=(p.settings.key+7)%12;}},{"tempo",[](fga::Project& p){p.settings.bpm+=2;}},{"bass mode",[](fga::Project& p){p.settings.bassMode=(p.settings.bassMode+1)%7;}},
+            {"strings",[](fga::Project& p){p.settings.stringsMode=(p.settings.stringsMode+3)%11;}},{"keys muted",[](fga::Project& p){p.tracks[0].mute=true;}},{"lead muted",[](fga::Project& p){p.tracks[(size_t)fga::leadTrack].mute=true;}}};
+        for(const auto& [name,edit]:edits){auto edited=song;edit(edited);fga::generate(edited);auto bare=edited;for(auto& t:bare.tracks)for(auto& c:t.clips){c.bandSource=c.bandResult=c.takeSource=0;c.notes.clear();}fga::generate(bare);check(same(edited,bare),name);
+            edited.settings=song.settings;for(size_t ti=0;ti<song.tracks.size();++ti)edited.tracks[ti].mute=song.tracks[ti].mute;fga::generate(edited);check(same(edited,song),name);}}
+    // the singer leaves and comes back: the same song (what is kept of the melody for the band is this song's, its piano too)
+    for(int genre:{0,1,5}){auto song=fga::newProject(genre);song.settings.randomAutomation=false;song.settings.guitarLead=genre==5;song.settings.vocalsPresent=true;fga::generate(song,fga::Scope::song,0,0,2931u);auto back=song;
+        for(bool singer:{false,true}){back.settings.vocalsPresent=singer;fga::generate(back);}for(int ti=0;ti<fga::trackCount;++ti)check(back.tracks[(size_t)ti].clips==song.tracks[(size_t)ti].clips,"VOCALS PRESENT off and on gives the song back");}
+    // the button on, then off: the song she came into; what you wrote on the bass or closed with a lock stays yours
+    for(int genre:{1,7,13}){auto song=fga::newProject(genre);song.settings.randomAutomation=false;song.addPartTrack(1);song.addPartTrack(2);fga::generate(song,fga::Scope::song,0,0,2931u);auto sung=song;fga::setVocals(sung,true,song.settings.vocalPhrase);
+        auto applied=sung;fga::generate(applied);for(size_t ti=0;ti<song.tracks.size();++ti)check(applied.tracks[ti].clips==sung.tracks[ti].clips,"VOCALS PRESENT writes what APPLY writes");
+        fga::setVocals(sung,false,song.settings.vocalPhrase);for(size_t ti=0;ti<song.tracks.size();++ti)check(sung.tracks[ti].clips==song.tracks[ti].clips,"VOCALS PRESENT on and off gives the song back");
+        auto edited=song;edited.tracks[1].clips[1].notes.clear();edited.tracks[0].locked=true;const auto bass=edited.tracks[1].clips,keys=edited.tracks[0].clips;fga::setVocals(edited,true,1);
+        check(edited.tracks[1].clips==bass,"VOCALS PRESENT leaves the bass you edited");check(edited.tracks[0].clips==keys,"VOCALS PRESENT leaves a locked track");}
+    // DENSITY, SWING and FEEL write what APPLY writes, with a singer too
+    for(int genre:{1,8}){auto song=fga::newProject(genre);song.settings.randomAutomation=false;song.settings.vocalsPresent=true;fga::generate(song,fga::Scope::song,0,0,733u);song.settings.density=.8;fga::applyGlobalFeel(song,fga::densityFeel);
+        auto again=song;fga::generate(again);for(int ti=0;ti<fga::trackCount;++ti)check(again.tracks[(size_t)ti].clips==song.tracks[(size_t)ti].clips,"APPLY after DENSITY changes nothing under a singer");}
     // Drums too.
     auto d=fga::newProject(1);d.tracks[4].clips[2].notes.clear();check(fga::regenerateClip(d,4,2,55)&&!d.tracks[4].clips[2].notes.empty(),"drum clip regenerates");
     // Locks: nothing changes.
