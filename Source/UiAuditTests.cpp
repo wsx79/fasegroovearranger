@@ -643,7 +643,7 @@ return false;
         project=newProject(1);project.settings.randomAutomation=false;generate(project,Scope::song,0,0,4711);changed();
         const auto text=[this]{return juce::JSON::toString(projectJson(project),false,17);};const auto midi=midiFile(project);bool ok=true;
         auto before=text();setVariation(0);ok=ok&&project.settings.variation==0&&midiFile(project)!=midi;undo(false);ok=ok&&before==text();
-        setVariation(4);const bool far=midiFile(project)!=midi;setVariation(2);ok=ok&&far&&midiFile(project)==midi;
+        setVariation(4);const bool changedMost=midiFile(project)!=midi;setVariation(2);ok=ok&&changedMost&&midiFile(project)==midi;
         before=text();layOutLength(210);ok=ok&&project.settings.targetEnabled&&std::abs(project.secondsAt(project.length())-210)<12;undo(false);ok=ok&&before==text();
         juce::TemporaryFile temp;const auto kept=temp.getFile();auto form=newProject(7);ok=ok&&saveStructure(form,"Audit",kept)&&savedStructures(kept).size()==1;
         if(ok){layOutStructure(savedStructures(kept)[0]);ok=project.settings.keepForm&&project.sections.size()==form.sections.size();for(size_t i=0;ok&&i<form.sections.size();++i)ok=project.sections[i].type==form.sections[i].type&&project.sections[i].bars==form.sections[i].bars;undo(false);ok=ok&&before==text();}
