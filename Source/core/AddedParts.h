@@ -45,15 +45,15 @@ static void writeSub(const Project& p,int si,double at,double until,const SubTak
     const auto onKick=[&](double beat){auto it=std::lower_bound(kick.begin(),kick.end(),beat-1./32.,[](const SoundingNote& s,double b){return s.from<b;});return it!=kick.end()&&std::abs(it->from-beat)<=1./32.?it->from:beat;};
     const auto h=activeHarmony(p,si);std::vector<SoundingNote> line;   // one voice: of two notes together the lower
     for(const auto& b:bass)if(b.from>=at-1e-9&&b.from<until-1./16.){if(!line.empty()&&b.from-line.back().from<.1)continue;line.push_back(b);}
-    double lastAttack=-9;
+    double lastAttack=-9;int under=128;   // (under: the lowest note the bass has said since the sub's last one, and the sub has not)
     const auto close=[&](double end){if(!out.empty()&&at+out.back().start+out.back().length>end)out.back().length=end-at-out.back().start;};
     for(size_t i=0;i<line.size();++i){const auto& b=line[i];const double next=i+1<line.size()?line[i+1].from:until,room=next-b.from;
         const int pc=b.pitch%12;const auto chord=chordAtBeat(h,b.from+.02);const bool chordal=pc==chord.rootPc%12||pc==(chord.rootPc+chord.fifth)%12;const bool beat=gridStep(b.from)%4==0;
-        const bool ringing=!out.empty()&&out.back().pitch%12==pc;
+        const bool ringing=!out.empty()&&out.back().pitch%12==pc&&out.back().pitch<=b.pitch&&out.back().pitch<=under;   // (it does not ring on over a bass that went below it)
         const bool push=take.pushes&&room>.2&&i+1<line.size()&&gridStep(next)%4==0;
         if(!out.empty()&&room<.3&&!beat&&!push){   // a passing sixteenth: the low end rests for it, or rings on under its own octave
-            if(!ringing)close(b.from-1./32.);continue;}
-        if(!out.empty()&&room<.55&&!beat&&!chordal&&!push){close(b.from-1./32.);continue;}
+            if(!ringing){close(b.from-1./32.);under=std::min(under,b.pitch);}continue;}
+        if(!out.empty()&&room<.55&&!beat&&!chordal&&!push){close(b.from-1./32.);under=std::min(under,b.pitch);continue;}
         const double from=std::max(at,onKick(b.from));double end=std::min({b.to,next,until});
         if(ringing){const double silence=from-(at+out.back().start+out.back().length);
             if(take.hand==SubHand::held&&silence<.6){out.back().length=std::max(out.back().length,end-at-out.back().start);continue;}
@@ -61,7 +61,7 @@ static void writeSub(const Project& p,int si,double at,double until,const SubTak
         const int pitch=home.at(b.pitch);
         close(from-1./32.);
         if(take.hand==SubHand::held)end=std::min({std::max(end,b.from+std::min(room,1.)),next,until});
-        out.push_back({from-at,std::max(.18,end-from-1./32.),pitch,beat?102:96,0});lastAttack=from;}
+        out.push_back({from-at,std::max(.18,end-from-1./32.),pitch,beat?102:96,0});lastAttack=from;under=128;}
     for(size_t i=0;i+1<out.size();++i)out[i].length=std::min(out[i].length,out[i+1].start-out[i].start);
 }
 
@@ -121,6 +121,10 @@ static CounterIdea counterIdea(const Project& p,const std::vector<SoundingNote>&
 // once, so a leap is taken only where it opens onto something.
 struct CounterEar {const Settings& harmony;const std::vector<SoundingNote>& lead;const SoundingParts& band;double home;std::uint32_t shape;};
 static bool chordTone(const sgk::Chord& ch,int pitch){return inChord(ch,pitchClass(pitch-ch.rootPc));}
+// a semitone that is heard even in passing: rubsAgainst refuses the held ones, and of the quick ones the line prefers another note where there is one
+static bool brushesAgainst(const SoundingParts& parts,int pitch,double from,double to){
+    bool brushes=false;for(const auto& part:parts)eachSounding(part,from,to,[&](const SoundingNote& o){const int apart=std::abs(o.pitch-pitch);brushes=brushes||((apart==1||apart==13)&&std::min(o.to,to)-std::max(o.from,from)>.1);});return brushes;
+}
 static const SoundingNote* melodyAt(const std::vector<SoundingNote>& lead,double beat){const SoundingNote* now=nullptr;eachSounding(lead,beat,beat+.05,[&](const SoundingNote& n){now=&n;});return now;}
 static std::vector<int> counterPitches(const std::vector<Note>& line,const CounterEar& ear){   // (line: absolute starts; -1 where nothing fits)
     constexpr int reach=8,width=reach*2+1;constexpr double never=1e6;const int low=(int)std::lround(ear.home)-reach;const auto& iv=sgk::scaleIntervals(ear.harmony.scale);
@@ -129,6 +133,7 @@ static std::vector<int> counterPitches(const std::vector<Note>& line,const Count
         const auto* before=i?melodyAt(ear.lead,line[i-1].start+.02):nullptr;const int way=(ear.shape>>(i%16))&1U?1:-1;
         for(int j=0;j<width;++j){const int q=low+j;double c=.12*std::abs(q-ear.home);const int pc=pitchClass(q-ear.harmony.key);const bool tone=chordTone(ch,q);
             const bool no=(!tone&&weighs)||rubsAgainst(ear.band,q,n.start,end);refused[i][(size_t)j]=no;if(no||(!tone&&std::find(iv.begin(),iv.end(),pc)==iv.end()))c+=never;
+            if(!no&&brushesAgainst(ear.band,q,n.start,end))c+=4.;
             if(!tone)c+=1.2;else if(pitchClass(q-ch.rootPc)==0)c+=i+1==line.size()?0.:.7;
             if(n.length>=.7&&!chordTone(then,q))c+=2.;
             if(sung){const int apart=std::abs(q-sung->pitch)%12;c+=apart==0?2.5:apart==2||apart==10?1.5:apart==5||apart==6||apart==7?.6:0.;if(std::abs(q-sung->pitch)<3)c+=1.;}

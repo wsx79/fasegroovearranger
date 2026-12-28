@@ -30,7 +30,7 @@ family genres: pick a key, chords and a groove, listen with the guide sounds, th
 - [Export](#4-exporting-midi-and-audio-to-your-daw)
 - [Saving and checking plugin presets](#saving-and-checking-plugin-presets)
 
-This guide is current for **0.123.0**. Screenshots accompany the procedures; some use English control names. The app’s **?** icon opens the same manual with search, contents and enlargeable images.
+This guide is current for **0.124.0**. Screenshots accompany the procedures; some use English control names. The app’s **?** icon opens the same manual with search, contents and enlargeable images.
 
 **0.57.0** writes the lead melody per genre: its own rhythms, phrases with motif, answer and cadence, stepwise or repeated or leaping lines in the style's balance. **0.56.0** makes the band play together (in Latin the piano montuno leads and guitar and lead answer in its gaps; in Afro guitar and lead take turns by phrase), voices strings and guitar around the lead and the bass, adds DEVELOP (answers to your own theme), VST articulation profiles, a path bar on every plugin editor, AUTO/TRIM badges, a readable mixer and clickable sources in Bus & Send. **0.55.0** makes the Mix and Mastering Assistants process the sound, not only the levels: per-track EQ, compressors inserted where missing, reverb and delay sends, the kick sidechain, and on the master an EQ, a glue compressor and a lookahead limiter that reaches the LUFS target under the dBTP ceiling (every change selectable, A/B and one Undo). **0.53.0** adds front-edge clip trimming and reads the tempo saved in loops (ACID, Apple loops, file names). **0.52.0** let the Studio edit stems and loops on the timeline: trims, speed and gain follow on the clip. **0.51.0** gave buttons and knobs a 3D hardware look and stops knobs and faders from following the mouse wheel. **0.50.0** brought fluid clip dragging with SNAP on/off and finer grids, audio clips from dropped files with tempo and key detection, section Energy, and a Target duration that builds the song to the requested length.
 
@@ -224,6 +224,10 @@ The **AI COMPOSER** button, with sparkles in the arrangement toolbar, opens a se
 4. Describe the result: “A six-minute techno song at 138 BPM, DJ intro, two drops, hypnotic bass and an evolving lead.” **From the prompt** takes duration from your request; alternatively choose minutes from the menu. AI compositions support 30–300 BPM, beyond the thirteen preset genres. Duration fits the nearest whole bar.
 5. Press **COMPOSE**. Generation runs in the background; **Cancel** stops it without changing the project. The preview lists the description, duration, sections and note counts by instrument. Invalid or incomplete responses cannot be applied.
 6. Press **APPLY**. **Listen when applied** starts playback; **UNDO / Ctrl+Z** restores the previous version. New-song composition clears old automation so fades from the previous form cannot affect the new song. Targeted editing preserves automation. If the project changed while the model was working, regenerate the preview to include your latest edits.
+
+Before the preview the model’s notes are checked: every part goes back to its range, the sub stays under the bass, and the accompaniment gives way where it would hold a semitone against the lead or the bass. The melody is never touched and locked clips are only listened to. The summary says how many notes were moved or removed.
+
+**PREVIOUS** lists the last 24 requests you applied, with date, service and model; choosing one puts it back in the text field. They are saved in the project: whoever receives the `.fga` file can read them. API keys are never saved.
 
 To ask “change only the bass”, choose **Edit selected tracks**, enable only Bass, and describe the change. Context includes harmony and excerpts of the current MIDI, plus track/section names; file paths, audio and plugin states are never uploaded. API keys are never written to projects, preferences or temporary files.
 
@@ -642,6 +646,8 @@ In this guide, **Ctrl/Cmd + F** focuses search. The arrows beside search move be
 
 MIDI and stem filenames include **BPM, key, date and time**, for example `15-Piano_128bpm_Db_2026-12-23_18-05-42.wav` or `Song_128bpm_Db_2026-12-23_18-05-42.mid`. All stems carry the date of their folder. Mixes, presets and recordings have date and time in the name too. Decimal BPM values are retained. Each separate-track export folder also includes `Arrangiamento_128bpm_Db_2026-12-23_18-05-42.txt`, listing BPM, key and section time ranges to the millisecond. Times describe the musical arrangement; audio tails may continue after its end.
 
+The MIDI file also contains tempo, time signature, key, a marker for each section and, as text, **genre, BPM, scale and the chords of each section**. The same information is in the `Arrangiamento` sheet exported with the stems.
+
 Export and project-save folders are remembered separately, along with the last WAV encoding. During WAV/MP3 rendering, playback stops and the song is processed with the **already loaded instruments and effects**. Controls become available again after success, cancellation or failure; playback remains stopped.
 
 WAV files also contain ACID tempo/meter metadata and a tempo/key comment. Full arrangements retain their tails and are marked as **one-shots**, so another DAW is not given an incorrect loop length. Automatic tempo recognition depends on the importing application; filenames and the TXT always provide the tempo.
@@ -685,6 +691,10 @@ Techno and Electro House use dedicated drum, bass and lead generators. Regenerat
 
 
 **NEW ARRANGEMENT** changes the structure by reusing MIDI from matching existing sections. It retains notes, dynamics, sounds, effects, BPM and harmony. Longer sections repeat the stored take; shorter ones keep the loop source. Independent timelines and handwritten MIDI tracks stay at their absolute positions. Use **GENERATE SONG** to write new notes. Song length derives from the genre’s sections, complete harmonic cycles and groove development. Longer evolving motifs have room to unfold; dense grooves may answer sooner. There is no minute target.
+
+**Song structure.** In the menu beside **GENERATE SONG**, **SONG STRUCTURE** has three ready lengths: **Radio** 3:30, **Full song** 6:00 and **Extended** 7:30. They lay the form out again with the notes you have, as NEW ARRANGEMENT does, and set the target duration. **Save this structure...** keeps the kind, name, bars and energy of the sections: you find it in any project under **YOUR STRUCTURES**, without chords or notes. Applying one turns on **KEEP THIS STRUCTURE IN NEW SONGS**: GENERATE SONG writes new music and leaves sections and lengths as they are. You can turn it on for a form you built yourself too. Unlock tracks and clips first.
+
+**Variation between sections.** In the same menu you choose how far later verses and drops go from the first ones. **50 %** is the song as it is written. With **25 %** later sections take up the first of their kind, chords included, and the last drop keeps its own notes; **0 %** takes that one up too. The drums always keep their last phrase, which leads into the next section. **75 %** gives later sections another piano and guitar accompaniment, **100 %** another bass, shaker and conga as well; melody and kick stay. Parts that would hold a semitone against the rest do not change. The song as written always stays in the project: go back to 50 % and you have it note for note. A clip or section you regenerated by itself stays as you chose it, and locked clips do not change.
 
 | Part | How to use it |
 |---|---|

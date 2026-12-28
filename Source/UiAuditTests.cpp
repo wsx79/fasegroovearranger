@@ -1,5 +1,6 @@
 // Copyright (C) 2026 Fabio 'Pitch' Serra
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "SongStructures.h"
 #include "Branding.h"
 #include "MainComponent.h"
 #include "MixAssistantWindow.h"
@@ -330,7 +331,7 @@ MainComponent::MainComponent(){
     targetToleranceEditor.setComponentID("target-tolerance");targetToleranceEditor.setJustification(juce::Justification::centred);targetToleranceEditor.setFont(juce::Font(juce::Font::getDefaultMonospacedFontName(),13.f,juce::Font::plain));targetToleranceEditor.setIndents(2,4);targetToleranceEditor.setSelectAllWhenFocused(true);targetToleranceEditor.setText("5",false);
     targetToleranceEditor.onReturnKey=[this]{commitTargetTolerance();};targetToleranceEditor.onFocusLost=[this]{commitTargetTolerance();};
     targetFitLabel.setJustificationType(juce::Justification::centredLeft);targetFitLabel.setMinimumHorizontalScale(.55f);targetFitLabel.setFont(Daw::font(Daw::small,true));targetFitLabel.setComponentID("target-fit");targetFitLabel.getProperties().set("fgaRawText",true);
-    arrangeButton.onClick=[this]{if(loadingPlugin)return;for(const auto& t:project.tracks){if(t.locked){message("Sblocca le tracce prima di ricostruire la struttura. GENERATE SONG mantiene la struttura e i blocchi.");return;}for(const auto& c:t.clips)if(c.locked){message("Sblocca i clip prima di ricostruire la struttura.");return;}}auto next=project;if(!rearrangeSong(next,(std::uint32_t)juce::Random::getSystemRandom().nextInt())){message("Arrangement change exceeds the project limits.",true);return;}checkpoint();audio.reusePluginStates(next);audio.stop();project=std::move(next);editCursor=-1;selectedSection=0;arrangement.selectedClips.clear();noClipSelection=false;changed();showArrangement();};
+    arrangeButton.onClick=[this]{if(!canLayOut())return;auto next=project;if(!rearrangeSong(next,(std::uint32_t)juce::Random::getSystemRandom().nextInt())){message("Arrangement change exceeds the project limits.",true);return;}songLaidOut(std::move(next));};
     panelSections.onChange=[this]{auto names=instrumentPanel.sectionNames();int index=panelSections.getSelectedItemIndex();if(index>=0&&index<names.size())instrumentPort.setViewPosition(0,instrumentPanel.sectionPosition(names[index]));};
     sectionSelector.onChange=[this]{if(!refreshing){select(selectedTrack,sectionSelector.getSelectedItemIndex());if(page==Page::editor)showEditor();}};
     addAndMakeVisible(chordEditButton);chordEditButton.onClick=[this]{if(juce::ModifierKeys::currentModifiers.isShiftDown())showChordMenu();else showChordCirclePopover(0);};chordsLabel.setInterceptsMouseClicks(true,false);chordsLabel.setMouseCursor(juce::MouseCursor::PointingHandCursor);chordsLabel.addMouseListener(this,false);
@@ -636,6 +637,19 @@ return false;
         undo(false);passed=passed&&before==juce::JSON::toString(projectJson(project),false,17);
         project=saved;undoStack=undos;redoStack=redos;dirty=previousDirty;selectedTrack=track;selectedSection=section;selectedClip=selected;noClipSelection=noSelection;editCursor=savedCursor;audio.publish(project);refreshControls();
         folder.getChildFile("new-arrangement.txt").replaceWithText(passed?"PASS NEW ARRANGEMENT button reuses MIDI; one-step Undo restores the complete project":"FAIL NEW ARRANGEMENT command or Undo");if(!passed)return false;
+    }
+    {   // The GENERATE menu: variation between sections, ready lengths and structures of yours, each one Undo step.
+        const auto saved=project;const auto undos=undoStack,redos=redoStack;const bool previousDirty=dirty;const int track=selectedTrack,section=selectedSection,selected=selectedClip;
+        project=newProject(1);project.settings.randomAutomation=false;generate(project,Scope::song,0,0,4711);changed();
+        const auto text=[this]{return juce::JSON::toString(projectJson(project),false,17);};const auto midi=midiFile(project);bool ok=true;
+        auto before=text();setVariation(0);ok=ok&&project.settings.variation==0&&midiFile(project)!=midi;undo(false);ok=ok&&before==text();
+        setVariation(4);const bool far=midiFile(project)!=midi;setVariation(2);ok=ok&&far&&midiFile(project)==midi;
+        before=text();layOutLength(210);ok=ok&&project.settings.targetEnabled&&std::abs(project.secondsAt(project.length())-210)<12;undo(false);ok=ok&&before==text();
+        juce::TemporaryFile temp;const auto kept=temp.getFile();auto form=newProject(7);ok=ok&&saveStructure(form,"Audit",kept)&&savedStructures(kept).size()==1;
+        if(ok){layOutStructure(savedStructures(kept)[0]);ok=project.settings.keepForm&&project.sections.size()==form.sections.size();for(size_t i=0;ok&&i<form.sections.size();++i)ok=project.sections[i].type==form.sections[i].type&&project.sections[i].bars==form.sections[i].bars;undo(false);ok=ok&&before==text();}
+        project.tracks[0].locked=true;const auto held=text();layOutLength(360);ok=ok&&held==text();kept.deleteRecursively();
+        project=saved;undoStack=undos;redoStack=redos;dirty=previousDirty;selectedTrack=track;selectedSection=section;selectedClip=selected;audio.publish(project);refreshControls();
+        folder.getChildFile("generate-menu.txt").replaceWithText(ok?"PASS variation levels and back, ready length, saved structure, locks and one-step Undo":"FAIL variation or structures of the GENERATE menu");if(!ok)return false;
     }
     {
         const auto savedProject=project;const auto savedUndo=undoStack,savedRedo=redoStack;const int oldTrack=selectedTrack,oldSection=selectedSection;const bool oldDirty=dirty;

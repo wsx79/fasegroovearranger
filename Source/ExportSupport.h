@@ -25,9 +25,10 @@ inline juce::String exportTime(double seconds){
     const auto milliseconds=(juce::int64)std::llround(std::max(0.,seconds)*1000.);const auto hours=milliseconds/3600000;
     return (hours>0?juce::String(hours).paddedLeft('0',2)+":":juce::String())+juce::String(milliseconds/60000%60).paddedLeft('0',2)+":"+juce::String(milliseconds/1000%60).paddedLeft('0',2)+"."+juce::String(milliseconds%1000).paddedLeft('0',3);
 }
+inline juce::String exportChords(const Project& project,int section){juce::StringArray names;for(const auto& name:chordNames(resolveSectionHarmony(project,section)))names.add(juce::String::fromUTF8(name.c_str()));return names.joinIntoString(" - ");}
 inline juce::String exportArrangementText(const Project& project){
-    juce::String result="Fase Groove Arranger\n"+juce::String::fromUTF8(project.name.c_str())+"\nBPM: "+exportTempo(project)+"\nKey / Tonalita: "+exportKey(project)+"\n\nArrangement / Arrangiamento (mm:ss.mmm)\n";
-    for(int i=0;i<(int)project.sections.size();++i)result+=exportTime(project.secondsAt(project.sectionStart(i)))+" - "+exportTime(project.secondsAt(project.sectionStart(i+1)))+"  "+juce::String::fromUTF8(project.sections[(size_t)i].name.c_str())+"\n";
+    juce::String result="Fase Groove Arranger\n"+juce::String::fromUTF8(project.name.c_str())+"\nBPM: "+exportTempo(project)+"\nKey / Tonalita: "+exportKey(project)+" "+juce::String(sgk::scaleName(project.settings.scale))+"\nGenre / Genere: "+juce::String::fromUTF8(genres()[(size_t)std::clamp(project.settings.genre,0,numGenres-1)].c_str())+"\nTime / Tempo: 4/4\n\nArrangement / Arrangiamento (mm:ss.mmm)\n";
+    for(int i=0;i<(int)project.sections.size();++i)result+=exportTime(project.secondsAt(project.sectionStart(i)))+" - "+exportTime(project.secondsAt(project.sectionStart(i+1)))+"  "+juce::String::fromUTF8(project.sections[(size_t)i].name.c_str())+"  ("+juce::String(project.sections[(size_t)i].bars)+" bars / battute)  "+exportChords(project,i)+"\n";
     if(project.tempoAutomation.active()){result+="\nMaster tempo / Tempo master (bar: BPM)\n";double last=-1;for(double b=0;b<project.length();b+=4){const double bpm=project.bpmAt(b);if(std::abs(bpm-last)>=.05){result+=juce::String((int)(b/4)+1)+": "+juce::String(bpm,1)+"\n";last=bpm;}}}
     result+="\nEnd / Fine: "+exportTime(project.secondsAt(project.length()))+"\nAudio tails may extend beyond the arrangement. / Le code audio possono proseguire oltre la fine.\n";return result;
 }

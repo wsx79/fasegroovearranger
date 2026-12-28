@@ -67,6 +67,10 @@ struct Clip {
     // Runtime only. Set when the engine's take also listened to a neighbour (the Latin guitar answers the montuno): the take as it was
     // before that, so the same take is recognised whatever the neighbour has become since. Zero: the notes speak for themselves.
     std::uint64_t takeSource = 0;
+    // VARIATION BETWEEN SECTIONS: the notes this clip was written with, when it is heard otherwise (shown: the print of what is heard; 0, it is heard as written).
+    struct Own {std::vector<Note> notes;VolumeAutomation bend;std::uint64_t shown=0;};
+    Own own;
+    bool stands = false;   // you asked for this take by itself: the variation leaves it alone until the track or the song is written again
     bool operator==(const Clip& o) const { return stringsStyleAtGeneration == o.stringsStyleAtGeneration && notes == o.notes && motifSeed == o.motifSeed && seed == o.seed && locked == o.locked && span == o.span && audioOffset == o.audioOffset && audioDuration == o.audioDuration && clipFadeIn == o.clipFadeIn && clipFadeOut == o.clipFadeOut && expression == o.expression && feel == o.feel && loopPhase == o.loopPhase && loopLength == o.loopLength && loopSource == o.loopSource && position == o.position && role == o.role && name == o.name; }
 };
 struct ClipId {
@@ -82,9 +86,12 @@ struct SectionHarmony {
     std::array<int,8> degrees{0,3,4,0,0,0,0,0},freeChords{-1,-1,-1,-1,-1,-1,-1,-1};
     std::array<bool,8> manualChords{};
     bool automatic=false;   // written by GENERATE SONG (drop, breakdown, build-up phrases), not by the user: a new song renews it
+    bool operator==(const SectionHarmony& o) const {return enabled==o.enabled&&key==o.key&&scale==o.scale&&chordCount==o.chordCount&&chordSteps==o.chordSteps&&degrees==o.degrees&&freeChords==o.freeChords&&manualChords==o.manualChords&&automatic==o.automatic;}
 };
 struct SongSection { Section type = Section::main; int bars = 8; std::string name = "Main"; SectionHarmony harmony;bool preDropSilence=false,snareRoll=false,reverseCrash=false;
     int dropGap=0; // automatic full-band stop before the next drop, in beats (0 none, up to 8); not an authored edit
+    struct OwnChords {SectionHarmony written,heard;};
+    std::optional<OwnChords> own; // VARIATION BETWEEN SECTIONS: its chords as written, when it is heard on those of the first of its kind (heard: the ones it took, to see an edit)
     int energy=-1; // -1 auto; 0 low, 1 medium, 2 high, 3 peak: scales how much every part plays in this section
 };
 // Stable storage IDs preserve existing projects and plugin assignments. The UI and
@@ -183,9 +190,15 @@ struct Settings {
     bool freeTempo = false; // AI/imported compositions may use 30..300 BPM beyond genre presets
     bool targetEnabled = false;
     double targetSeconds = 0; // clock target; 0 or disabled leaves the arrangement unchanged
+    bool keepForm = false; // a new song keeps these sections and their lengths
+    int variation = 2; // how far a verse or a drop goes from the first of its kind: 0 nearly the same, 2 as the generator writes it, 4 another accompaniment
     double targetToleranceSeconds = 5; // ± seconds; 0 is an exact target and never rewrites the song
 };
 struct Project {
+    // CREATE WITH AI: what was asked, to which model and when, for the takes that were applied. No key is ever stored.
+    struct AiRequest {std::string when,service,model,prompt;};
+    static constexpr std::size_t maxAiRequests=24;static constexpr int maxAiPrompt=4000;
+    std::vector<AiRequest> aiRequests;
     std::string name = "Untitled groove";
     Settings settings;
     std::vector<SongSection> sections;
@@ -308,6 +321,7 @@ void applyGenre(Project&, int genre);
 void arrangeSong(Project&);
 // Change structure by reusing stored MIDI takes; locked projects remain unchanged.
 bool rearrangeSong(Project&, std::uint32_t seed);
+bool applyForm(Project&, const std::vector<SongSection>& form, std::uint32_t seed);   // the song laid out on a structure of yours: its takes are reused, as in NEW ARRANGEMENT
 void chooseProgression(Settings&, int preset);
 void chooseProgression(Project&, int preset);
 void randomiseHarmony(Settings&, std::uint32_t seed);
@@ -328,6 +342,7 @@ void applyInstrumentChange(Project&, int track, bool harmony);
 // Header edits explicitly take precedence on unlocked generated tracks.
 enum FeelParameter : unsigned { densityFeel=1, swingFeel=2, humanizeFeel=4 };
 void rememberMelody(Project&);   // before VOCALS PRESENT is turned on: keeps the melody the bass and the drums answer
+void applyVariation(Project&);   // after a change of Settings::variation: the same song, its later sections closer to the first or further from it
 void setVocals(Project&,bool present,int phrase);   // VOCALS PRESENT and its phrases: the song with the singer, or without
 void applyGlobalFeel(Project&, unsigned parameters);
 bool rebuildClipLoop(Clip&, double duration);

@@ -29,6 +29,12 @@ juce::Result aiReadModels(AiProvider,const juce::var&,juce::StringArray&,juce::S
 // the application uses the fixed-origin HTTPS transport when it is omitted.
 using AiCatalogueFetch=std::function<juce::Result(const AiHttpRequest&,juce::var&)>;
 juce::Result aiModels(const AiOptions&,juce::StringArray&,const std::function<bool()>& cancelled,const AiCatalogueFetch& readCatalogue={});
+// The notes of the model against each other and against the parts it did not write: the sub under the bass, every part in its range, and no semitone held
+// against the lead or the bass (the accompaniment gives way, never the melody). Locked clips and parts that were not enabled are only listened to.
+struct AiReconciled {int moved=0,removed=0;};
+AiReconciled aiReconcile(Project&,const AiOptions&);
+// What was asked travels with the project (service, model, request, date; never a key).
+void aiRemember(Project&,const AiOptions&,const juce::String& when);
 juce::Result aiCompile(const Project&,const AiOptions&,const juce::String&,Project&,juce::String& summary,const std::function<bool()>& cancelled={});
 // No credentials, paths, plugin state or audio are sent in the musical context.
 // The worker is cancellable; it never mutates the live project.

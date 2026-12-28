@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Fabio 'Pitch' Serra
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "MainComponent.h"
+#include "SongStructures.h"
 #include "NativeCompressor.h"
 #include "AssistantProject.h"
 #include "RenderProgressTask.h"
@@ -181,6 +182,10 @@ void MainComponent::showSectionMenu(int section){
     juce::Component::SafePointer<MainComponent> safe(this);menu.showMenuAsync(juce::PopupMenu::Options(),[safe,section](int id){if(safe==nullptr||id==0)return;safe->select(safe->selectedTrack,section);if(id==1){rename("Rename section",u(safe->project.sections[(size_t)section].name),[safe,section](juce::String name){if(safe!=nullptr&&name.isNotEmpty()){safe->checkpoint();safe->project.sections[(size_t)section].name=name.toStdString();safe->changed();}});return;}if(id==6){safe->regenerate(Scope::section);return;}safe->checkpoint();if(id>=60&&id<=64){safe->project.sections[(size_t)section].energy=id-61;generate(safe->project,Scope::section,safe->selectedTrack,section,0);safe->changed();return;}if(id>=50&&id<=54){auto& sectionData=safe->project.sections[(size_t)section];auto& h=sectionData.harmony;const auto& s=safe->project.settings;if(id==50){h.enabled=!h.enabled;if(h.enabled){h.key=s.key;h.scale=s.scale;h.chordCount=s.chordCount;h.chordSteps=s.chordSteps;h.degrees=s.degrees;h.freeChords=s.freeChords;h.manualChords=s.manualChords;}}if(id==51){std::rotate(h.degrees.begin(),h.degrees.begin()+1,h.degrees.begin()+h.chordCount);std::rotate(h.freeChords.begin(),h.freeChords.begin()+1,h.freeChords.begin()+h.chordCount);std::rotate(h.manualChords.begin(),h.manualChords.begin()+1,h.manualChords.begin()+h.chordCount);}if(id==52)sectionData.preDropSilence=!sectionData.preDropSilence;if(id==53)sectionData.snareRoll=!sectionData.snareRoll;if(id==54)sectionData.reverseCrash=!sectionData.reverseCrash;generate(safe->project,Scope::section,safe->selectedTrack,section,0);safe->changed();return;}if(id==2){if(safe->project.duplicateSection(section))safe->selectedSection++;}if(id==3){safe->project.removeGuide(section);safe->selectedSection=std::min(section,(int)safe->project.sections.size()-1);}if(id==4){safe->project.moveGuide(section,section-1);safe->selectedSection--;}if(id==5){safe->project.moveGuide(section,section+1);safe->selectedSection++;}if(id==7){safe->project.toggleLoopRegion(safe->project.sectionStart(section),safe->project.sectionStart(section+1));safe->changed(false);return;}if(id==8){safe->project.clearLoop();safe->changed(false);return;}if(id>=401&&id<=528){safe->project.resizeGuide(section,id-400);}else if(id>=200&&id<206){for(int track=0;track<(int)safe->project.tracks.size();++track)safe->project.detachTrack(track);safe->project.sections[(size_t)section].type=(Section)(id-200);safe->project.sections[(size_t)section].name=sectionName((Section)(id-200));}
         safe->project.loopEnd=std::min(safe->project.loopEnd,safe->project.length());safe->piano.clearSelection();safe->changed();
     });
+}
+void MainComponent::askStructureName(){
+    juce::Component::SafePointer<MainComponent> safe(this);
+    rename("Save this structure...",u(project.name),[safe](juce::String name){if(safe==nullptr||name.trim().isEmpty())return;const bool ok=saveStructure(safe->project,name);safe->message(ok?"Structure saved: find it in the GENERATE menu of any project.":"The structure cannot be saved.",!ok);});
 }
 void MainComponent::renameClip(int track,int index){
     if(track<0||track>=(int)project.tracks.size())return;auto& clips=project.tracks[(size_t)track].clips;if(index<0||index>=(int)clips.size()||project.sections.empty())return;

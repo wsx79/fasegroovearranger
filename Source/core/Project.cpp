@@ -613,7 +613,7 @@ void Project::normalise() {
     s.extension=std::clamp(s.extension,0,10); s.voicing=std::clamp(s.voicing,0,10);
     const auto& tempo=genreProfile(s.genre);
     s.bpm=finite(s.bpm,tempo.preferredBpm,s.freeTempo?30:tempo.minBpm,s.freeTempo?300:tempo.maxBpm); s.swing=finite(s.swing,.2,0,1.5); s.density=finite(s.density,.55,0,1); s.humanize=finite(s.humanize,.2,0,1);
-    s.targetSeconds=finite(s.targetSeconds,0,0,24*3600);if(!(s.targetSeconds>0))s.targetEnabled=false;s.targetToleranceSeconds=finite(s.targetToleranceSeconds,5,0,600);
+    s.targetSeconds=finite(s.targetSeconds,0,0,24*3600);if(!(s.targetSeconds>0))s.targetEnabled=false;s.targetToleranceSeconds=finite(s.targetToleranceSeconds,5,0,600);s.variation=std::clamp(s.variation,0,4);
     s.chordCount=std::clamp(s.chordCount,1,8); s.bassMode=std::clamp(s.bassMode,0,sgk::numBassModes-1); s.stringsMode=std::clamp(s.stringsMode,0,10);
     for(auto& d:s.degrees) d=std::clamp(d,0,6);
     for(auto& c:s.freeChords) c=std::clamp(c,-1,35);
@@ -926,7 +926,7 @@ void applyGenre(Project& p,int genre) {
     // every genre sets its own harmonic rhythm (Deep and Chill two-bar chords, Afro and Latin half bars, a bar elsewhere):
     // a new project starts on it and another genre's never leaks in
     if(!isElectronicGenre(p.settings.genre))p.settings.chordSteps=genreChordSteps(p.settings.genre);
-    for(auto& section:p.sections){auto& h=section.harmony;if(h.enabled&&h.automatic){h.enabled=false;h.automatic=false;}}   // the old style's section chords (its harmonic rhythm included) go with it; the user's own stay
+    for(auto& section:p.sections){auto& h=section.harmony;if(h.enabled&&h.automatic){h.enabled=false;h.automatic=false;}section.own.reset();}   // the old style's section chords (its harmonic rhythm included) go with it; the user's own stay
     // Match each style to an actual named bass line in the original library.
     static const std::vector<int> bassLines=[]{std::vector<int> v;for(const char* n:genreBassLineNames())v.push_back(std::max(0,bassLineNamed(n)));return v;}();
     p.settings.bassMode=sgk::bassModeForLine(bassLines[(size_t)normaliseGenre(p.settings.genre)]);
@@ -1676,7 +1676,7 @@ static bool resizeFormSection(Project& p,int index,int bars){
     p.resizeSection(index,bars,true);return true;
 }
 void fitFormToTarget(Project& p){
-    const auto& s=p.settings;if(!s.targetEnabled||!(s.targetSeconds>0)||p.sections.empty()||!(s.bpm>0))return;
+    const auto& s=p.settings;if(s.keepForm||!s.targetEnabled||!(s.targetSeconds>0)||p.sections.empty()||!(s.bpm>0))return;
     // Audio clips and handwritten tracks no longer freeze the form: they keep their place in time.
     if(std::any_of(p.tracks.begin(),p.tracks.end(),[](const Track& t){return t.locked||std::any_of(t.clips.begin(),t.clips.end(),[](const Clip& c){return c.locked;});}))return;
     const int phrase=std::clamp(formPhraseBars(p),4,32);
@@ -1712,7 +1712,7 @@ void fitFormToTarget(Project& p){
 }
 void varyForm(Project& p,std::uint32_t seed) {
     const bool locked=std::any_of(p.tracks.begin(),p.tracks.end(),[](const Track& t){return t.locked||std::any_of(t.clips.begin(),t.clips.end(),[](const Clip& c){return c.locked;});});
-    if(locked||p.sections.empty())return;   // audio and handwritten tracks keep their clips in time; only locks keep the form
+    if(locked||p.sections.empty()||p.settings.keepForm)return;   // audio and handwritten tracks keep their clips in time; only locks keep the form, or you
     const int phrase=formPhraseBars(p);
     auto pickLength=[&](const int* choices,int count,int index,int grid)->int{
         std::vector<int> valid;for(int i=0;i<count;++i)if(choices[i]%grid==0)valid.push_back(choices[i]);
@@ -1759,13 +1759,13 @@ void renewForm(Project& p) {
     for(int genre=0;genre<numGenres;++genre)if(genre!=p.settings.genre&&factoryForm(p,genre))otherGenre=true;
     const bool authored=std::any_of(p.sections.begin(),p.sections.end(),[](const SongSection& sec){return (sec.harmony.enabled&&!sec.harmony.automatic)||sec.preDropSilence||sec.snareRoll||sec.reverseCrash;})
 ;   // GENERATE SONG renews everything but the genre: audio and handwritten tracks no longer keep the form
-    if(!authored&&(otherGenre||factoryForm(p,p.settings.genre))){
+    if(!authored&&!p.settings.keepForm&&(otherGenre||factoryForm(p,p.settings.genre))){
         arrangeSongVariant(p,freshFormVariant(p,p.settings.seed));
         if(!hadRegion)p.clearLoop();else if(!wholeLoop){p.loopStart=std::min(from,p.length());p.loopEnd=std::min(to,p.length());}
         p.loop=wasLooping&&p.hasLoopRegion();
         return;
     }
-    renameFactorySections(p);   // the kept form reads as this genre
+    if(!p.settings.keepForm)renameFactorySections(p);   // the kept form reads as this genre
     for(auto& t:p.tracks)if(t.freeTimeline&&!isManualTrack(t.kind)){t.freeTimeline=false;t.clips.assign(p.sections.size(),{});}
     p.normalise();
 }
@@ -2142,10 +2142,11 @@ void newSongHarmony(Project& p,std::uint32_t seed) {
 }
 // A layout operation: reuse the existing takes, including silence. Never call
 // the generators here. Work on a copy so locks/resource limits fail atomically.
+static bool layOut(Project& project,const std::vector<SongSection>& form,std::uint32_t seed);
 bool rearrangeSong(Project& project,std::uint32_t seed){
     if(project.sections.empty())return false;
     for(const auto& t:project.tracks){if(t.locked)return false;for(const auto& c:t.clips)if(c.locked)return false;}
-    auto plan=project;plan.tracks.resize(trackCount);
+    auto plan=project;plan.settings.keepForm=false;plan.tracks.resize(trackCount);
     for(auto& t:plan.tracks){t.freeTimeline=false;t.clips.clear();}
     arrangeSongVariant(plan,freshFormVariant(project,seed));varyForm(plan,seed);
     // Reusing MIDI must not shorten an already clean DJ outro into its harmonic
@@ -2157,6 +2158,20 @@ bool rearrangeSong(Project& project,std::uint32_t seed){
     for(size_t s=0;identical&&s<plan.sections.size();++s)identical=plan.sections[s].type==project.sections[s].type&&plan.sections[s].bars==project.sections[s].bars;
     if(identical)plan.sections.back().bars=plan.sections.back().bars<=112?plan.sections.back().bars+16:plan.sections.back().bars-16;
     fitFormToTarget(plan);chooseDropGaps(plan,seed);
+    const bool kept=project.settings.keepForm;project.settings.keepForm=false;
+    if(layOut(project,plan.sections,seed))return true;
+    project.settings.keepForm=kept;return false;
+}
+bool applyForm(Project& project,const std::vector<SongSection>& form,std::uint32_t seed){
+    if(form.empty()||form.size()>64||project.sections.empty())return false;
+    for(const auto& t:project.tracks){if(t.locked)return false;for(const auto& c:t.clips)if(c.locked)return false;}
+    auto next=project;next.settings.keepForm=true;next.settings.targetEnabled=false;   // (its length is the structure's)
+    if(!layOut(next,form,seed))return false;
+    project=std::move(next);return true;
+}
+// The song on another form: each section takes a whole section of its own kind, its chords with it. Never calls the generators; works on a copy, so limits fail atomically.
+static bool layOut(Project& project,const std::vector<SongSection>& form,std::uint32_t seed){
+    struct {const std::vector<SongSection>& sections;} plan{form};
     std::vector<size_t> source;
     for(size_t s=0;s<plan.sections.size();++s){std::vector<size_t> matches;
         for(size_t old=0;old<project.sections.size();++old)if(project.sections[old].type==plan.sections[s].type)matches.push_back(old);
@@ -2167,6 +2182,7 @@ bool rearrangeSong(Project& project,std::uint32_t seed){
     if(!next.foldFreeTracks())return false;
     const auto folded=next.tracks;
     next.sections=plan.sections;
+    for(size_t s=0;s<source.size();++s){next.sections[s].harmony=project.sections[source[s]].harmony;next.sections[s].own=project.sections[source[s]].own;}   // (the notes were written on them)
     auto remap=[&](VolumeAutomation& target,const VolumeAutomation& original)->bool{
         if(original.points.empty())return true;
         // Time-scale the source section's envelope, keeping curved segments.
@@ -10816,6 +10832,16 @@ static void underTheVoice(Project& p,Scope scope,int track,int section,int lastC
 }
 // THE WHOLE BAND, IN ONE ORDER: every way of writing a take goes through here (a song, a track, a section, a clip, APPLY, the global DENSITY, SWING and FEEL),
 // so none of them can miss a pass the others have.
+// THE PERCUSSION BREATHES WITH THE PHRASE. Closed hat, ride, shaker and tambourine played every bar at one level, which is how a loop sounds. A player arrives with the
+// phrase, sits back while the others speak and opens up toward its end: a few steps of velocity over eight bars, the same for the four, so the balance between them
+// stays. The kick never moves, the machines keep their level, and a pattern of yours is played as you wrote it.
+static void percussionBreathes(Project& p,Scope scope,int track,int section,int lastClip){
+    if(isElectronicGenre(p.settings.genre))return;static constexpr std::array<double,8> breath{1.02,.95,.97,1.,.96,.98,1.02,1.06};
+    for(int ti:{4+(int)fgd::Lane::closedHat,4+(int)fgd::Lane::ride,4+(int)fgd::Lane::shaker,4+(int)fgd::Lane::tambourine}){if(ti>=(int)p.tracks.size())continue;auto& t=p.tracks[(size_t)ti];if(t.locked||(t.engine.pattern>=0&&!t.engine.patternAuto))continue;
+        for(size_t ci=0;ci<t.clips.size();++ci){auto& c=t.clips[ci];if(!writable(c)||!editableTake(p,scope,track,section,ti,(int)ci,lastClip))continue;const double at=p.clipStart(ti,(int)ci);
+            for(auto& n:c.notes){const int si=p.sectionAtBeat(at+n.start+.13);if(si<0||(p.sections[(size_t)si].type!=Section::main&&p.sections[(size_t)si].type!=Section::drop))continue;
+                const int bar=(int)std::floor((at+n.start+.13-p.sectionStart(si))/4.);n.velocity=std::clamp((int)std::lround(n.velocity*breath[(size_t)((bar%8+8)%8)]),1,127);}}}
+}
 static void writeTakes(Project& p,Scope scope,int track,int section,std::uint32_t seed,int lastClip){
     // The band passes below touch only the clips this generation wrote (their notes changed):
     // regenerating one take, or APPLY with the same seed, gives the same result as the song pass.
@@ -10836,12 +10862,13 @@ static void writeTakes(Project& p,Scope scope,int track,int section,std::uint32_
     overlapSectionChanges(p,scope,track,section,lastClip);   // on the finished parts: a regenerated take sees its neighbours as they sound (never into the band's gesture)
     bandListens(p,scope,track,section,lastClip,given);   // and each part gives way to the others
     generateParts(p,scope,track,section,lastClip,&heard);   // the added parts, from the band as it is now: a new bass, piano or lead takes them along
-    verseDrumRoom(p,scope,track,section,lastClip,true);oneDrummer(p,scope,track,section,lastClip);steadyKick(p,scope,track,section,lastClip);lateKick(p,scope,track,section,lastClip);
+    verseDrumRoom(p,scope,track,section,lastClip,true);oneDrummer(p,scope,track,section,lastClip);steadyKick(p,scope,track,section,lastClip);lateKick(p,scope,track,section,lastClip);percussionBreathes(p,scope,track,section,lastClip);
     underTheVoice(p,scope,track,section,lastClip);
     sweepFragments(p);   // the passes after the band's cut notes too: what is left of them goes here, or the next APPLY of another track would find it
 }
-void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
-    p.normalise();const int lastClip=scope==Scope::song?-1:partitionHarmonyClips(p,scope,track,section);
+#include "SectionVariation.h"
+static void writeSong(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
+    const int lastClip=scope==Scope::song?-1:partitionHarmonyClips(p,scope,track,section);
     const WithoutSinger beside(p,scope==Scope::song&&seed,scope==Scope::song?std::function<void(Project&)>([&](Project& q){generate(q,scope,track,section,seed);}):nullptr);
     newPartTakes(p,scope,track,seed);
     if(seed&&(scope==Scope::track||scope==Scope::clip)&&isManualTrack(track)){p.normalise();prepareGenerationFeel(p,scope,track,section,seed,lastClip);}
@@ -10849,6 +10876,12 @@ void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
     // An explicit regeneration (a seed) also rolls the automation of that scope, when asked for.
     if(seed&&p.settings.randomAutomation)randomiseAutomationRange(p,scope,track,section,seed,-1,lastClip>=0?p.clipStart(track,lastClip)+p.clipLength(track,lastClip):-1.);
     if(scope==Scope::song)addElectronicToneAutomation(p);
+}
+void generate(Project& p,Scope scope,int track,int section,std::uint32_t seed) {
+    p.normalise();if(seed&&(scope==Scope::section||(scope==Scope::clip&&track>=0&&track<(int)p.tracks.size()&&!p.tracks[(size_t)track].freeTimeline)))keepAsHeard(p,section);   // (written on the chords you hear)
+    varied(p,scope,track,section,[&]{writeSong(p,scope,track,section,seed);
+        // (a take asked for by itself is the one you want to hear; with a new track or a new song all is of a piece again)
+        if(seed)for(size_t ti=0;ti<p.tracks.size();++ti)for(size_t ci=0;ci<p.tracks[ti].clips.size();++ci)if(editableTake(p,scope,track,section,(int)ti,(int)ci))p.tracks[ti].clips[ci].stands=scope==Scope::clip||scope==Scope::section;});
 }
 static void generateNotes(Project& p,Scope scope,int track,int section,std::uint32_t seed,int lastClip) {
     p.normalise();
@@ -11180,7 +11213,7 @@ void applyInstrumentChange(Project& p,int track,bool harmony) {
 }
 void applyGlobalFeel(Project& p,unsigned parameters){
     if(!(parameters&(densityFeel|swingFeel|humanizeFeel)))return;
-    p.normalise();const WithoutSinger beside(p,false,nullptr);
+    p.normalise();varied(p,Scope::song,0,0,[&]{const WithoutSinger beside(p,false,nullptr);
     for(auto& t:p.tracks){
         if(!hasGenerator(t)||t.locked||std::none_of(t.clips.begin(),t.clips.end(),[](const Clip& c){return !c.locked;}))continue;
         if(parameters&densityFeel)t.engine.density=-1;
@@ -11189,12 +11222,12 @@ void applyGlobalFeel(Project& p,unsigned parameters){
         for(auto& c:t.clips)if(!c.locked){if(parameters&densityFeel)c.feel[0]=-1;if(parameters&swingFeel)c.feel[1]=-1;if(parameters&humanizeFeel)c.feel[2]=-1;}
     }
     // Apply the existing takes once; no new form, harmony, tempo or automation.
-    writeTakes(p,Scope::song,0,0,0,-1);
+    writeTakes(p,Scope::song,0,0,0,-1);});
 }
 // The song as APPLY writes it with the singer or without, so that turning her off gives back the song she came into. The hands and the lead
 // are written again; the bass, the drums and the added parts only where they are what the song wrote: a part you edited stays yours.
 void setVocals(Project& p,bool present,int phrase){
-    if(present&&!p.settings.vocalsPresent)rememberMelody(p);
+    if(present&&!p.settings.vocalsPresent){auto written=p;written.settings.variation=2;applyVariation(written);rememberMelody(written);p.unsungLead=written.unsungLead;}
     auto before=p;generate(before);p.settings.vocalsPresent=present;p.settings.vocalPhrase=phrase;auto after=p;generate(after);
     for(int ti=0;ti<(int)p.tracks.size();++ti){auto& t=p.tracks[(size_t)ti];const bool hand=ti==0||ti==2||ti==3||ti==leadTrack;
         if(!t.locked&&(hand||t.clips==before.tracks[(size_t)ti].clips))t.clips=after.tracks[(size_t)ti].clips;}
@@ -11249,6 +11282,7 @@ bool regenerateClip(Project& p,int track,int clip,std::uint32_t seed) {
     if(track<0||track>=(int)p.tracks.size()||!hasGenerator(p.tracks[(size_t)track]))return false;
     auto& t=p.tracks[(size_t)track];
     if(t.locked||clip<0||clip>=(int)t.clips.size()||t.clips[(size_t)clip].locked)return false;
+    if(!t.freeTimeline)keepAsHeard(p,clip);
     prepareGenerationFeel(p,Scope::clip,track,clip,seed);
     auto& c=t.clips[(size_t)clip];
     // Keep the selected motif and explicit pattern while varying the performance
@@ -11256,7 +11290,7 @@ bool regenerateClip(Project& p,int track,int clip,std::uint32_t seed) {
     auto next=mix(seed^(c.seed*2654435761U)^((std::uint32_t)clip*977U));
     if(next==c.seed||next<=1)next=c.seed+2;
     const double selectionEnd=p.clipStart(track,clip)+p.clipLength(track,clip);
-    c.seed=next;
+    c.seed=next;c.stands=true;
     // The bass engine plays its line from the take: a new seed alone changed only the humanisation,
     // so REGENERATE on a bass clip gave the same notes. It also develops the figure (same groove and
     // anchors, other tones and pickups), unless a riff is pinned in the panel.

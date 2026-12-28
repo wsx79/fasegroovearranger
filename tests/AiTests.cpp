@@ -117,6 +117,16 @@ void runAiTests(){
     require(fga::aiReadModels(fga::AiProvider::deepseek,catalogue,listed,next).wasOk()&&listed.size()==2,"DeepSeek lists current text models");
     listed.clear();catalogue=juce::JSON::parse(R"({"data":[{"id":"maker/text:free","pricing":{"prompt":"0","completion":"0.0"},"architecture":{"output_modalities":["text"]}},{"id":"maker/paid:free","pricing":{"prompt":"0","completion":"0.1"},"architecture":{"output_modalities":["text"]}},{"id":"maker/missing:free","architecture":{"output_modalities":["text"]}},{"id":"maker/other","pricing":{"prompt":"0","completion":"0"},"architecture":{"output_modalities":["text"]}},{"id":"maker/image:free","pricing":{"prompt":"0","completion":"0"},"architecture":{"output_modalities":["image"]}}]})");
     require(fga::aiReadModels(fga::AiProvider::openrouter,catalogue,listed,next).wasOk()&&listed==juce::StringArray{"maker/text:free"},"OpenRouter only lists explicit zero-priced free text variants");
+    {   // The notes of the model against the lead, the bass and the ranges; what was asked is remembered, the key never.
+        auto p=fga::newProject(0);const int sub=p.addPartTrack(1);for(auto& t:p.tracks)for(auto& c:t.clips)c.notes.clear();
+        p.tracks[17].clips[1].notes={{0,4,72,100,0}};p.tracks[1].clips[1].notes={{0,4,33,100,0}};p.tracks[0].clips[1].notes={{0,4,60,80,0},{0,4,64,80,0},{0,4,71,80,0}};p.tracks[(size_t)sub].clips[1].notes={{0,4,45,100,0}};p.tracks[0].clips[2].notes={{0,4,71,80,0}};p.tracks[17].clips[2].notes={{0,4,72,100,0}};p.tracks[0].clips[2].locked=true;
+        fga::AiOptions a;a.tracks={0,17,1,sub};a.model="m";a.prompt="  idea  ";a.key="fixture-secret";const auto lead=p.tracks[17].clips[1].notes,held=p.tracks[0].clips[2].notes;const auto done=fga::aiReconcile(p,a);
+        require(done.moved+done.removed>=2&&p.tracks[17].clips[1].notes==lead,"the accompaniment gives way to the lead, never the other way");
+        for(const auto& n:p.tracks[0].clips[1].notes)require(std::abs(n.pitch-72)%12!=1,"no semitone is held against the lead");
+        require(p.tracks[(size_t)sub].clips[1].notes[0].pitch==33&&p.tracks[0].clips[2].notes==held,"the sub goes under the bass and a locked clip is only listened to");
+        const auto again=fga::aiReconcile(p,a);require(again.moved==0&&again.removed==0,"checked notes are left as they are");
+        for(int i=0;i<30;++i)fga::aiRemember(p,a,"2026-01-01 10:"+juce::String(i));require(p.aiRequests.size()==fga::Project::maxAiRequests&&p.aiRequests.back().when=="2026-01-01 10:29"&&p.aiRequests.back().prompt=="idea"&&p.aiRequests.back().service=="Ollama"&&!juce::JSON::toString(fga::projectJson(p)).contains("fixture-secret"),"the last requests are kept, without the key");
+    }
     cloud.provider=fga::AiProvider::openrouter;
     require(fga::aiModels(cloud,listed,[]{return false;},[&](const fga::AiHttpRequest&,juce::var& root){root=catalogue;return juce::Result::ok();}).wasOk()&&listed==juce::StringArray{"openrouter/free","maker/text:free"},"free router stays selectable after refreshing its variants");
     // Exercise the complete catalogue operation with deterministic HTTPS replies.

@@ -48,7 +48,7 @@ inline void verifyHarmonyContracts(){
         auto vlq=[&](){unsigned value=0;for(int i=0;i<4;++i){check(at<end,"bounded MIDI variable integer");const auto byte=data[at++];value=(value<<7)|(byte&127U);if(!(byte&128U))return value;}throw std::runtime_error("invalid MIDI variable integer");};
         while(at<end){vlq();check(at+2<=end&&data[at++]==255,"conductor contains SMF metadata");const int type=data[at++];const auto size=vlq();check(size<=end-at,"metadata length is bounded");
             if(type==0x59){check(size==2,"key signature has two bytes");found.sharps=(int)(std::int8_t)data[at];found.minor=data[at+1];}
-            if(type==1)found.text.assign(data.begin()+(std::ptrdiff_t)at,data.begin()+(std::ptrdiff_t)(at+size));at+=size;
+            if(type==1){found.text.append(data.begin()+(std::ptrdiff_t)at,data.begin()+(std::ptrdiff_t)(at+size));found.text+="\n";}at+=size;
         }return found;
     };
     // Musical reference: these modal tonics share C's parent signature (the minor family is A).

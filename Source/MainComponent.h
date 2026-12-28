@@ -319,6 +319,12 @@ public:
     std::shared_ptr<SongJob::Result> songChoice;size_t songChoiceNext=1;
     std::vector<SongPrint> recentSongs;   // the last songs GENERATE gave, so the next one is another song (this session only)
     void showGenerateMenu();
+    void setVariation(int level);
+    void layOutLength(double seconds);   // the song on a form of about this length
+    void layOutStructure(const juce::File& file);
+    void askStructureName();
+    bool canLayOut();
+    void songLaidOut(Project next);
     // Cached views of derived song data: chord names and length are asked for from
     // paint() and the 20 Hz timer, and both were rebuilt from scratch every time.
     const std::vector<std::string>& cachedChordNames();

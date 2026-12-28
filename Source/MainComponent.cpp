@@ -13,6 +13,7 @@
 #include "UiText.h"
 #include "AudioReference.h"
 #include "ExportSupport.h"
+#include "SongStructures.h"
 #include "DarkTitleBar.h"
 #include "../ThirdParty/fasegroovepiano/Source/engine/GrooveEngine.h"
 #include <BinaryData.h>
@@ -556,10 +557,10 @@ void MainComponent::updateEditingAvailability(){
 void MainComponent::stopPlaybackAndRecording(){audio.stop();if(studioWindow&&(audio.isRecording()||audio.isAudioRecording()))studioWindow->finishRecording();updateEditingAvailability();}
 // Undo keeps up to 40 steps and at most ~256 MB of them (plugin states and long note lists make a copy heavy):
 // the oldest steps go first, never below eight. Sizes are estimated once per step.
-static std::size_t projectBytes(const Project& p){
+static std::size_t projectBytes(const Project& p){   // (own: the notes a section was written with, where the variation changed them)
     std::size_t bytes=sizeof(Project);auto text=[&](const std::string& s){bytes+=s.capacity();};
     for(const auto& t:p.tracks){bytes+=sizeof(Track);text(t.instrumentState);for(const auto& fx:t.effects){bytes+=sizeof(fx);text(fx.state);}
-        for(const auto& c:t.clips){bytes+=sizeof(Clip)+(c.notes.capacity()+c.loopSource.capacity())*sizeof(Note);for(const auto& ex:c.expression)bytes+=ex.points.capacity()*sizeof(VolumePoint);}
+        for(const auto& c:t.clips){bytes+=sizeof(Clip)+(c.notes.capacity()+c.loopSource.capacity()+c.own.notes.capacity())*sizeof(Note);for(const auto& ex:c.expression)bytes+=ex.points.capacity()*sizeof(VolumePoint);}
         bytes+=(t.volume.points.capacity()+t.panAutomation.points.capacity())*sizeof(VolumePoint);for(const auto& l:t.parameters){bytes+=sizeof(l);text(l.name);text(l.parameterId);bytes+=l.curve.points.capacity()*sizeof(VolumePoint);}}
     bytes+=(p.masterAutomation.points.capacity()+p.tempoAutomation.points.capacity())*sizeof(VolumePoint);
     for(const auto& fx:p.masterEffects.effects)text(fx.state);for(const auto& r:p.returnEffects)for(const auto& fx:r.effects)text(fx.state);
@@ -702,16 +703,54 @@ void MainComponent::showGenerateMenu(){
     menu.addSeparator();const bool audioTrack=vocalTrackSelected();   // from the selected audio track
     menu.addItem(5,tr("ARRANGE FROM VOCAL"),audioTrack,false);menu.addItem(6,tr("VOCAL TO MIDI"),audioTrack,false);menu.addItem(7,tr("GROOVE FROM AUDIO"),audioTrack,false);
     menu.addItem(8,tr("CHORDS FROM AUDIO"),audioTrack,false);menu.addItem(9,tr("SONG FORM FROM REFERENCE"),audioTrack,false);
+    // How far a verse or a drop goes from the first of its kind; the middle is the song as it is written.
+    menu.addSeparator();juce::PopupMenu variation,structure,remove;static constexpr const char* levels[]{"0 % - nearly the same","25 % - close","50 % - as written","75 % - further","100 % - far"};
+    for(int i=0;i<5;++i)variation.addItem(20+i,tr(levels[i]),!songJob,project.settings.variation==i);menu.addSubMenu(tr("VARIATION BETWEEN SECTIONS"),variation);
+    structure.addItem(30,tr("KEEP THIS STRUCTURE IN NEW SONGS"),true,project.settings.keepForm);structure.addItem(31,tr("Save this structure..."));
+    structure.addSectionHeader(tr("READY LENGTHS"));structure.addItem(32,tr("Radio")+" - 3:30",!songJob);structure.addItem(33,tr("Full song")+" - 6:00",!songJob);structure.addItem(34,tr("Extended")+" - 7:30",!songJob);
+    const auto mine=savedStructures();if(!mine.isEmpty()){structure.addSectionHeader(tr("YOUR STRUCTURES"));for(int i=0;i<mine.size();++i){structure.addItem(100+i,mine[i].getFileNameWithoutExtension(),!songJob);remove.addItem(200+i,mine[i].getFileNameWithoutExtension());}structure.addSubMenu(tr("Delete"),remove);}
+    menu.addSubMenu(tr("SONG STRUCTURE"),structure);
     juce::Component::SafePointer<MainComponent> safe(this);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&generateMenuButton).withMinimumWidth(generateMenuButton.getWidth()),
-        [safe](int id){
+        [safe,mine](int id){
             if(!safe||id==0)return;
-            if(id==1)safe->regenerate(Scope::song);
+            if(id>=200)mine[id-200].moveToTrash();
+            else if(id>=100)safe->layOutStructure(mine[id-100]);
+            else if(id>=20&&id<25)safe->setVariation(id-20);
+            else if(id==30){safe->checkpoint();safe->project.settings.keepForm=!safe->project.settings.keepForm;safe->changed(false);}
+            else if(id==31)safe->askStructureName();
+            else if(id>=32&&id<35)safe->layOutLength(id==32?210.:id==33?360.:450.);
+            else if(id==1)safe->regenerate(Scope::song);
             else if(id==2)safe->regenerate(Scope::track,safe->page!=Page::instrument);
             else if(id==3)safe->regenerate(Scope::section);
             else if(id==10)safe->secondChoice();else if(id==5)safe->arrangeFromVocal();else if(id==6)safe->vocalToMidi();else if(id==7)safe->grooveFromAudio();else if(id==8)safe->chordsFromAudio();else if(id==9)safe->formFromReference();
             else safe->regenerate(Scope::clip,safe->page!=Page::instrument);
         });
+}
+void MainComponent::setVariation(int level){
+    if(editingRestricted()||songJob||level==project.settings.variation)return;instrumentPanel.flushRender();checkpoint();const auto before=project;project.settings.variation=level;applyVariation(project);
+    bool other=false;for(size_t t=0;t<project.tracks.size();++t)for(size_t c=0;c<project.tracks[t].clips.size();++c)other=other||!(project.tracks[t].clips[c].notes==before.tracks[t].clips[c].notes);
+    changed();if(instrumentIsOpen())instrumentPanel.rebuild();
+    if(!other){message("Nothing to change at this level: this song has no later verse or drop that can take it.");return;}
+    message("Variation applied to the later sections. 50 % gives back the song as it was written.");
+}
+bool MainComponent::canLayOut(){
+    if(loadingPlugin||editingRestricted()||songJob)return false;
+    for(const auto& t:project.tracks){if(t.locked){message("Sblocca le tracce prima di ricostruire la struttura. GENERATE SONG mantiene la struttura e i blocchi.");return false;}for(const auto& c:t.clips)if(c.locked){message("Sblocca i clip prima di ricostruire la struttura.");return false;}}
+    return true;
+}
+void MainComponent::songLaidOut(Project next){
+    checkpoint();audio.reusePluginStates(next);audio.stop();project=std::move(next);editCursor=-1;selectedSection=0;arrangement.selectedClips.clear();noClipSelection=false;changed();showArrangement();
+}
+void MainComponent::layOutLength(double seconds){
+    if(!canLayOut())return;auto next=project;next.settings.targetEnabled=true;next.settings.targetSeconds=seconds;
+    if(!rearrangeSong(next,(std::uint32_t)juce::Random::getSystemRandom().nextInt())){message("Arrangement change exceeds the project limits.",true);return;}
+    songLaidOut(std::move(next));message("New structure from the notes of this song. GENERATE SONG writes new ones on it.");
+}
+void MainComponent::layOutStructure(const juce::File& file){
+    if(!canLayOut())return;std::vector<SongSection> form;auto next=project;if(!loadStructure(file,form)){message("This structure cannot be read.",true);return;}
+    if(!applyForm(next,form,(std::uint32_t)juce::Random::getSystemRandom().nextInt())){message("Arrangement change exceeds the project limits.",true);return;}
+    songLaidOut(std::move(next));message("New structure from the notes of this song. GENERATE SONG writes new ones on it.");
 }
 // The selected track is an imported audio take (a guide vocal or an a cappella).
 bool MainComponent::vocalTrackSelected()const{

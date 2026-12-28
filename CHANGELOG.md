@@ -1,5 +1,29 @@
 # Changelog — Fase Groove Arranger
 
+## 0.124.0
+
+You decide how much the song changes from one section to the next, and your structures go from project to project.
+
+**New**
+
+- **Variation between sections,** in the menu beside GENERATE SONG. From 0 %, verses and drops nearly like the first ones, to 100 %, another accompaniment. 50 % is the song as it is written, and you can always go back to it note for note.
+- **Song structure,** in the same menu. Ready lengths of 3:30, 6:00 and 7:30, structures of yours to save and use in any project, and the choice to keep them when you generate a new song.
+- **AI COMPOSER checks the model’s notes.** Every part stays in its range, the sub under the bass, and the accompaniment holds no semitone against the lead. The model also receives clearer rules on chords, density and structure.
+- **AI requests stay in the project,** with date and model, and you can take them up again from PREVIOUS. Keys are never saved.
+- **More in the export.** The MIDI file and the arrangement sheet carry genre, BPM, scale and the chords of each section.
+
+**Music**
+
+- **Hi-hat, ride, shaker and tambourine breathe with the phrase.** They arrive, sit back and open up toward the end of the eight bars. The kick does not change, and Techno and Electro House stay even.
+- **The counter melody avoids semitones with piano, guitar and strings** in short notes too.
+
+**Fixes**
+
+- **In Deep House the sub could stay above the bass** when the bass passed through a lower note. Now it stops.
+- **NEW ARRANGEMENT brings each section’s chords along with it.** The chord names could stop matching the notes.
+
+Songs you already saved do not change until you regenerate them.
+
 ## 0.123.0
 
 What you write by hand stays yours, and the band takes its ideas further.

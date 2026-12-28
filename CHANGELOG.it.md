@@ -1,5 +1,29 @@
 # Novità — Fase Groove Arranger
 
+## 0.124.0
+
+Decidi tu quanto cambia il brano da una sezione all’altra, e le tue strutture passano da un progetto all’altro.
+
+**Novità**
+
+- **Variazione tra le sezioni,** nel menu accanto a GENERA BRANO. Da 0 %, con strofe e drop quasi uguali ai primi, a 100 %, con un accompagnamento diverso. 50 % è il brano come viene scritto, e ci torni sempre nota per nota.
+- **Struttura del brano,** nello stesso menu. Durate pronte da 3:30, 6:00 e 7:30, strutture tue da salvare e riusare in ogni progetto, e la scelta di tenerle quando generi un brano nuovo.
+- **CREA CON IA controlla le note del modello.** Ogni parte sta nel suo registro, il sub sotto il basso e l’accompagnamento non tiene semitoni contro il Lead. Il modello riceve anche regole più precise su accordi, densità e struttura.
+- **Le richieste all’IA restano nel progetto,** con data e modello, e puoi riprenderle da PRECEDENTI. Le chiavi non vengono mai salvate.
+- **Più dati nell’export.** Il MIDI e il foglio dell’arrangiamento riportano genere, BPM, scala e accordi di ogni sezione.
+
+**Musica**
+
+- **Hi-hat, ride, shaker e tamburello respirano con la frase.** Arrivano, si siedono e si aprono verso la fine delle otto battute. La cassa non cambia, e Techno ed Electro House restano regolari.
+- **Il controcanto evita i semitoni con piano, chitarra e archi** anche nelle note brevi.
+
+**Correzioni**
+
+- **In Deep House il sub poteva restare sopra il basso** quando il basso passava su una nota più grave. Ora si ferma.
+- **NUOVO ARRANGIAMENTO porta con ogni sezione i suoi accordi.** Prima il nome degli accordi poteva non corrispondere più alle note.
+
+I brani già salvati non cambiano finché non li rigeneri.
+
 ## 0.123.0
 
 Quello che scrivi a mano resta tuo, e la band sviluppa di più le sue idee.

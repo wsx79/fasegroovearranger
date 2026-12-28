@@ -12,6 +12,7 @@ void be(Bytes& out,std::uint32_t x,int bytes){for(int i=bytes-1;i>=0;--i)out.pus
 void variable(Bytes& out,std::uint32_t value){std::uint8_t b[4];int i=0;b[i++]=(std::uint8_t)(value&127);while((value>>=7)&&i<4)b[i++]=(std::uint8_t)((value&127)|128);while(i)out.push_back(b[--i]);}
 void meta(Bytes& out,std::uint32_t delta,int type,const Bytes& bytes){variable(out,delta);out.push_back(255);out.push_back((std::uint8_t)type);variable(out,(std::uint32_t)bytes.size());out.insert(out.end(),bytes.begin(),bytes.end());}
 void text(Bytes& out,std::uint32_t delta,int type,const std::string& s){meta(out,delta,type,Bytes(s.begin(),s.end()));}
+std::string shortNumber(double v){const long hundredths=std::lround(v*100);auto s=std::to_string(hundredths/100);if(hundredths%100){auto rest=std::to_string(100+hundredths%100).substr(1);if(rest[1]=='0')rest.pop_back();s+="."+rest;}return s;}
 void chunk(Bytes& file,Bytes data){file.insert(file.end(),{'M','T','r','k'});be(file,(std::uint32_t)data.size(),4);file.insert(file.end(),data.begin(),data.end());}
 }
 std::vector<std::uint8_t> midiFile(const Project& source,int onlyTrack) {
@@ -28,12 +29,14 @@ std::vector<std::uint8_t> midiFile(const Project& source,int onlyTrack) {
     const auto opening=resolveSectionHarmony(p,0);const auto openSig=signature(opening);
     meta(conductor,0,0x59,{(std::uint8_t)openSig.first,(std::uint8_t)(openSig.second?1:0)});
     text(conductor,0,1,"Fase Groove Arranger | key="+std::to_string(opening.key)+" scale="+std::to_string(opening.scale)+" | "+sgk::spelledNote(opening.key,opening.key,opening.scale)+" "+sgk::scaleName(opening.scale));
+    text(conductor,0,1,"Genre: "+genres()[(size_t)std::clamp(p.settings.genre,0,numGenres-1)]+" | Tempo: "+shortNumber(p.bpmAt(0))+" BPM | Key: "+sgk::spelledNote(opening.key,opening.key,opening.scale)+" "+sgk::scaleName(opening.scale)+" | Time: 4/4");
     // Conductor events in time order: key signatures, section markers and the MASTER TEMPO lane
     // (a tempo event every 1/16 note where the tempo moves, so a ramp plays back the same in a DAW).
     struct Timed{std::uint32_t tick;int type;Bytes data;};std::vector<Timed> timed;auto previous=openSig;
     for(size_t si=0;si<p.sections.size();++si){auto at=(std::uint32_t)std::llround(p.sectionStart((int)si)*960);
         if(si>0){const auto sig=signature(resolveSectionHarmony(p,(int)si));if(sig!=previous){timed.push_back({at,0x59,{(std::uint8_t)sig.first,(std::uint8_t)(sig.second?1:0)}});previous=sig;}}
-        const auto& name=p.sections[si].name;timed.push_back({at,6,Bytes(name.begin(),name.end())});}
+        const auto& name=p.sections[si].name;timed.push_back({at,6,Bytes(name.begin(),name.end())});
+        std::string chords="Chords:";for(const auto& chord:chordNames(resolveSectionHarmony(p,(int)si)))chords+=" "+chord;timed.push_back({at,1,Bytes(chords.begin(),chords.end())});}
     if(p.tempoAutomation.active()){
         std::vector<double> beats;
         const double totalBeats=p.length();

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "../Source/ProjectIO.h"
+#include "../Source/ExportSupport.h"
+#include "../Source/SongStructures.h"
 #include <iostream>
 #include <set>
 #include <stdexcept>
@@ -13,6 +15,24 @@ int main(int argc,char** argv){try{
     if(argc==3&&(juce::String(argv[1])=="--ai-models-test"||juce::String(argv[1])=="--ai-models-cancel"))return runAiModelsTest(argv[2],juce::String(argv[1])=="--ai-models-cancel");
     if(argc==3&&(juce::String(argv[1])=="--ai-http-test"||juce::String(argv[1])=="--ai-http-cancel"))return runAiHttpTest(argv[2],juce::String(argv[1])=="--ai-http-cancel");
     runImprovementIOTests();runAiTests();runStudioIOTests();
+    // Saved, opened again and exported: the same MIDI file, whatever the style and the variation between sections; and the song as written comes back from the file too.
+    for(int genre=0;genre<fga::numGenres;++genre){
+        auto p=fga::newProject(genre);p.addPartTrack(1);p.addPartTrack(2);p.settings.variation=genre%5;fga::generate(p,fga::Scope::song,0,0,4242u+(unsigned)genre);p.aiRequests={{"2026-01-01 10:00","Ollama","qwen3:8b","una frase \"tra virgolette\"\nsu due righe"}};
+        fga::Project back;check(fga::projectFromJson(juce::JSON::parse(juce::JSON::toString(fga::projectJson(p),false,17)),back).wasOk(),"a generated song opens again");
+        check(fga::midiFile(back)==fga::midiFile(p),"saved, opened and exported: the same MIDI file");
+        check(back.settings.variation==p.settings.variation&&back.aiRequests.size()==1&&back.aiRequests[0].prompt==p.aiRequests[0].prompt,"variation and requests are saved with the project");
+        for(auto* q:{&p,&back}){q->settings.variation=2;fga::applyVariation(*q);}
+        check(fga::midiFile(back)==fga::midiFile(p),"the song as written comes back from a saved file as well");
+    }
+    {   // The MIDI file says what it is, and a structure goes from one song to another through its file.
+        auto p=fga::newProject(2);p.settings.bpm=121.5;p.normalise();const auto bytes=fga::midiFile(p);const std::string file(bytes.begin(),bytes.end());
+        check(file.find("Genre: "+fga::genres()[2]+" | Tempo: 121.5 BPM | Key: ")!=std::string::npos&&file.find("Chords: "+fga::chordNames(fga::resolveSectionHarmony(p,0))[0])!=std::string::npos,"genre, tempo, key and the chords of each section are written in the MIDI file");
+        const auto text=fga::exportArrangementText(p);check(text.contains(juce::String(fga::genres()[2]))&&text.contains(" bars / battute)"),"the arrangement sheet lists genre, bars and chords");
+        juce::TemporaryFile temp;const auto folder=temp.getFile();p.sections[1].energy=3;p.sections[1].dropGap=2;check(fga::saveStructure(p,"My: form/1",folder)&&fga::savedStructures(folder).size()==1,"a structure is saved under a legal file name");
+        std::vector<fga::SongSection> form;check(fga::loadStructure(fga::savedStructures(folder)[0],form)&&form.size()==p.sections.size()&&form[1].energy==3&&form[1].dropGap==2&&form[1].name==p.sections[1].name,"a structure is read back as it was");
+        const auto kept=form.size();for(const auto* bad:{"{}","{\"format\":\"fase-groove-structure\",\"sections\":[]}","{\"format\":\"fase-groove-structure\",\"sections\":[{\"type\":9,\"bars\":8,\"name\":\"x\"}]}","{\"format\":\"fase-groove-structure\",\"sections\":[{\"type\":1,\"bars\":0,\"name\":\"x\"}]}"})check(!fga::readStructure(juce::JSON::parse(bad),form)&&form.size()==kept,"a damaged structure is refused");
+        folder.deleteRecursively();
+    }
     {
         // New playback semantics require schema 5 so older builds reject rather
         // than silently dropping offsets, loop phase or the effective take feel.
