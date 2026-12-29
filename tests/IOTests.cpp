@@ -17,11 +17,11 @@ int main(int argc,char** argv){try{
     runImprovementIOTests();runAiTests();runStudioIOTests();
     // Saved, opened again and exported: the same MIDI file, whatever the style and the variation between sections; and the song as written comes back from the file too.
     for(int genre=0;genre<fga::numGenres;++genre){
-        auto p=fga::newProject(genre);p.addPartTrack(1);p.addPartTrack(2);p.settings.variation=genre%5;fga::generate(p,fga::Scope::song,0,0,4242u+(unsigned)genre);p.aiRequests={{"2026-01-01 10:00","Ollama","qwen3:8b","una frase \"tra virgolette\"\nsu due righe"}};
+        auto p=fga::newProject(genre);p.addPartTrack(1);p.addPartTrack(2);p.settings.variation=genre%5;p.settings.partsClear=genre%3!=0;p.settings.variationOf={genre%4-1,-1,genre%6-1};fga::generate(p,fga::Scope::song,0,0,4242u+(unsigned)genre);const double drawn=p.settings.humanize;p.settings.humanize=genre%2?1:0;fga::applyGlobalFeel(p,fga::humanizeFeel);p.aiRequests={{"2026-01-01 10:00","Ollama","qwen3:8b","una frase \"tra virgolette\"\nsu due righe"}};
         fga::Project back;check(fga::projectFromJson(juce::JSON::parse(juce::JSON::toString(fga::projectJson(p),false,17)),back).wasOk(),"a generated song opens again");
         check(fga::midiFile(back)==fga::midiFile(p),"saved, opened and exported: the same MIDI file");
-        check(back.settings.variation==p.settings.variation&&back.aiRequests.size()==1&&back.aiRequests[0].prompt==p.aiRequests[0].prompt,"variation and requests are saved with the project");
-        for(auto* q:{&p,&back}){q->settings.variation=2;fga::applyVariation(*q);}
+        check(back.settings.partsClear==p.settings.partsClear&&back.settings.variationOf==p.settings.variationOf&&back.settings.variation==p.settings.variation&&back.aiRequests.size()==1&&back.aiRequests[0].prompt==p.aiRequests[0].prompt,"variation and requests are saved with the project");
+        for(auto* q:{&p,&back}){q->settings.variation=2;q->settings.variationOf={-1,-1,-1};q->settings.humanize=drawn;fga::applyGlobalFeel(*q,fga::humanizeFeel);}
         check(fga::midiFile(back)==fga::midiFile(p),"the song as written comes back from a saved file as well");
     }
     {   // The MIDI file says what it is, and a structure goes from one song to another through its file.

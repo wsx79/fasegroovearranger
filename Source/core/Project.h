@@ -68,8 +68,12 @@ struct Clip {
     // before that, so the same take is recognised whatever the neighbour has become since. Zero: the notes speak for themselves.
     std::uint64_t takeSource = 0;
     // VARIATION BETWEEN SECTIONS: the notes this clip was written with, when it is heard otherwise (shown: the print of what is heard; 0, it is heard as written).
-    struct Own {std::vector<Note> notes;VolumeAutomation bend;std::uint64_t shown=0;};
+    // The same for what KEEP THE PARTS CLEAR took out and for how FEEL plays it (feel: the FEEL it is heard at).
+    struct Own {std::vector<Note> notes;VolumeAutomation bend;std::uint64_t shown=0;double feel=-1;};
     Own own;
+    double feelWritten = -1;   // FEEL as it was when this take was written: a take is always written at the same FEEL, and played at the one you ask for
+    double feelAsked = -2;     // runtime only, while the take is being written: feel[2] as it stood
+    std::uint64_t made = 0;    // the print of the notes as the generator wrote them: anything else in the clip is yours
     bool stands = false;   // you asked for this take by itself: the variation leaves it alone until the track or the song is written again
     bool operator==(const Clip& o) const { return stringsStyleAtGeneration == o.stringsStyleAtGeneration && notes == o.notes && motifSeed == o.motifSeed && seed == o.seed && locked == o.locked && span == o.span && audioOffset == o.audioOffset && audioDuration == o.audioDuration && clipFadeIn == o.clipFadeIn && clipFadeOut == o.clipFadeOut && expression == o.expression && feel == o.feel && loopPhase == o.loopPhase && loopLength == o.loopLength && loopSource == o.loopSource && position == o.position && role == o.role && name == o.name; }
 };
@@ -191,6 +195,8 @@ struct Settings {
     bool targetEnabled = false;
     double targetSeconds = 0; // clock target; 0 or disabled leaves the arrangement unchanged
     bool keepForm = false; // a new song keeps these sections and their lengths
+    bool partsClear = true; // the voices of a chord give way where they would hold a semitone against the melody
+    std::array<int,3> variationOf {-1,-1,-1}; // the drums, the accompaniment and the lead on their own; -1 as the song
     int variation = 2; // how far a verse or a drop goes from the first of its kind: 0 nearly the same, 2 as the generator writes it, 4 another accompaniment
     double targetToleranceSeconds = 5; // ± seconds; 0 is an exact target and never rewrites the song
 };
@@ -345,6 +351,7 @@ void rememberMelody(Project&);   // before VOCALS PRESENT is turned on: keeps th
 void applyVariation(Project&);   // after a change of Settings::variation: the same song, its later sections closer to the first or further from it
 void setVocals(Project&,bool present,int phrase);   // VOCALS PRESENT and its phrases: the song with the singer, or without
 void applyGlobalFeel(Project&, unsigned parameters);
+void rememberFeel(Project&);   // the notes of a clip that does not say at which FEEL they were written are taken to be at the FEEL they have now
 bool rebuildClipLoop(Clip&, double duration);
 void normaliseExpression(Clip&, double length); // the clip's pedal, modulation and bend curves, cut where the clip (or its loop source) ends
 
@@ -414,6 +421,7 @@ void applyArticulation(Project&,int track,int clip);   // the track's VST articu
 bool setTrackArticulation(Project&,int track,int profile);
 void transpose(Clip&, int semitones);
 void quantise(Clip&, double grid, double strength = 1, double limit = 0);
+void quantiseAndHumanize(Clip&, double grid, std::uint32_t seed, double beats);   // in one gesture: on the grid, then as a hand would play it
 void humanize(Clip&, double amount, std::uint32_t seed, double beats);
 struct TimedEvent { double beat; int track, pitch, velocity, lane; int controller=-1; double audioOffset=-1,audioDuration=0,audioBeats=0,fadeIn=0,fadeOut=0;bool reverse=false; };
 std::vector<TimedEvent> events(const Project&, int onlyTrack = -1);

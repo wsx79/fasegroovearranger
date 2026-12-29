@@ -1,5 +1,24 @@
 # Novità — Fase Groove Arranger
 
+## 0.125.0
+
+FEEL suona le note invece di riscriverle, e il Lead ha sempre spazio.
+
+**Novità**
+
+- **FEEL ora è graduale e non cambia più le note.** A 0 % tutti stanno sulla griglia del groove. Salendo arrivano il tempo, la dinamica e il tocco di un musicista: accenti di frase, note vicine legate e salti staccati. Torni al valore di prima e il brano è identico. La cassa non si muove mai.
+- **Accordi sempre puliti sotto il Lead.** Piano e chitarra tolgono o accorciano le note che terrebbero un semitono contro la melodia. È attivo da subito e si toglie dal menu accanto a GENERA BRANO.
+- **Variazione separata per batteria, accompagnamento e Lead,** nello stesso menu. Ognuno può seguire il brano o avere il suo livello.
+- **Quantizza e umanizza** in un solo gesto, dal menu del clip o con **Maiusc+H**.
+
+**Correzioni**
+
+- **APPLICA su una sola sezione o su un solo clip lascia le note com’erano.** Prima, soprattutto nei build-up, poteva riscriverne una parte.
+- **FEEL non cancella più le note modificate a mano.** Le suona, senza riscriverle.
+- **Nei groove spezzati la cassa in levare ha un livello fisso.** Prima ogni colpo aveva una velocity diversa.
+
+I brani già salvati non cambiano finché non li rigeneri.
+
 ## 0.124.0
 
 Decidi tu quanto cambia il brano da una sezione all’altra, e le tue strutture passano da un progetto all’altro.

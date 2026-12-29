@@ -1,5 +1,24 @@
 # Changelog — Fase Groove Arranger
 
+## 0.125.0
+
+FEEL plays the notes instead of writing them again, and the lead always has room.
+
+**New**
+
+- **FEEL is now gradual and no longer changes the notes.** At 0 % everybody is on the grid of the groove. Going up brings a player’s timing, dynamics and touch: phrase accents, steps tied and leaps let go. Go back to the value you had and the song is identical. The kick never moves.
+- **Chords always clear of the lead.** Piano and guitar leave out or shorten the notes that would hold a semitone against the melody. It is on from the start, and you turn it off in the menu beside GENERATE SONG.
+- **Separate variation for drums, accompaniment and lead,** in the same menu. Each one can follow the song or have its own level.
+- **Quantize and humanize** in one gesture, from the clip menu or with **Shift+H**.
+
+**Fixes**
+
+- **APPLY on a single section or clip leaves the notes as they were.** Before, mostly in build-ups, it could write some of them again.
+- **FEEL no longer deletes the notes you edited by hand.** It plays them without writing them again.
+- **In broken grooves the off-beat kick has a fixed level.** Before, every hit had another velocity.
+
+Songs you have already saved do not change until you generate them again.
+
 ## 0.124.0
 
 You decide how much the song changes from one section to the next, and your structures go from project to project.

@@ -51,7 +51,7 @@ juce::String controlTip(const juce::String& key){
     if(key.equalsIgnoreCase("SWING"))return tr("Delays the off-beat 16ths for a shuffled, human feel");
     if(key.equalsIgnoreCase("GATE"))return tr("How long the chords ring: from short stabs to long chords");
     if(key.equalsIgnoreCase("VELOCITY"))return tr("How hard the notes are played");
-    if(key.equalsIgnoreCase("HUMANIZE"))return tr("Small timing and dynamics variations, like a real player");
+    if(key.equalsIgnoreCase("HUMANIZE"))return tr("How the notes are played: at 0 % on the grid of the groove, higher with a player's timing, dynamics and touch. The notes do not change");
     if(key.equalsIgnoreCase("DENSITY"))return tr("Random riffs only: from sparse stabs to busy chops");
     if(key.equalsIgnoreCase("TONE"))return tr("Brightness of the guide sound");
     if(key.equalsIgnoreCase("REVERB"))return tr("Reverb on the guide sound");

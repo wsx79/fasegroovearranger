@@ -705,7 +705,10 @@ void MainComponent::showGenerateMenu(){
     menu.addItem(8,tr("CHORDS FROM AUDIO"),audioTrack,false);menu.addItem(9,tr("SONG FORM FROM REFERENCE"),audioTrack,false);
     // How far a verse or a drop goes from the first of its kind; the middle is the song as it is written.
     menu.addSeparator();juce::PopupMenu variation,structure,remove;static constexpr const char* levels[]{"0 % - nearly the same","25 % - close","50 % - as written","75 % - further","100 % - far"};
-    for(int i=0;i<5;++i)variation.addItem(20+i,tr(levels[i]),!songJob,project.settings.variation==i);menu.addSubMenu(tr("VARIATION BETWEEN SECTIONS"),variation);
+    for(int i=0;i<5;++i)variation.addItem(20+i,tr(levels[i]),!songJob,project.settings.variation==i);variation.addSeparator();
+    static constexpr const char* groups[]{"Drums only","Accompaniment only","Lead only"};
+    for(int g=0;g<3;++g){juce::PopupMenu one;const int now=project.settings.variationOf[(size_t)g];one.addItem(40+g*10,tr("As the song"),!songJob,now<0);for(int i=0;i<5;++i)one.addItem(41+g*10+i,tr(levels[i]),!songJob,now==i);variation.addSubMenu(tr(groups[g]),one,true,nullptr,now>=0);}
+    menu.addSubMenu(tr("VARIATION BETWEEN SECTIONS"),variation);menu.addItem(29,tr("KEEP THE CHORDS CLEAR OF THE LEAD"),!songJob,project.settings.partsClear);
     structure.addItem(30,tr("KEEP THIS STRUCTURE IN NEW SONGS"),true,project.settings.keepForm);structure.addItem(31,tr("Save this structure..."));
     structure.addSectionHeader(tr("READY LENGTHS"));structure.addItem(32,tr("Radio")+" - 3:30",!songJob);structure.addItem(33,tr("Full song")+" - 6:00",!songJob);structure.addItem(34,tr("Extended")+" - 7:30",!songJob);
     const auto mine=savedStructures();if(!mine.isEmpty()){structure.addSectionHeader(tr("YOUR STRUCTURES"));for(int i=0;i<mine.size();++i){structure.addItem(100+i,mine[i].getFileNameWithoutExtension(),!songJob);remove.addItem(200+i,mine[i].getFileNameWithoutExtension());}structure.addSubMenu(tr("Delete"),remove);}
@@ -717,6 +720,8 @@ void MainComponent::showGenerateMenu(){
             if(id>=200)mine[id-200].moveToTrash();
             else if(id>=100)safe->layOutStructure(mine[id-100]);
             else if(id>=20&&id<25)safe->setVariation(id-20);
+            else if(id==29)safe->keepPartsClearOfMelody(!safe->project.settings.partsClear);
+            else if(id>=40&&id<70)safe->setVariation(id%10-1,(id-40)/10);
             else if(id==30){safe->checkpoint();safe->project.settings.keepForm=!safe->project.settings.keepForm;safe->changed(false);}
             else if(id==31)safe->askStructureName();
             else if(id>=32&&id<35)safe->layOutLength(id==32?210.:id==33?360.:450.);
@@ -727,10 +732,17 @@ void MainComponent::showGenerateMenu(){
             else safe->regenerate(Scope::clip,safe->page!=Page::instrument);
         });
 }
-void MainComponent::setVariation(int level){
-    if(editingRestricted()||songJob||level==project.settings.variation)return;instrumentPanel.flushRender();checkpoint();const auto before=project;project.settings.variation=level;applyVariation(project);
-    bool other=false;for(size_t t=0;t<project.tracks.size();++t)for(size_t c=0;c<project.tracks[t].clips.size();++c)other=other||!(project.tracks[t].clips[c].notes==before.tracks[t].clips[c].notes);
-    changed();if(instrumentIsOpen())instrumentPanel.rebuild();
+// The song as written, heard with the settings of now. True when something sounds different.
+bool MainComponent::layAgain(){
+    const auto before=project;applyVariation(project);bool other=false;for(size_t t=0;t<project.tracks.size();++t)for(size_t c=0;c<project.tracks[t].clips.size();++c)other=other||!(project.tracks[t].clips[c].notes==before.tracks[t].clips[c].notes);
+    changed();if(instrumentIsOpen())instrumentPanel.rebuild();return other;
+}
+void MainComponent::keepPartsClearOfMelody(bool keep){
+    if(editingRestricted()||songJob||keep==project.settings.partsClear)return;instrumentPanel.flushRender();checkpoint();project.settings.partsClear=keep;layAgain();
+    message(keep?"Piano and guitar chords leave out the notes that would clash with the Lead.":"The chords play in full again, as they were written.");
+}
+void MainComponent::setVariation(int level,int group){   // (group: drums, accompaniment or Lead alone; level -1: as the song)
+    int& now=group<0?project.settings.variation:project.settings.variationOf[(size_t)group];if(editingRestricted()||songJob||level==now)return;instrumentPanel.flushRender();checkpoint();now=level;const bool other=layAgain();
     if(!other){message("Nothing to change at this level: this song has no later verse or drop that can take it.");return;}
     message("Variation applied to the later sections. 50 % gives back the song as it was written.");
 }
@@ -1274,7 +1286,7 @@ bool MainComponent::keyPressed(const juce::KeyPress& k){
         if(code=='B'&&page==Page::arrangement){showSampleBrowser(!browserVisible);return true;}
         if(code=='C'){toggleMetronome();return true;}
         if(code=='L'){toggleLoop();return true;}
-        if(code=='H'&&(page==Page::arrangement||page==Page::editor)){if(page==Page::editor&&!piano.showActiveNotes)return true;checkpoint();humanize(clip(),.65,(std::uint32_t)juce::Random::getSystemRandom().nextInt(),clipLength());tidyNotes(clip(),clipLength());piano.clearSelection();changed();return true;}
+        if(code=='H'&&(page==Page::arrangement||page==Page::editor)){if(page==Page::editor&&!piano.showActiveNotes)return true;checkpoint();if(k.getModifiers().isShiftDown())quantiseAndHumanize(clip(),piano.grid,(std::uint32_t)juce::Random::getSystemRandom().nextInt(),clipLength());else humanize(clip(),.65,(std::uint32_t)juce::Random::getSystemRandom().nextInt(),clipLength());tidyNotes(clip(),clipLength());piano.clearSelection();changed();return true;}
         if(page==Page::arrangement&&(k==juce::KeyPress::deleteKey||k==juce::KeyPress::backspaceKey)){timelineCommand(6);return true;}
     }
     return false;

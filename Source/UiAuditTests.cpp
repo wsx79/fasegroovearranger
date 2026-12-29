@@ -644,12 +644,14 @@ return false;
         const auto text=[this]{return juce::JSON::toString(projectJson(project),false,17);};const auto midi=midiFile(project);bool ok=true;
         auto before=text();setVariation(0);ok=ok&&project.settings.variation==0&&midiFile(project)!=midi;undo(false);ok=ok&&before==text();
         setVariation(4);const bool changedMost=midiFile(project)!=midi;setVariation(2);ok=ok&&changedMost&&midiFile(project)==midi;
+        before=text();setVariation(0,0);ok=ok&&project.settings.variationOf[0]==0&&midiFile(project)!=midi;undo(false);ok=ok&&before==text();setVariation(4,2);setVariation(-1,2);ok=ok&&midiFile(project)==midi;
+        keepPartsClearOfMelody(false);ok=ok&&!project.settings.partsClear;keepPartsClearOfMelody(true);ok=ok&&midiFile(project)==midi;
         before=text();layOutLength(210);ok=ok&&project.settings.targetEnabled&&std::abs(project.secondsAt(project.length())-210)<12;undo(false);ok=ok&&before==text();
         juce::TemporaryFile temp;const auto kept=temp.getFile();auto form=newProject(7);ok=ok&&saveStructure(form,"Audit",kept)&&savedStructures(kept).size()==1;
         if(ok){layOutStructure(savedStructures(kept)[0]);ok=project.settings.keepForm&&project.sections.size()==form.sections.size();for(size_t i=0;ok&&i<form.sections.size();++i)ok=project.sections[i].type==form.sections[i].type&&project.sections[i].bars==form.sections[i].bars;undo(false);ok=ok&&before==text();}
         project.tracks[0].locked=true;const auto held=text();layOutLength(360);ok=ok&&held==text();kept.deleteRecursively();
         project=saved;undoStack=undos;redoStack=redos;dirty=previousDirty;selectedTrack=track;selectedSection=section;selectedClip=selected;audio.publish(project);refreshControls();
-        folder.getChildFile("generate-menu.txt").replaceWithText(ok?"PASS variation levels and back, ready length, saved structure, locks and one-step Undo":"FAIL variation or structures of the GENERATE menu");if(!ok)return false;
+        folder.getChildFile("generate-menu.txt").replaceWithText(ok?"PASS variation levels and back, of the song and of one group, chords clear of the lead, ready length, saved structure, locks and one-step Undo":"FAIL variation or structures of the GENERATE menu");if(!ok)return false;
     }
     {
         const auto savedProject=project;const auto savedUndo=undoStack,savedRedo=redoStack;const int oldTrack=selectedTrack,oldSection=selectedSection;const bool oldDirty=dirty;

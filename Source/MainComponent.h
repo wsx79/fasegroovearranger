@@ -319,7 +319,7 @@ public:
     std::shared_ptr<SongJob::Result> songChoice;size_t songChoiceNext=1;
     std::vector<SongPrint> recentSongs;   // the last songs GENERATE gave, so the next one is another song (this session only)
     void showGenerateMenu();
-    void setVariation(int level);
+    void setVariation(int level,int group=-1);void keepPartsClearOfMelody(bool keep);bool layAgain();
     void layOutLength(double seconds);   // the song on a form of about this length
     void layOutStructure(const juce::File& file);
     void askStructureName();

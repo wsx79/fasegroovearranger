@@ -30,7 +30,7 @@ della famiglia: scegli tonalità, accordi e groove, ascolti il brano con i suoni
 - [Esportazione](#4-esportare-midi-e-audio-nella-daw)
 - [Salvare e verificare i preset dei plugin](#salvare-e-verificare-i-preset-dei-plugin)
 
-La guida è aggiornata alla **0.124.0**. Le schermate accompagnano le procedure; alcune usano i nomi inglesi. L’icona **?** nell’app apre questa stessa guida, con ricerca, indice e immagini ingrandibili.
+La guida è aggiornata alla **0.125.0**. Le schermate accompagnano le procedure; alcune usano i nomi inglesi. L’icona **?** nell’app apre questa stessa guida, con ricerca, indice e immagini ingrandibili.
 
 La **0.57.0** scrive la melodia del Lead per genere: ritmi propri, frasi con motivo, risposta e cadenza, linee per grado, ribattute o a salti nell’equilibrio dello stile. La **0.56.0** fa suonare la band insieme (nel Latin il montuno del piano guida e chitarra e Lead rispondono nelle pause; nell’Afro chitarra e Lead si alternano per frase), dispone archi e chitarra attorno a Lead e basso, aggiunge SVILUPPA (risposte al tuo tema), profili di articolazione VST, la barra del percorso in ogni editor di plugin, i badge AUTO/TRIM, il mixer leggibile e le sorgenti cliccabili in Bus & Send. La **0.55.0** fa lavorare sul suono gli assistenti Mix e Mastering, non solo sui volumi: EQ per traccia, compressori inseriti dove mancano, mandate di riverbero e delay, sidechain della cassa e, sul master, EQ, compressore glue e limiter con lookahead che raggiunge il LUFS obiettivo sotto il tetto dBTP (ogni modifica selezionabile, confronto A/B e un solo Annulla). La **0.53.0** aggiunge il taglio delle clip dal bordo sinistro e legge il tempo salvato nei loop (ACID, Apple Loop, nome del file). La **0.52.0** ha permesso allo Studio di modificare stem e loop sulla timeline: tagli, velocità e guadagno si riflettono sulla clip. La **0.51.0** ha dato a pulsanti e potenziometri un aspetto hardware 3D e impedisce a potenziometri e fader di seguire la rotellina del mouse. La **0.50.0** ha portato il trascinamento fluido delle clip con SNAP on/off e griglie più fini, clip audio dai file trascinati con rilevamento di tempo e tonalità, l’Energia di sezione e una Durata obiettivo che costruisce il brano sulla lunghezza richiesta.
 
@@ -424,7 +424,7 @@ Il brano usa **4/4**: una battuta contiene quattro beat. L’indicazione nel tra
 | **Estensioni / Voicing** | Il colore degli accordi e la disposizione delle note del piano: Estensioni applica subito il cambiamento alle parti armoniche sbloccate. |
 | **DENSITÀ** | Da poche note a un groove più fitto. |
 | **SWING** | Sposta i sedicesimi alternati: da dritto a più shuffle. |
-| **FEEL / UMANIZZA** | Piccole differenze di tempo e dinamica. |
+| **FEEL / UMANIZZA** | Come sono suonate le note: a 0 % sulla griglia del groove, salendo con il tempo, la dinamica e il tocco di un musicista. Le note e la cassa non cambiano, e tornando al valore di prima il brano è identico. |
 
 Il **tempo** cambia subito la velocità di ascolto. Le altre scelte preparano la prossima generazione: le note che hai già scritto restano al loro posto finché non le applichi.
 
@@ -611,6 +611,7 @@ I progetti accettano fino a **256 MB** e **2 milioni di note** complessive; l’
 | **Ctrl/Cmd + A**, nell'editor | Seleziona le note del clip. |
 | **Delete / Backspace**, nell'editor | Elimina la selezione. |
 | **Home** | Cursore all'inizio. |
+| **H** | Umanizza il clip. **Maiusc + H** lo quantizza e umanizza in un solo gesto. |
 | **L** | Loop sì / no. **Ctrl/Cmd + L** mette in loop la selezione. |
 | **C** | Metronomo sì / no (solo in ascolto, mai nell'export). |
 | **B** | Browser dei campioni sì / no. |
@@ -700,6 +701,10 @@ Techno ed Electro House usano generatori dedicati per batteria, basso e lead. La
 **Struttura del brano.** Nel menu accanto a **GENERA BRANO**, **STRUTTURA DEL BRANO** offre tre durate pronte: **Radio** 3:30, **Brano intero** 6:00 e **Versione estesa** 7:30. Rifanno la forma con le note che hai già, come NUOVO ARRANGIAMENTO, e impostano la durata obiettivo. **Salva questa struttura...** conserva tipo, nome, battute ed energia delle sezioni: la ritrovi in ogni progetto sotto **LE TUE STRUTTURE**, senza accordi né note. Quando ne applichi una si attiva **TIENI QUESTA STRUTTURA NEI NUOVI BRANI**: GENERA BRANO scrive musica nuova lasciando sezioni e lunghezze come sono. Puoi attivarla anche su una forma costruita da te. Tracce e clip bloccate vanno prima sbloccate.
 
 **Variazione tra le sezioni.** Nello stesso menu scegli quanto strofe e drop successivi si allontanano dai primi. **50 %** è il brano come viene scritto. **25 %** fa riprendere alle sezioni successive la prima dello stesso tipo, accordi compresi, ma lascia all’ultimo drop le sue note; **0 %** riprende anche l’ultimo. La batteria tiene sempre la sua ultima frase, che porta alla sezione dopo. **75 %** dà alle sezioni successive un altro accompagnamento di piano e chitarra, **100 %** anche di basso, shaker e conga; melodia e cassa restano. Le parti che stonerebbero di un semitono con il resto non cambiano. Il brano scritto resta sempre nel progetto: tornando a 50 % lo ritrovi nota per nota. Una clip o una sezione rigenerata da sola resta come l’hai scelta, e i clip bloccati non cambiano.
+
+In fondo allo stesso elenco, **Solo batteria**, **Solo accompagnamento** e **Solo Lead** danno a ogni gruppo il suo livello; **Come il brano** lo riporta con gli altri. L’accompagnamento riprende gli accordi della prima sezione solo se il Lead ci sta sopra, e la cassa non cambia mai.
+
+**ACCORDI SEMPRE PULITI SOTTO IL LEAD** toglie o accorcia le note di piano e chitarra che terrebbero un semitono, o una nona minore, contro la melodia. Restano sempre almeno due note per accordo, e restano le sospensioni che si risolvono. È attivo nei brani nuovi; togli la spunta e gli accordi tornano completi. Le note scritte da te non vengono toccate.
 
 | Parte | Come usarla |
 |---|---|
