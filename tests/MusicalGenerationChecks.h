@@ -207,13 +207,13 @@ inline void verify(){
             for(int ti=0;ti<(int)song.tracks.size();++ti){if(ti==16||song.tracks[(size_t)ti].mute)continue;for(const auto& n:song.tracks[(size_t)ti].clips[s].notes)sum+=n.velocity/127.;}}return bars>0?sum/bars:0.;};
         const double verse=energy(Section::main),drop=energy(Section::drop);
         if(verse>0&&drop>0)check(drop>=1.03*verse,"every song's drop carries more played energy per bar than its verses, in every genre");
-        // and in density, not only in loudness: the drop strikes as many attacks a bar as the verses, or more (an attack:
+        // and in density, not only in loudness: the drop leads the verses by the song's declared target, without tolerance (an attack:
         // a part's onset on the 16th grid, every voice of a chord together)
         auto attacks=[&](Section type){double sum=0,bars=0;for(size_t s=0;s<song.sections.size();++s){if(song.sections[s].type!=type)continue;bars+=song.sections[s].bars;const double s0=song.sectionStart((int)s),s1=s0+song.sections[s].bars*4.;
             for(int ti=0;ti<(int)song.tracks.size();++ti){if(ti==16||song.tracks[(size_t)ti].mute)continue;std::set<long> on;const auto& t=song.tracks[(size_t)ti];
                 for(size_t ci=0;ci<t.clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes){const double b=at+n.start;if(b>=s0-1e-6&&b<s1-1e-6)on.insert(std::lround(b*4));}}sum+=(double)on.size();}}return bars>0?sum/bars:0.;};
         const double va=attacks(Section::main),da=attacks(Section::drop);
-        if(va>0&&da>0){check(da>=std::max(1.,songDropTarget(song)-.03)*va,"every song's drop strikes at least as many attacks a bar as its verses, on the finished parts");genreRatio+=da/va;++genreSongs;}}
+        if(va>0&&da>0){check(da>=songDropTarget(song)*va-1e-9,"every song's drop strikes at least as many attacks a bar as its verses, on the finished parts");genreRatio+=da/va;++genreSongs;}}
         if(genreSongs)check(genreRatio/genreSongs>=1.,"on average each genre's drops strike more attacks a bar than its verses");}
     // A phrase-ending stress can revoice the groove without moving
     // the kick. The next hook replies in the player's own vocabulary.
@@ -825,8 +825,8 @@ inline void verifyBand(){
     // attacks follow the style's own gesture instead of the full run.
     struct ReturnCase { Genre genre; unsigned seed; std::set<int> steps; };
     for(const auto& example:std::vector<ReturnCase>{
-            {Genre::soulful,831991,{0,6,8,11,14}}, {Genre::gospel,832004,{0,8,11,14}},
-            {Genre::neoSoul,831991,{0,10,14}}}){
+            {Genre::soulful,831991,{0,6,8,11,14}}, {Genre::gospel,831991,{0,3,4,8,10,12,14}},
+            {Genre::neoSoul,832010,{0,3,7,13,14}}}){
         auto song=newProject(int(example.genre));
         generate(song,Scope::song,0,0,example.seed);
         std::map<long,std::set<int>> bars;

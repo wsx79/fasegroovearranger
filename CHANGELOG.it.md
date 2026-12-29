@@ -1,5 +1,30 @@
 # Novità — Fase Groove Arranger
 
+## 0.126.0
+
+Ogni brano viene riletto un’ultima volta alla fine, e gli stili si distinguono meglio.
+
+**Novità**
+
+- **Chill, Gospel e Neo Soul hanno frasi loro di basso e piano.** Prima le prendevano da Deep House e Soulful. Il basso di ’90s Piano House ora salta il battere, come un basso d’organo.
+- **Anche nell’ultimo drop di Techno ed Electro House succede qualcosa, una volta sola.** La cassa si ferma per una battuta, i piatti o il basso per due, oppure resta il riff da solo. In ogni stile, che cosa succede e dove cambia di più da un brano all’altro.
+- **Build-up con una mano per volta davanti.** Se la rullata parte presto, cassa e charleston aspettano. Jackin’, Garage, Neo Soul, Chill, Afro e Latin hanno quattro modi di salire sulla loro batteria.
+
+**Musica**
+
+- **Il drop supera sempre le strofe,** di almeno il 3 % negli attacchi per battuta, in ogni stile. Prima Deep House e Chill potevano restare alla pari.
+- **Meno levare affollati.** Il controllo ora si fa sulle parti finite e vale anche in intro, build-up e outro.
+- **Ogni stile ha un minimo e un massimo per le sue strofe.** La strofa non perde più tante note da svuotare l’accompagnamento.
+- **In Chill e Neo Soul la strofa che torna suona più piena** della prima, quasi sempre.
+- **In Latin House il Lead e la chitarra stanno sulla clave anche nei drop,** non solo nelle strofe.
+- **Il build-up che annuncia il riff annuncia quello che senti nel drop.** Prima poteva suonarne una versione precedente.
+
+**Correzioni**
+
+- **I bend del Lead seguono sempre le sue note.** Dopo alcuni APPLICA potevano mancare o essere quelli di una melodia precedente.
+
+I brani già salvati non cambiano finché non li rigeneri.
+
 ## 0.125.0
 
 FEEL suona le note invece di riscriverle, e il Lead ha sempre spazio.

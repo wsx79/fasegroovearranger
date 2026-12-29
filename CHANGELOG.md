@@ -1,5 +1,30 @@
 # Changelog — Fase Groove Arranger
 
+## 0.126.0
+
+Every song is read once more at the end, and the styles are easier to tell apart.
+
+**New**
+
+- **Chill, Gospel and Neo Soul have their own bass and piano phrases.** They used to borrow them from Deep House and Soulful. The ’90s Piano House bass now skips the beat, like an organ bass.
+- **Something happens once in the last drop of Techno and Electro House too.** The kick stops for a bar, the hats or the bass for two, or the riff is left alone. In every style, what happens and where changes more from song to song.
+- **Build-ups with one hand leading at a time.** When the roll starts early, the kick and the hat wait. Jackin’, Garage, Neo Soul, Chill, Afro and Latin have four ways up on their own drums.
+
+**Music**
+
+- **The drop always leads the verses,** by at least 3% in attacks a bar, in every style. Deep House and Chill were allowed to stay level.
+- **Fewer crowded off-beats.** The check now runs on the finished parts and covers intros, build-ups and outros too.
+- **Each style has a minimum and a maximum for its verses.** The verse no longer loses so many notes that the accompaniment thins out.
+- **In Chill and Neo Soul a verse that returns plays fuller** than the first, nearly always.
+- **In Latin House the lead and the guitar stay on the clave in the drops too,** not only in the verses.
+- **The build-up that announces the riff announces the one you hear in the drop.** Before, it could play an earlier version of it.
+
+**Fixes**
+
+- **The lead’s bends always follow its notes.** After some APPLY operations they could be missing or belong to an earlier version of the melody.
+
+Songs you have already saved do not change until you generate them again.
+
 ## 0.125.0
 
 FEEL plays the notes instead of writing them again, and the lead always has room.

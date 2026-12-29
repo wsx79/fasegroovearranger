@@ -158,3 +158,30 @@ Version 0.31.13 exposes the shared `bandChord` adapter to piano-roll guitar inse
 Version 0.31.14 defers startup construction behind a branded splash and project opening behind a loading overlay; asynchronous plugin counters drive restoration progress. Studio observes audition completion, persists display/audition preferences independently of project state and resets floating size on reopening. Generated body sections develop by body ordinal through bounded velocity lifts and support/percussion phrase gates, excluding kick/bass velocity changes, user patterns and locked clips. `--development-audit` compares equal early/late excerpts across all 13 styles with sampled original automation and raw headroom measurements.
 
 Linux JUCE 8 event dispatch uses frame-local callback snapshots and checks registration identity immediately before invoking each callback. This prevents ready FD callbacks from targeting a destroyed VST3 RunLoop after an earlier message replaced plugins, including nested dispatch in native evidence tests. The version-checked configure adaptation lives in `cmake/LinuxEventLoop.cmake`; the real FD regression runs through `--event-loop-audit`. Legacy-host checks await both deferred project opening and all plugin callbacks before inspecting instances or pressing Play.
+
+## The order of composition (0.126.0)
+
+One generation writes its takes in a fixed order (`writeTakes` in `Source/core/Project.cpp`). Each stage may read everything written before it
+and nothing after it.
+
+1. **Engines and played phrases:** the parts as each player would play them alone. The band styles have phrases of their own.
+2. **Form:** crashes, transitions, build-ups, the drummers' passes.
+3. **Band** (`bandPasses`): theme, answers, interlock, verse rhyme, moment of the last drop.
+4. **Listening** (`bandListens`): bass, hands and guitar read the finished lead. It ends with the contract below.
+5. **Drums:** ghost notes, one drummer, steady kick, percussion that breathes.
+6. **Balance:** the electronic styles' moment, then the drop against the verses, on the finished parts. The hands of the verse let go first; at their
+   minimum, the soft snare touches do. The added parts (sub, counter-melody) are written here, on the bass and the lead that stay.
+7. **Bends** (`leadBends`): read from the finished lead alone. They are never cached, so they cannot be older than their notes.
+
+The contract is kept by `lastReading`, `liftPreview` and `claveLead`, after every pass that adds a stroke to the band:
+
+| Promise | Limit | Declared exceptions |
+| --- | --- | --- |
+| Interlock | `GenreGrammar::interlock` parts on an off-beat (two; three in Afro and Latin), in every section | one more on the song's accents and on the pushes over the bar line; held chords, the theme and the moment stay |
+| Verse budget | `verseMost` strokes in a bar; thinning stops at `verseLeast` on average | accents, theme, held chords |
+| Rhyme | the bar that closes a phrase strikes where its first bar did | bars that say the theme, strokes of the turn, a bar that is another figure |
+| Clave | Latin lead and guitar never a 16th beside a stroke the rim plays | sections where the rim states no clave |
+| Drop | `SongIdentity::dropTarget` attacks a bar against the verses, without tolerance | none |
+
+The interlock never goes below two parts: with one, the part that keeps the off-beat would depend on which take was written last. The kick keeps its
+velocity in every style. Both are choices, not gaps. `CompositionTests` measures each promise on finished songs.

@@ -410,7 +410,10 @@ void tidyNotes(Clip&, double beats);
 // are replaced by others they go. A bend curve drawn by the user is never touched.
 void bendsFollowNotes(Clip&, const std::vector<Note>& before);
 void clearGeneratedBends(Clip&);
+std::pair<int,int> lastDropMoment(const Project&);   // what the last drop does once, and in which of its bars (0 and -1: nothing); from 10 up, the machines' own
+double verseRhyming(const Project&,int section,int track);   // how much of a verse's closing bars rhymes with the opening ones, outside the theme and the turn
 double songDropTarget(const Project&);   // the song plan's drop target: attacks a bar of the drops against the verses
+std::pair<int,double> verseBudget(int genre);   // the strokes a bar of the lead, the keys, the guitar and the pad in a verse: the most of any bar, the least on average
 // the song's character (0 driving, 1 aggressive, 2 relaxed, 3 syncopated, 4 minimal, 5 elegant), drawn from its seed and genre,
 // and the 16ths of the bar its band leans on (bit 0 is the downbeat)
 int songCharacterIndex(const Project&);
