@@ -96,6 +96,26 @@ static void energy(){
         std::lock_guard<std::mutex> lock(door);if(bars[0]>0&&bars[1]>0){++songs;more+=sum[1]/bars[1]>sum[0]/bars[0];}});
     std::cout<<"ENERGY the drops are fuller than the verses in "<<more<<" of "<<songs<<" songs\n";require(more*20>=songs*19,"the drop is fuller than the verse");
 }
+// EVERYBODY IN TUNE (InTune.h): in the song, and above all when a part is written again by itself and arrives among parts that cannot move. Semitones and ninths between two players, a quarter of a beat or
+// more together, counted for a whole song; then the colours of the chords; then the verses, where somebody has to be there after eight bars of bass and drums.
+static int rubs(const Project& p){
+    struct Sound{double from,to;int pitch,track;};std::vector<Sound> all;for(int ti:{0,2,3,(int)leadTrack}){const auto& t=p.tracks[(size_t)ti];if(t.mute)continue;for(size_t ci=0;ci<t.clips.size();++ci){const double at=p.clipStart(ti,(int)ci);for(const auto& n:t.clips[ci].notes)if(!n.articulationKey)all.push_back({at+n.start,at+n.start+n.length,n.pitch,ti});}}
+    std::stable_sort(all.begin(),all.end(),[](const Sound& a,const Sound& b){return a.from<b.from;});int count=0;
+    for(size_t i=0;i<all.size();++i)for(size_t j=i+1;j<all.size()&&all[j].from<all[i].to;++j){const int d=std::abs(all[i].pitch-all[j].pitch);if((d==1||d==13)&&all[i].track!=all[j].track&&std::min(all[i].to,all[j].to)-all[j].from>=.25)++count;}
+    return count;
+}
+static void tune(){
+    const auto sour=[](const std::string& name){return name.find("maj7sus")!=std::string::npos||name.find("maj9sus")!=std::string::npos||name.find("(maj7")!=std::string::npos;};
+    inParallel(numGenres,[&](int g){if(isElectronicGenre(g))return;const auto base=newProject(g).settings;for(int scale=0;scale<13;++scale)for(int extension:{1,2,3,4,6,8,9,10}){auto s=base;s.scale=scale;s.extension=extension;s.chordCount=8;s.freeChords.fill(-1);
+        for(size_t i=0;i<s.degrees.size();++i)s.degrees[i]=(int)(i%7);for(const auto& name:chordNames(s))require(!sour(name),"no sour colour in the chords: "+name+", style "+std::to_string(g)+", scale "+std::to_string(scale)+", colour "+std::to_string(extension));}});
+    int written=0,again=0,songs=0,naked=0,worst=0;inParallel(numGenres*2,[&](int i){const int g=i%numGenres;auto p=song(g,(unsigned)(i*49979687+5));const int one=rubs(p);
+        for(size_t si=0;si<p.sections.size();++si)for(const auto& name:chordNames(resolveSectionHarmony(p,(int)si)))require(!sour(name),"no sour colour in the chords: "+name);
+        int run=0,longest=0;for(size_t si=0;si<p.sections.size();++si){const auto& sec=p.sections[si];if(!body(sec.type)){run=0;continue;}for(int b=0;b+4<=sec.bars;b+=4){int there=0;for(int ti:{0,2,3,(int)leadTrack}){const auto& notes=p.tracks[(size_t)ti].clips[si].notes;there+=std::any_of(notes.begin(),notes.end(),[&](const Note& n){return n.start<b*4+15.9&&n.start+n.length>b*4+.3;});}run=there>1?0:run+4;longest=std::max(longest,run);}}
+        auto q=p;for(int ti:{0,3,2,(int)leadTrack})generate(q,Scope::track,ti,0,(unsigned)(i*7919+ti*131+1));const int two=rubs(q);
+        std::lock_guard<std::mutex> lock(door);++songs;written+=one;again+=two;if(g!=(int)Genre::techno&&g!=(int)Genre::electroHouse){naked+=longest>12;worst=std::max(worst,longest);}});
+    std::cout<<"TUNE semitones between two players, in a song "<<(double)written/songs<<", with every part written again by itself "<<(double)again/songs<<"; bass and drums with one player or none: at most "<<worst<<" bars, over twelve in "<<naked<<" songs\n";
+    require(written<=songs*3,"a song is in tune");require(again<=songs*4,"a part written again by itself is in tune with the others");require(naked*6<=songs&&worst<=24,"somebody comes in over the bass and the drums");
+}
 int main(int argc,char** argv){try{const std::string part=argc>1?argv[1]:"";
-    if(part.empty()||part=="--roles"){roles();energy();}if(part.empty()||part=="--variety")variety();if(part.empty()||part=="--keeps")keeps();
+    if(part.empty()||part=="--roles"){roles();energy();}if(part.empty()||part=="--variety")variety();if(part.empty()||part=="--keeps")keeps();if(part.empty()||part=="--tune")tune();
     std::cout<<"Role checks passed\n";return 0;}catch(const std::exception& e){std::cerr<<"FAILED: "<<e.what()<<"\n";return 1;}}

@@ -1,5 +1,24 @@
 # Novità — Fase Groove Arranger
 
+## 0.128.0
+
+Il brano suona intonato: accordi più puliti, e ogni parte ascolta le altre.
+
+**Correzioni**
+
+- **Una parte rigenerata da sola ora ascolta quelle che restano.** Era la causa principale delle stonature: dopo **RIGENERA TRACCIA** o **RIGENERA CLIP** piano, chitarra, archi e lead potevano restare a un semitono l’uno dall’altro. Ora la parte nuova si sposta sulla nota libera più vicina, e le altre non cambiano. Restano i ritardi brevi che si risolvono subito.
+- **Via gli accordi aspri.** L’accordo sospeso con la settima maggiore non esce più, nemmeno quello minore con la settima maggiore. Il 7(#9) resta solo sull’accordo che riporta a casa, non su tutto il giro. L’undicesima aumentata resta in Neo Soul, e altrove solo sull’accordo di casa se la scala la prevede.
+- **Niente più due corde a un semitono** tenute per una battuta da chitarra o archi.
+- **Il basso non tiene più una nota di passaggio sotto l’accordo.** Le note cromatiche restano brevi; quelle lunghe stanno sull’accordo.
+- **Gli accordi hanno la terza.** Se nessuno la suona, la mano che tiene l’accordo la aggiunge dove c’è posto, e si capisce se è maggiore o minore.
+
+**Musica**
+
+- **La band suona un po’ più insieme.** Piano e chitarra cadono meno spesso un sedicesimo accanto al basso o alla melodia, dove sembrano un errore. Si nota di più sulla chitarra.
+- **Le strofe non restano vuote troppo a lungo.** Basso e batteria da soli, o con un solo strumento, durano di solito al massimo otto o dodici battute, in qualche brano fino a venti; prima potevano arrivare a trentadue. Poi qualcuno entra con una parte semplice e si toglie quando tornano gli altri. In Electro l’attesa è più lunga, e la Techno resta spoglia come prima.
+
+I brani già salvati non cambiano finché non li rigeneri. Se il lead suona sul tuo plugin, tieni il suo pitch bend a **2 semitoni**: con un valore più alto portamenti e vibrato sembrano stonati.
+
 ## 0.127.0
 
 Revisione profonda della musica: ogni brano decide chi guida, chi accompagna e chi tace.

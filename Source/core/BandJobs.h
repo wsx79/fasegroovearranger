@@ -322,6 +322,20 @@ static void asBusyAs(BandPlayer& x,char job,double density){
             if(next-at>=.95&&dice(k,0x510e527fU)<more)for(size_t j=i;j<e;++j){auto n=x.out[j];n.start+=.5;n.length=std::min(n.length,.2);n.velocity=std::max(1,n.velocity-12);out.push_back(n);for(auto& o:out)if(o.pitch==n.pitch&&o.start<n.start-.3&&o.start+o.length>n.start-.02)o.length=n.start-o.start-.03;}i=e;}}
     x.out=std::move(out);
 }
+// THEY PLAY TOGETHER: a chord a 16th beside the stroke of the bass or of the melody is neither with them nor an answer to them, it is a smudge. Place by place of the two-bar figure, and the same
+// for the whole section so that a riff stays a riff, the hand puts its stroke on theirs. What falls on a beat does not move, nor does a stroke leave its bar, or land beside another of its own.
+static void onTheirAccents(BandPlayer& x,const std::vector<std::vector<SoundingNote>>& others){
+    if(x.out.empty())return;const auto stepOf=[](double b){return gridStep(b);};std::vector<std::set<long>> heard;
+    for(const auto& line:others){std::set<long> on;for(const auto& n:line)if(n.from>=x.at-.1&&n.from<x.at+x.len-.1)on.insert(stepOf(n.from-x.at));if(on.size()>4&&(double)on.size()<x.len*2.5)heard.push_back(std::move(on));}   // (a running line is a texture, not an accent)
+    if(heard.empty())return;std::array<std::vector<size_t>,32> figure;for(size_t i=0;i<x.out.size();++i){const long k=stepOf(x.out[i].start);if(k>=0)figure[(size_t)(k%32)].push_back(i);}
+    std::array<bool,32> struck{};for(size_t q=0;q<32;++q)struck[q]=!figure[q].empty();
+    const auto fits=[&](size_t q,int by){double sum=0;std::set<long> places;for(size_t i:figure[q])places.insert(stepOf(x.out[i].start));for(long k:places)for(const auto& on:heard)sum+=on.count(k+by)?1.:on.count(k+by-1)||on.count(k+by+1)?-.7:0.;return sum/(double)places.size();};
+    for(size_t q=1;q<32;++q){if(!struck[q]||q%4==0)continue;const double stay=fits(q,0);int best=0;double most=stay+.45;
+        for(int by:{-1,1}){const int to=(int)q+by;if(to/16!=(int)q/16||to<0||to>31||struck[(size_t)to]||(to+by>=0&&to+by<32&&struck[(size_t)(to+by)]))continue;const double there=fits(q,by);if(there>most){most=there;best=by;}}
+        if(!best)continue;const size_t to=(size_t)((int)q+best);const double move=x.time((int)to%16)-x.time((int)q%16)+(double)((int)to/16-(int)q/16)*4.;for(size_t i:figure[q])x.out[i].start+=move;figure[to]=std::move(figure[q]);figure[q].clear();struck[to]=true;struck[q]=false;}
+    std::stable_sort(x.out.begin(),x.out.end(),[](const Note& a,const Note& b){return a.start<b.start;});
+    for(size_t i=0;i<x.out.size();++i)for(size_t j=i+1;j<x.out.size()&&x.out[j].start<x.out[i].start+x.out[i].length;++j)if(x.out[j].pitch==x.out[i].pitch&&x.out[j].start>x.out[i].start+.1){x.out[i].length=std::max(.1,x.out[j].start-x.out[i].start-.03);break;}
+}
 // A bass note struck off the beat lets go where a kick on all four falls: the two do not sound at once.
 static void underKick(const Project& p,double at,std::vector<Note>& notes){
     std::vector<double> kicks;for(const auto& k:soundingNotes(p,4))kicks.push_back(k.from);std::sort(kicks.begin(),kicks.end());const auto struck=[&](double b){const auto k=std::lower_bound(kicks.begin(),kicks.end(),b-.06);return k!=kicks.end()&&*k<b+.06;};
@@ -340,6 +354,35 @@ static void clearOf(const Project& p,int ti,int si,double at,double len,std::vec
         for(int d:{-1,1,-2,2,-3,3,-4,4,-5,5})if(const int q=n.pitch+d;inChord(ch,pitchClass(q-ch.rootPc))&&!taken(q)&&leans(from,to,q)<.1){best=q;break;}
         if(best>0){n.pitch=best;kept.push_back(n);}else if(beside<2)kept.push_back(n);}
     notes=std::move(kept);
+}
+// SOMEBODY IS THERE. Every player may be silent, and now and then all of them were: the bass, the drums and one guitar for thirty-two bars. A bare groove is a place to breathe for eight bars (four if
+// there is nothing at all over the bass); after that one of those who were waiting comes in with the plainest part he has, a chord held or struck and left, and goes as soon as the others are back.
+// Read on the finished parts, section after section, so the same player comes in when his part is written again by itself. Techno lives on that emptiness; Electro takes twice the time.
+static void somebodyThere(Project& p,const std::array<std::vector<double>,4>& loudness,const std::function<bool(int,int)>& mine){
+    const auto g=styleOf(p);if(!p.settings.producer||g==Genre::techno||(int)p.tracks.size()<=leadTrack)return;const int most=g==Genre::electroHouse?4:2;const auto style=houseStyle(p.settings.genre);
+    const auto plays=[&](int ti,int si,double from){const auto& t=p.tracks[(size_t)ti];if(t.mute||t.freeTimeline)return false;if(si>=(int)t.clips.size())return false;const auto& c=t.clips[(size_t)si];if(c.loopLength>0||c.audioOffset>=0)return true;
+        return std::any_of(c.notes.begin(),c.notes.end(),[&](const Note& n){return !n.articulationKey&&n.start<from+15.9&&n.start+n.length>from+.3;});};
+    for(int ti:{0,2,3,leadTrack})if(p.tracks[(size_t)ti].freeTimeline)return;
+    int bare=0,empty=0;for(int si=0;si<(int)p.sections.size();++si){const auto& sec=p.sections[(size_t)si];if((sec.type!=Section::main&&sec.type!=Section::drop)||sec.bars<4){bare=empty=0;continue;}
+        const int blocks=sec.bars/4;int from=-1;bool nobody=false;
+        const auto comesIn=[&](int first,int end){
+            const auto roll=mix(p.settings.seed^0x3c6ef372U^(std::uint32_t)si*0x9e3779b1U);static constexpr int waiting[][3]{{2,0,3},{0,2,3},{0,3,2},{2,3,0}};
+            for(int ti:waiting[(roll>>4)%4]){auto& t=p.tracks[(size_t)ti];if(!writtenByBand(p,ti)||si>=(int)t.clips.size()||!mine(ti,si)||tuned(t)||(ti==2&&p.settings.stringsMode==0))continue;auto& c=t.clips[(size_t)si];if(!writable(c)||c.span>0||c.job<=0)continue;   // (a song from before the jobs stays as it was)
+                bool silent=true;for(int k=first;k<end;++k)silent=silent&&!plays(ti,si,k*16.);if(!silent)continue;const double at=p.sectionStart(si),len=sec.bars*4.,in=first*16.,out=std::min(end*16.,len-std::min((double)sec.dropGap,len));
+                char job=ti==2?'A':ti==3?jobIn(style.guitar,(roll>>7)%2?'A':'C'):jobIn(style.keys,(roll>>7)%3==0?'S':(roll>>7)%3==1?'H':'A');if(job=='-'||job=='W')job=ti==3?'C':'S';
+                BandPlayer x{p,c,ti,si,at,len,lateBy(p,t,c),si<(int)loudness[(size_t)ti].size()&&loudness[(size_t)ti][(size_t)si]>0?std::clamp(loudness[(size_t)ti][(size_t)si]*.94,52.,86.):70.,activeHarmony(p,si),mix((c.motifSeed?c.motifSeed:p.settings.seed)^((std::uint32_t)ti*0x85ebca6bU)),{},{}};
+                const auto r=mix(x.take^((std::uint32_t)job*0x2545f491U)^0x44U);if(ti==0)keysAtWork(x,job,r,soundingNotes(p,leadTrack),p.settings.genre);else if(ti==3)guitarAtWork(x,job,r,soundingNotes(p,leadTrack));else padAtWork(x,job,r);
+                const int low=t.engine.rangeLow,high=std::min(t.engine.rangeHigh,ti==2?127:96);std::vector<Note> part;
+                for(auto n:x.out){if(n.start<in-.05||n.start>=out-.05){if(n.start<in&&n.start+n.length>in+1.&&ti==2){n.length-=in-n.start;n.start=in;}else continue;}n.length=std::min(n.length,out-n.start);while(n.pitch>high&&n.pitch-12>=low)n.pitch-=12;while(n.pitch<low&&n.pitch+12<=high)n.pitch+=12;
+                    if(p.settings.grooveEnabled){const int slot=((int)std::llround(n.start*4)%16+16)%16;n.start=std::max(0.,n.start+p.settings.grooveOffsets[(size_t)slot]);}part.push_back(n);}
+                if(part.empty())continue;clearOf(p,ti,si,at,len,part,{leadTrack,0,3},true);if(part.empty())continue;
+                c.notes.insert(c.notes.end(),part.begin(),part.end());inOrder(c.notes);tidyNotes(c,len);if(c.bandResult)c.bandResult=engineOutput(c.notes);return true;}
+            return false;};
+        for(int k=0;k<=blocks;++k){int there=2;if(k<blocks){there=0;for(int ti:{0,2,3,leadTrack})there+=plays(ti,si,k*16.);}
+            bool wait=there<=1;if(wait){++bare;empty=there?0:empty+1;wait=bare<=most&&empty<=1;if(!wait&&from<0)from=k;if(!wait)nobody=nobody||!there;}
+            if(!wait&&there<=1)continue;
+            if(from>=0){const bool alone=nobody&&comesIn(from,k)&&k-from>2;if(alone)comesIn(from+2,k);else if(!nobody)comesIn(from,k);from=-1;nobody=false;bare=empty=0;}   // (where there was nobody, a second one follows after eight bars)
+            if(there>1)bare=empty=0;}}
 }
 // Everybody at work, in the order they listen to each other: the melody, then the bass, the keys, the guitar, the pad. Only the takes this generation wrote.
 static void bandJobs(Project& p,Scope scope,int track,int section,int lastClip,const std::set<std::pair<int,int>>& given,bool baritone,bool soprano,const std::array<std::vector<double>,4>& loudness){
@@ -377,6 +420,7 @@ static void bandJobs(Project& p,Scope scope,int track,int section,int lastClip,c
             // (the same figure every time the section comes back; only the last drop, or another job, changes it)
             const auto r=mix(x.take^((std::uint32_t)job*0x2545f491U)^(type==Section::main?0x11U:type==Section::drop?0x22U:type==Section::breakdown?0x33U:type==Section::intro?0x11U:0x22U));
             if(now!='-'){if(ti==0)keysAtWork(x,now,r,tune,p.settings.genre);else if(ti==1)bassAtWork(x,job,r);else if(ti==3)guitarAtWork(x,job,r,tune);else padAtWork(x,job,r);asBusyAs(x,now,takeFeel(t.engine.density,c.feel[0],p.settings.density));if(x.out.empty())continue;
+                if((ti==0||ti==3)&&type!=Section::breakdown&&std::strchr("FPOSBCLUR",now)){std::vector<std::vector<SoundingNote>> with{soundingNotes(p,1),soundingNotes(p,leadTrack)};if(ti==3)with.push_back(soundingNotes(p,0));onTheirAccents(x,with);}
                 // (between the lowest and the highest note you have given the instrument)
                 const int low=t.engine.rangeLow,high=std::min(t.engine.rangeHigh,ti==0||ti==3?96:127);for(auto& n:x.out){while(n.pitch>high&&n.pitch-12>=low)n.pitch-=12;while(n.pitch<low&&n.pitch+12<=high)n.pitch+=12;}
                 if(ti==1&&type==Section::drop)for(auto& n:x.out)n.velocity=std::clamp((int)std::lround(n.velocity*1.15),1,112);   // (the line the lift announced arrives over it)
@@ -393,5 +437,6 @@ static void bandJobs(Project& p,Scope scope,int track,int section,int lastClip,c
         // (and whoever plays his own part hears that the melody is sung an octave lower, and that the others have changed theirs)
         if((ti==0||ti==2||ti==3)&&!isElectronicGenre(p.settings.genre))for(int ci=0;ci<(int)t.clips.size();++ci){auto& c=t.clips[(size_t)ci];if(c.job<=0||jobWith(p.settings,ti,p.sections[(size_t)std::clamp(p.sectionAtBeat(p.clipStart(ti,ci)+.01),0,(int)p.sections.size()-1)].type,jobOf(c))!='W'||!writable(c)||c.span>0||given.count({ti,ci})||!editableTake(p,scope,track,section,ti,ci,lastClip))continue;
             const int si=p.sectionAtBeat(p.clipStart(ti,ci)+.01);if(si<0)continue;inOrder(c.notes);if(ti==0)clearOf(p,ti,si,p.clipStart(ti,ci),p.clipLength(ti,ci),c.notes,{leadTrack},false);else if(ti==3)clearOf(p,ti,si,p.clipStart(ti,ci),p.clipLength(ti,ci),c.notes,{leadTrack,0},false);else clearOf(p,ti,si,p.clipStart(ti,ci),p.clipLength(ti,ci),c.notes,{leadTrack,0,3},false);}}
+    somebodyThere(p,loudness,[&](int ti,int ci){return !given.count({ti,ci})&&editableTake(p,scope,track,section,ti,ci,lastClip);});
     humanHand(p,[&](int ti,int ci){const auto& c=p.tracks[(size_t)ti].clips[(size_t)ci];return jobOf(c)!='W'&&!given.count({ti,ci})&&editableTake(p,scope,track,section,ti,ci,lastClip);},{0,3});   // (and the hands are somebody's: the same player the song has)
 }

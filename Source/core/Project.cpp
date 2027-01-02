@@ -71,6 +71,14 @@ bool sameHarmony(const Settings& a,const Settings& b){
 // Electronic genres and triad songs keep one colour.
 int slotExtension(const Settings& s,int slot){
     if(isElectronicGenre(s.genre))return -1;const size_t i=(size_t)std::clamp(slot,0,7);const int e=s.extension,free=s.freeChords[i],degree=s.degrees[i];
+    // What is sour is not a colour. A sus over a major seventh has a fourth and a seventh pulling apart and no third to rest on: that chord keeps its third and a ninth. A minor chord whose
+    // seventh is major plays the sixth, or its plain triad where the scale's sixth is flat. A song of #9 chords keeps the #9 for the chord that turns the cycle round. And the #11 is the colour
+    // of a Lydian tonic (and of Neo Soul): on any other major seventh a ninth says the same without leaning on the fifth.
+    if(e>0){const auto seventh=free>=0?sgk::buildChord(0,free>=24?3:free>=12?1:0,0,sgk::Extension::seventh):sgk::buildChord(s.key,s.scale,degree,sgk::Extension::seventh);const bool minorMajor=seventh.third==3&&seventh.seventh==11;
+        if(e==6&&seventh.third==4&&seventh.seventh==11)return 5;
+        if(minorMajor&&e!=5)return free<0&&sgk::buildChord(s.key,s.scale,degree,sgk::Extension::sixNine).sixth>=0?4:e==1?0:5;
+        if(e==10&&seventh.third==4&&seventh.seventh==10&&(slot==0||slot+1!=s.chordCount))return 2;
+        if(e==8&&seventh.third==4&&seventh.seventh==11&&(degree!=0||free>=0)&&(Genre)normaliseGenre(s.genre)!=Genre::neoSoul)return 2;}
     const bool lush=e==1||e==2||e==3||e==4||e==8||e==9,dance=e==5;if(!lush&&!dance)return -1;
     if(free>=24)return lush?9:-1;   // a dominant keeps its third (the build-up turns on it)
     if(free>=0||degree==0)return -1;
@@ -11044,6 +11052,7 @@ static void percussionBreathes(Project& p,Scope scope,int track,int section,int 
                 const int bar=(int)std::floor((at+n.start+.13-p.sectionStart(si))/4.);n.velocity=std::clamp((int)std::lround(n.velocity*breath[(size_t)((bar%8+8)%8)]),1,127);}}}
 }
 #include "BandJobs.h"
+#include "InTune.h"
 static void writeTakes(Project& p,Scope scope,int track,int section,std::uint32_t seed,int lastClip){
     AsWritten feel(p);
     // The band passes below touch only the clips this generation wrote (their notes changed):
@@ -11088,6 +11097,7 @@ static void writeTakes(Project& p,Scope scope,int track,int section,std::uint32_
         for(size_t i=0;i<body.size()&&i<c.notes.size();++i)if(body[i]<.5)c.notes[i].length=body[i];   // (a stab is as long as it was)
         const double end=p.clipLength(ti,ci);inOrder(c.notes);std::array<int,128> last;last.fill(-1);   // (no note is lost to it: a string struck again lets go of itself in time)
         for(size_t i=0;i<c.notes.size();++i){auto& n=c.notes[i];n.start=std::min(n.start,end-1./64.);n.length=std::min(n.length,end-n.start);auto& was=last[(size_t)n.pitch];if(was>=0){auto& before=c.notes[(size_t)was];if(n.start-before.start<1./64.)n.start=std::min(before.start+1./64.,end-1./128.);before.length=std::min(before.length,std::max(1./128.,n.start-before.start));}was=(int)i;}inOrder(c.notes);}
+    inTune(p,[&](int ti,int ci){return editableTake(p,scope,track,section,ti,ci,lastClip)&&!given.count({ti,ci});});   // the last word on the harmony: who arrives listens to who is there
     for(int ti:{0,1,2,3})if(ti<(int)p.tracks.size())for(int ci=0;ci<(int)p.tracks[(size_t)ti].clips.size();++ci)if(auto& c=p.tracks[(size_t)ti].clips[(size_t)ci];c.bandResult&&writable(c)&&editableTake(p,scope,track,section,ti,ci,lastClip))c.bandResult=engineOutput(c.notes);
     generateParts(p,scope,track,section,lastClip,&heard);   // the added parts, from the band as it is now: a new bass, piano or lead takes them along
     underTheVoice(p,scope,track,section,lastClip);
