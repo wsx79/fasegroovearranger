@@ -76,7 +76,7 @@ inline void verify(){
             applyInstrumentChange(q,2,false);check(q.tracks[2].clips[0].notes==take,"APPLY retains the explicit Strings take while the default is Off");
             q.settings.key=(q.settings.key+1)%12;applyInstrumentChange(q,0,true);check(!q.tracks[2].clips[0].notes.empty(),"harmony changes retain explicitly requested Strings");
             generate(q,Scope::song,0,0,64);check(q.tracks[2].clips[0].notes.empty(),"a new whole song still respects the Strings Off default");
-            q.settings.stringsMode=1;applyInstrumentChange(q,2,false);check(!q.tracks[2].clips[0].notes.empty(),"Strings Pad selection renders notes");
+            q.settings.stringsMode=1;applyInstrumentChange(q,2,false);check(std::any_of(q.tracks[2].clips.begin(),q.tracks[2].clips.end(),[](const Clip& c){return !c.notes.empty();}),"Strings Pad selection renders notes");   // (the strings may wait for the drop)
             q.settings.stringsMode=0;applyInstrumentChange(q,2,false);check(q.tracks[2].clips[0].notes.empty(),"changing the actual Strings style to Off clears its take");
         }
         auto p=newProject(genre);p.settings.randomAutomation=false;p.sections={{Section::main,8,"Review"},{Section::drop,8,"Reply"}};for(auto& t:p.tracks){t.clips.assign(2,{});t.engine.pattern=-1;t.engine.fillEvery=8;t.engine.variationEvery=8;t.engine.humanize=-1;t.engine.swing=-1;}p.normalise();generate(p);
@@ -104,7 +104,7 @@ inline void verify(){
         for(size_t i=0;i<original.notes.size();++i){const auto& a=original.notes[i];const auto& b=shifted.notes[i];check(b.pitch-a.pitch==offset,"MIDI ceiling handling preserves melodic contour");folded+=a.pitch+48>127;check(b.pitch>=0&&b.pitch<=127&&a.pitch%12==b.pitch%12,"combined octave controls preserve harmony at MIDI limits");}}
         check(folded>0,"octave fixture exercises the MIDI ceiling");}
     for(int genre:{technoGenre,electroHouseGenre})for(int track:{3,leadTrack}){
-        auto p=fixture(genre);p.sections[0].bars=8;p.sections[1].harmony.enabled=false;p.normalise();generate(p,Scope::track,track,0,0);const auto notes=p.tracks[(size_t)track].clips[0].notes;check(!notes.empty(),"electronic lane control fixture is audible");
+        auto p=fixture(genre);p.settings.producer=false;p.sections[0].bars=8;p.sections[1].harmony.enabled=false;p.normalise();generate(p,Scope::track,track,0,0);const auto notes=p.tracks[(size_t)track].clips[0].notes;check(!notes.empty(),"electronic lane control fixture is audible");
         for(const auto& n:notes)check(track==3?(n.lane==10||n.lane==11):(n.lane==0||n.lane==1),"electronic notes retain their actual instrumental roles");
         p.tracks[(size_t)track].engine.laneMute.fill(true);applyInstrumentChange(p,track,false);check(p.tracks[(size_t)track].clips[0].notes.empty(),"electronic guitar/lead respect lane mute controls");
         p.tracks[(size_t)track].engine.laneMute.fill(false);p.tracks[(size_t)track].engine.laneLevel.fill(0);applyInstrumentChange(p,track,false);check(p.tracks[(size_t)track].clips[0].notes.empty(),"electronic guitar/lead respect zero lane levels");

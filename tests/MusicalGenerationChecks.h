@@ -17,7 +17,7 @@ inline void verify(){
     // The sung hook passes through the band before the first drop. A wide
     // voicing must not pin the whole guitar call to one pitch.
     for(unsigned seed:{19791u,23151u,100321u}){
-        auto song=newProject(int(Genre::soulful));
+        auto song=samples::band(int(Genre::soulful));
         generate(song,Scope::song,0,0,seed);
         int drop=0;
         while(drop<int(song.sections.size())&&song.sections[drop].type!=Section::drop)++drop;
@@ -73,7 +73,7 @@ inline void verify(){
     // Keep the drop entry and develop its inner reply. These two songs
     // have opposite opening intervals and land on different accents.
     for(unsigned seed:{1124498u,126707u}){
-        auto song=newProject(int(Genre::soulful));
+        auto song=samples::band(int(Genre::soulful));
         generate(song,Scope::song,0,0,seed);
         std::vector<int> drops;
         for(int i=0;i<int(song.sections.size());++i)
@@ -107,7 +107,8 @@ inline void verify(){
         check(head==bar(drops.back(),0),"the opening call survives the return");
         check(answer.size()>=2&&head.size()>=2&&answer.front().first>head.front().first,
               "return leaves room between the bridge and its reply");
-        check((head[1].second-head[0].second)*(answer[1].second-answer[0].second)>0,
+        // (a tune says a note again as often as it goes to another: the reply may stay where the call moved, it does not go the other way)
+        check((head[1].second-head[0].second)*(answer[1].second-answer[0].second)>=0,
               "the developed reply carries the opening direction");
         const auto lead=song.tracks[leadTrack].clips;
         generate(song,Scope::track,leadTrack,0,0);
@@ -117,7 +118,7 @@ inline void verify(){
     {
         int same=0,other=0;
         for(unsigned i=0;i<40;++i){
-            auto song=newProject(int(Genre::soulful));
+            auto song=samples::band(int(Genre::soulful));
             generate(song,Scope::song,0,0,i*104807u+77u);
             std::vector<int> drops;
             for(int si=0;si<int(song.sections.size());++si)
@@ -141,7 +142,7 @@ inline void verify(){
     // Two different lead releases give the bass different reply rhythms.
     struct Reply {unsigned seed;int step,spacing;};
     for(const auto& example:{Reply{816657u,54,6},Reply{110866u,55,7}}){
-        auto song=newProject(deepHouseGenre);
+        auto song=samples::band(deepHouseGenre);
         generate(song,Scope::song,0,0,example.seed);
         int si=0;
         while(si<int(song.sections.size()) && song.sections[si].type!=Section::drop)++si;
@@ -170,7 +171,7 @@ inline void verify(){
     // A rolled chord crossing a quantisation boundary used to retrigger
     // every pitch within 10-12 ms in the closing bar of the phrase.
     for(const auto& example:{std::pair{Genre::pianoHouse,34},std::pair{Genre::soulful,36}}){
-        auto song=newProject(int(example.first));
+        auto song=samples::band(int(example.first));
         generate(song,Scope::song,0,0,19791u);
         const auto& keys=song.tracks[0].clips;
         const double start=4.*(example.second-1);
@@ -220,7 +221,7 @@ inline void verify(){
     for(const auto& item:std::vector<std::pair<Genre,std::vector<int>>>{
             {Genre::ukGarage,{211,214,216,222}},
             {Genre::pianoHouse,{208,210,212,214,216,220}}}){
-        auto song=newProject(int(item.first));
+        auto song=samples::band(int(item.first));
         generate(song,Scope::song,0,0,90001u);
         int si=0;
         if(item.first==Genre::pianoHouse){
@@ -242,11 +243,11 @@ inline void verify(){
     // THE SONG'S CHARACTER is written, not only played: in the same genre a minimal song strikes clearly fewer melodic attacks a bar
     // than a syncopated or driving one, every character is drawn, and APPLY gives every take back as it was generated
     {double few=0,many=0;int nFew=0,nMany=0;std::set<int> drawn;
-     for(unsigned seed=1;seed<=200;++seed){auto probe=newProject((int)Genre::jackinHouse);probe.settings.seed=seed*7717U;drawn.insert(songCharacterIndex(probe));}
-     for(int g=0;g<numGenres;++g)for(unsigned seed=1;seed<=60;++seed){auto probe=newProject(g);probe.settings.seed=seed*7717U;drawn.insert(songCharacterIndex(probe));}
+     for(unsigned seed=1;seed<=200;++seed){auto probe=samples::band((int)Genre::jackinHouse);probe.settings.seed=seed*7717U;drawn.insert(songCharacterIndex(probe));}
+     for(int g=0;g<numGenres;++g)for(unsigned seed=1;seed<=60;++seed){auto probe=samples::band(g);probe.settings.seed=seed*7717U;drawn.insert(songCharacterIndex(probe));}
      check(drawn.size()==6,"every character is drawn somewhere");
      for(int g:{(int)Genre::pianoHouse,(int)Genre::pianoJack,(int)Genre::ukGarage})for(int side=0;side<2;++side){int made=0;
-        for(unsigned seed=1;seed<=60&&made<4;++seed){auto song=newProject(g);song.settings.randomAutomation=false;song.settings.seed=seed*7717U;const int who=songCharacterIndex(song);if(side==0?who!=4:who!=0&&who!=3)continue;++made;
+        for(unsigned seed=1;seed<=60&&made<4;++seed){auto song=samples::band(g);song.settings.randomAutomation=false;song.settings.seed=seed*7717U;const int who=songCharacterIndex(song);if(side==0?who!=4:who!=0&&who!=3)continue;++made;
             generate(song,Scope::song,0,0,seed*7717U);double attacks=0,bars=0;for(const auto& sec:song.sections)if(sec.type==Section::main||sec.type==Section::drop)bars+=sec.bars;
             for(int ti:{0,1,3}){std::set<long> on;for(size_t ci=0;ci<song.tracks[(size_t)ti].clips.size();++ci){const double at=song.clipStart(ti,(int)ci);for(const auto& n:song.tracks[(size_t)ti].clips[ci].notes){const double b=at+n.start;const int si=song.sectionAtBeat(b+.03);
                 if(si>=0&&(song.sections[(size_t)si].type==Section::main||song.sections[(size_t)si].type==Section::drop))on.insert(std::lround(b*4));}}attacks+=(double)on.size();}
@@ -259,7 +260,7 @@ inline void verify(){
     // THE PIANIST AND THE LAST DROP: inside a bar the keys rarely strike the very same voicing twice running (they did a quarter of the
     // time), the electronic stab turns every fourth bar, and the last drop is never thinner than the first
     {double again=0,pairs=0,firstDrop=0,lastDrop=0;int grown=0,songs=0;
-     for(int g=0;g<numGenres;++g)for(unsigned seed:{7717U,15434U}){auto song=newProject(g);song.settings.randomAutomation=false;generate(song,Scope::song,0,0,seed);const bool machine=isElectronicGenre(g);
+     for(int g=0;g<numGenres;++g)for(unsigned seed:{7717U,15434U}){auto song=samples::band(g);song.settings.randomAutomation=false;generate(song,Scope::song,0,0,seed);const bool machine=isElectronicGenre(g);
         std::map<long,std::set<int>> struck;int turned=0,lines=0;
         for(size_t ci=0;ci<song.tracks[0].clips.size();++ci){const double at=song.clipStart(0,(int)ci);for(const auto& n:song.tracks[0].clips[ci].notes){const int si=song.sectionAtBeat(at+n.start+.03);
             if(si>=0&&(song.sections[(size_t)si].type==Section::main||song.sections[(size_t)si].type==Section::drop))struck[(long)std::floor((at+n.start)*4+.36)].insert(n.pitch);}}
@@ -278,7 +279,7 @@ inline void verifyBand(){
     // THE DRUMMER'S HAT: in the played styles the hats (closed and open) repeat the bar before them now and then, the way a
     // drummer does: neither a loop nor a new bar every time
     {double same=0,pairs=0;for(int g:{(int)Genre::soulful,deepHouseGenre,(int)Genre::gospel,(int)Genre::discoHouse,(int)Genre::neoSoul,(int)Genre::chill})for(unsigned seed:{7717U,15434U,23151U}){
-        auto song=newProject(g);generate(song,Scope::song,0,0,seed);std::map<long,std::set<int>> bars;
+        auto song=samples::band(g);generate(song,Scope::song,0,0,seed);std::map<long,std::set<int>> bars;
         for(int ti:{8,9})if(!song.tracks[(size_t)ti].mute)for(size_t ci=0;ci<song.tracks[(size_t)ti].clips.size();++ci){const auto type=song.sections[ci].type;if(type!=Section::main&&type!=Section::drop)continue;
             const long at=std::lround(song.clipStart(ti,(int)ci)/4);for(const auto& n:song.tracks[(size_t)ti].clips[ci].notes){const long k=(long)std::floor(n.start*4+.36);bars[(long)ci*1000+at+k/16].insert((int)(k%16)+(ti==9?16:0));}}
         for(auto it=bars.begin();it!=bars.end();++it){const auto next=std::next(it);if(next==bars.end()||next->first!=it->first+1)continue;++pairs;same+=it->second==next->second;}}
@@ -287,13 +288,13 @@ inline void verifyBand(){
     // THE OPENING IS THE SONG'S OWN: some songs start on the kick, others bring it in on a four-bar line over hats that keep the count (never
     // an empty bar, never a softer kick), and one lane regenerated alone lands on the same entrance. The snare of Neo Soul and Chill
     // keeps its backbeats and plays soft strokes between them
-    {int late=0,onOne=0,songs=0;for(int g=0;g<(int)genres().size();++g)for(unsigned seed:{1U,2U,3U,4U}){auto song=newProject(g);generate(song,Scope::song,0,0,104729U*seed+7919U*(unsigned)g);if(song.sections[0].type!=Section::intro)continue;++songs;
+    {int late=0,onOne=0,songs=0;for(int g=0;g<(int)genres().size();++g)for(unsigned seed:{1U,2U,3U,4U}){auto song=samples::band(g);generate(song,Scope::song,0,0,104729U*seed+7919U*(unsigned)g);if(song.sections[0].type!=Section::intro)continue;++songs;
         const auto& kick=song.tracks[4].clips[0].notes;check(!kick.empty(),"the kick is in the intro");double in=1e9;for(const auto& n:kick)in=std::min(in,n.start);const int bar=(int)std::floor((in+.1)/4);(bar?late:onOne)++;
         check(bar%4==0&&bar<song.sections[0].bars,"the kick comes in on a four-bar line");
         for(int b=0;b<bar;++b){int best=0;for(int ti=5;ti<16;++ti){int hits=0;for(const auto& n:song.tracks[(size_t)ti].clips[0].notes)hits+=n.start>=b*4-.1&&n.start<b*4+3.9;best=std::max(best,hits);}check(best>=3,"an opening without the kick keeps the count");}
         if(bar){auto again=song;generate(again,Scope::clip,4,0,0);double back=1e9;for(const auto& n:again.tracks[4].clips[0].notes)back=std::min(back,n.start);check(std::abs(back-in)<.1,"the kick regenerated alone comes in where the song has it");}}
      std::cout<<"OPENINGS kick from the one "<<onOne<<" later "<<late<<" of "<<songs<<'\n';check(late*8>=songs&&onOne*3>=songs,"openings differ from song to song");
-     for(int g:{(int)Genre::neoSoul,(int)Genre::chill}){int soft=0,back=0,bars=0;for(unsigned seed:{7717U,15434U}){auto song=newProject(g);generate(song,Scope::song,0,0,seed);
+     for(int g:{(int)Genre::neoSoul,(int)Genre::chill}){int soft=0,back=0,bars=0;for(unsigned seed:{7717U,15434U}){auto song=samples::band(g);generate(song,Scope::song,0,0,seed);
         for(size_t ci=0;ci<song.sections.size();++ci)if(song.sections[ci].type==Section::main||song.sections[ci].type==Section::drop){bars+=song.sections[ci].bars;for(const auto& n:song.tracks[5].clips[ci].notes)(n.velocity<72?soft:back)++;}}
         std::cout<<"SNARE g"<<g<<" soft a bar="<<soft/(double)bars<<" loud="<<back/(double)bars<<'\n';check(soft>bars*.5&&soft<bars*4,"the drummer's soft snare strokes sit between the backbeats");}}
     // ONE RECALL POLICY, measured after the whole pipeline on every song of the samples: at each recall (the head of
@@ -427,7 +428,7 @@ inline void verifyBand(){
             for(long q:hit){++all;const long st=(q%32+32)%32;if(clave.count(st))continue;for(int d:{-1,1})if(clave.count(((st+d)%32+32)%32)&&!hit.count(q+d)){++rub;break;}}}}
      check(all>0&&rub*10<=all,"Latin lead attacks rarely rub a 16th against the son clave (3-2 or 2-3)");}
     for(auto g:{Genre::afroHouse,Genre::latinHouse,Genre::deepHouse,Genre::chill,Genre::techno,Genre::electroHouse}){
-        auto song=newProject(int(g));
+        auto song=samples::band(int(g));
         generate(song,Scope::song,0,0,34150631u);
         if(g==Genre::techno||g==Genre::electroHouse)
             check(song.tracks[0].engine.pattern<0,"electronic keys use their own generator");
@@ -439,7 +440,7 @@ inline void verifyBand(){
     }
 
     {
-        auto song=newProject(int(Genre::soulful));
+        auto song=samples::band(int(Genre::soulful));
         generate(song,Scope::song,0,0,34255360);
         const auto snare=song.tracks[5].clips;
         const auto clap=song.tracks[6].clips;
@@ -467,7 +468,7 @@ inline void verifyBand(){
     {
         std::set<std::vector<int>> ideas;
         for(unsigned seed:{34255360u,34464818u}){
-            auto song=newProject(int(Genre::soulful));
+            auto song=samples::band(int(Genre::soulful));
             generate(song,Scope::song,0,0,seed);
             const auto bass=song.tracks[1].clips;
             const auto keys=song.tracks[0].clips;
@@ -499,7 +500,7 @@ inline void verifyBand(){
 
     // Keep the head of the hook across the drop, but allow a different cadence.
     for(int genre:{int(Genre::gospel),int(Genre::soulful)}){
-        auto song=newProject(genre);
+        auto song=samples::band(genre);
         generate(song,Scope::song,0,0,genre==int(Genre::gospel)?34150631:34255360);
         const auto clips=song.tracks[leadTrack].clips;
         auto barNotes=[&](int bar){
@@ -529,7 +530,7 @@ inline void verifyBand(){
     // The lead keeps its opening pair, then hands the phrase to the
     // repeated upper piano voice. The lower chord stays on its attack.
     for(int genre:{int(Genre::soulful),technoGenre,electroHouseGenre}){
-        auto song=newProject(genre);
+        auto song=samples::band(genre);
         generate(song,Scope::song,0,0,genre==int(Genre::soulful)?34255360:34150631);
         auto pitches=[&](int track,int bar,int step){
             std::set<int> result;
@@ -561,7 +562,7 @@ inline void verifyBand(){
     }
 
     {
-        auto song=newProject(int(Genre::soulful));
+        auto song=samples::band(int(Genre::soulful));
         generate(song,Scope::song,0,0,832002);
         std::map<int,std::array<std::set<int>,2>> bars;   // (the chord on the third beat and the one an 8th after it)
         for(int i=0;i<int(song.tracks[0].clips.size());++i)
@@ -580,7 +581,7 @@ inline void verifyBand(){
 
     // when the drop returns the guitar is back within its first phrase, not eight bars later
     for(const auto genre:{Genre::jackinHouse,Genre::afroHouse,Genre::latinHouse}){
-        auto song=newProject(int(genre));
+        auto song=samples::band(int(genre));
         generate(song,Scope::song,0,0,831991);
         const auto guitar=song.tracks[3].clips;
         int first=-1,opens=-1,drops=0;
@@ -596,9 +597,9 @@ inline void verifyBand(){
     }
     {
         // (how many leaps there are to link depends on the chords of the song: read over several songs, not at one note of one of them)
-        int linked=0;auto song=newProject(latinHouseGenre);
+        int linked=0;auto song=samples::band(latinHouseGenre);
         for(unsigned seed:{2u,4u,10u,831991u}){
-            song=newProject(latinHouseGenre);generate(song,Scope::song,0,0,seed);
+            song=samples::band(latinHouseGenre);generate(song,Scope::song,0,0,seed);
             for(int i=0;i<int(song.sections.size());++i){
                 if(song.sections[i].type!=Section::drop||song.sections[i].bars<16)continue;
                 const auto& notes=song.tracks[1].clips[i].notes;std::map<int,int> first;
@@ -617,7 +618,7 @@ inline void verifyBand(){
     }
 
     for(auto genre:{Genre::pianoJack,Genre::discoHouse,Genre::soulful,Genre::techno,Genre::electroHouse}){
-        auto song=newProject(int(genre));
+        auto song=samples::band(int(genre));
         generate(song,Scope::song,0,0,289733);
         const int sub=song.addPartTrack(1),counter=song.addPartTrack(2);
         check(sub>=0 && counter>=0,"integrated optional parts");
@@ -645,7 +646,7 @@ inline void verifyBand(){
     }
 
     for(int mode=0;mode<4;++mode){
-        auto song=newProject(int(Genre::soulful));
+        auto song=samples::band(int(Genre::soulful));
         song.settings.vocalsPresent=true;
         song.settings.vocalPhrase=mode;
         song.settings.vocalBars.assign(512,1);
@@ -693,7 +694,7 @@ inline void verifyBand(){
     }
 
     for(int genre:{technoGenre,electroHouseGenre}){
-        auto song=newProject(genre);
+        auto song=samples::band(genre);
         generate(song,Scope::song,0,0,289733);
         auto attacks=[&](int ti){
             std::set<int> steps;
@@ -732,7 +733,7 @@ inline void verifyBand(){
     }
 
     {
-        auto song=newProject(int(Genre::discoHouse));
+        auto song=samples::band(int(Genre::discoHouse));
         generate(song,Scope::song,0,0,831991);
         // The bass answers the keys between the offbeat and beat two, bar after bar.
         auto hit=[&](int track,double beat){
@@ -749,7 +750,7 @@ inline void verifyBand(){
             answers+=hit(4,bar) && hit(1,bar) && hit(0,bar+.5) && !hit(1,bar+.5)
                      && hit(1,bar+.75) && hit(1,bar+1.);
         check(answers>=4,"disco bass answers keys and rejoins kick");
-        auto space=newProject(int(Genre::discoHouse));
+        auto space=samples::band(int(Genre::discoHouse));
         space.settings.vocalsPresent=true;
         generate(space,Scope::song,0,0,831991);
         for(int ti:{1,4,5})
@@ -764,7 +765,7 @@ inline void verifyBand(){
         {Genre::jackinHouse,289733,54,0,3,2},
         {Genre::pianoJack,831991,146,0,3,5},
         {Genre::discoHouse,831991,62,3,3,5}}){
-        auto song=newProject(int(ex.genre));
+        auto song=samples::band(int(ex.genre));
         generate(song,Scope::song,0,0,ex.seed);
         auto hit=[&](int track,int step){
             const auto& clips=song.tracks[track].clips;
@@ -786,7 +787,7 @@ inline void verifyBand(){
         {Genre::ukGarage,474883,52},
         {Genre::ninetiesHouse,831991,50},
         {Genre::danceStabs,474883,60}}){
-        auto song=newProject(int(ex.genre));
+        auto song=samples::band(int(ex.genre));
         generate(song,Scope::song,0,0,ex.seed);
         const auto keys=song.tracks[0].clips;
         const double bar=(ex.bar-1)*4.;
@@ -806,9 +807,9 @@ inline void verifyBand(){
     // wherever the open hat takes an off-beat 8th, the closed one of two bars before steps aside: a 16th early in Garage and
     // Gospel, a 16th late in Neo Soul
     for(Genre genre:{Genre::ukGarage,Genre::neoSoul,Genre::gospel}){
-        int aside=0;auto song=newProject(int(genre));
+        int aside=0;auto song=samples::band(int(genre));
         for(unsigned seed:{831991U,4242U,7717U}){
-            song=newProject(int(genre));
+            song=samples::band(int(genre));
             generate(song,Scope::song,0,0,seed);
             std::set<long> hats[2];
             for(int lane=0;lane<2;++lane)for(int i=0;i<int(song.tracks[8+lane].clips.size());++i)
@@ -827,7 +828,7 @@ inline void verifyBand(){
     for(const auto& example:std::vector<ReturnCase>{
             {Genre::soulful,831991,{0,6,8,11,14}}, {Genre::gospel,831991,{0,3,4,8,10,12,14}},
             {Genre::neoSoul,832010,{0,3,7,13,14}}}){
-        auto song=newProject(int(example.genre));
+        auto song=samples::band(int(example.genre));
         generate(song,Scope::song,0,0,example.seed);
         std::map<long,std::set<int>> bars;
         const auto& clips=song.tracks[1].clips;
@@ -843,7 +844,7 @@ inline void verifyBand(){
         check(bass==song.tracks[1].clips,"keys regenerate without rewriting the answer on bass");
     }
     for(auto style:{Genre::ukGarage,Genre::neoSoul}){
-        auto song=newProject(int(style));
+        auto song=samples::band(int(style));
         generate(song,Scope::song,0,0,831991);
         // Compare only swung sixteenths actually shared with the closed hat.
         std::map<int,double> hats;
@@ -874,7 +875,7 @@ inline void verifyBand(){
             {Genre::pianoHouse,73191,10,{70,73}},
             {Genre::jackinHouse,831991,10,{68,72,75,77}},
             {Genre::pianoJack,289733,2,{61,65,72}}}){
-        auto song=newProject(int(example.genre));
+        auto song=samples::band(int(example.genre));
         generate(song,Scope::song,0,0,example.seed);
         const auto piano=song.tracks[0].clips;
         std::map<long,std::set<int>> replies;
@@ -892,7 +893,7 @@ inline void verifyBand(){
     }
     for(auto genre:{Genre::afroHouse,Genre::latinHouse}){
         const bool latin=genre==Genre::latinHouse;
-        auto song=newProject(int(genre));
+        auto song=samples::band(int(genre));
         generate(song,Scope::song,0,0,latin?831991:73191);
         const int start=latin?18*16+6:34*16+3;
         const int reply=start+(latin?1:2);
@@ -923,7 +924,7 @@ inline void verifyBand(){
             {Genre::chill,839641,leadTrack,23,12,77},
             {Genre::techno,4242,0,55,13,64},
             {Genre::electroHouse,831991,0,31,13,67}}){
-        auto song=newProject(int(test.genre));
+        auto song=samples::band(int(test.genre));
         generate(song,Scope::song,0,0,test.seed);
         const auto clips=song.tracks[test.track].clips;
         bool found=false;
@@ -1000,7 +1001,7 @@ inline void verifyBand(){
     {   // THE COST BUDGET: GENERATE (song) takes tens of milliseconds on a desktop (2-95 ms, Release, 2026); a pass that
         // made it ten times slower would make APPLY and NEW FEEL lag. One second: room for slow CI machines, no more.
         double worst=0;
-        for(int genre=0;genre<16;++genre){auto song=newProject(genre);const auto t0=std::chrono::steady_clock::now();generate(song,Scope::song,0,0,77);
+        for(int genre=0;genre<16;++genre){auto song=samples::band(genre);const auto t0=std::chrono::steady_clock::now();generate(song,Scope::song,0,0,77);
             worst=std::max(worst,std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t0).count());}
         check(worst<1000.,"GENERATE stays within its cost budget");
     }
@@ -1078,15 +1079,15 @@ inline void verifyBand(){
         check(counted>=32&&share/counted>=.85,"every drop phrase opens with the song's hook signature");
     }
     for(int genre:{int(Genre::soulful),int(Genre::pianoHouse)}){   // HUMANIZE alone reshapes the take, and coming back restores it
-        auto song=newProject(genre);generate(song,Scope::song,0,0,4242);
+        auto song=samples::band(genre);generate(song,Scope::song,0,0,4242);
         song.settings.humanize=.1;applyGlobalFeel(song,humanizeFeel);const auto lead=song.tracks[leadTrack].clips;
         song.settings.humanize=.6;applyGlobalFeel(song,humanizeFeel);check(lead!=song.tracks[leadTrack].clips,"HUMANIZE reshapes the lead take");
         song.settings.humanize=.1;applyGlobalFeel(song,humanizeFeel);check(lead==song.tracks[leadTrack].clips,"HUMANIZE back restores the lead take");
     }
     {   // a genre's harmonic rhythm does not leak into the next genre
-        auto deep=newProject(deepHouseGenre);deep.settings.chordSteps=32;applyGenre(deep,int(Genre::pianoHouse));
+        auto deep=samples::band(deepHouseGenre);deep.settings.chordSteps=32;applyGenre(deep,int(Genre::pianoHouse));
         check(deep.settings.chordSteps==16,"Deep's two-bar chords do not leak into Piano House");
-        auto chill=newProject(int(Genre::chill));chill.settings.chordSteps=32;applyGenre(chill,deepHouseGenre);
+        auto chill=samples::band(int(Genre::chill));chill.settings.chordSteps=32;applyGenre(chill,deepHouseGenre);
         check(chill.settings.chordSteps==32,"a harmonic rhythm both genres share stays");
     }
     {   // The register arc: later verses and drops climb above the first one, over many songs.
@@ -1133,7 +1134,7 @@ inline void verifyBand(){
         check(answers>0&&landed*20>=answers*19,"the answer to the singer lands on the chord");
     }
     {
-        auto song=newProject(deepHouseGenre);
+        auto song=samples::band(deepHouseGenre);
         generate(song,Scope::song,0,0,831991);
         auto hit=[&](int track,int step){
             const auto& clips=song.tracks[track].clips;
@@ -1169,7 +1170,7 @@ inline void verifyBand(){
         return result;
     };
     for(const auto& fixture:std::vector<std::pair<Genre,unsigned>>{{Genre::jackinHouse,928473},{Genre::afroHouse,289733}}){
-        auto song=newProject(int(fixture.first));
+        auto song=samples::band(int(fixture.first));
         generate(song,Scope::song,0,0,fixture.second);
         const auto breaks=phrases(song,Section::breakdown);const bool vamp=fixture.first==Genre::afroHouse;
         check(!breaks.empty() && breaks.front().size()==2 &&
@@ -1178,7 +1179,7 @@ inline void verifyBand(){
     // The sung styles: in most songs the second refrain opens on the same two chords and finds another way home; every break has its own chords.
     int pairs=0,developed=0;
     for(auto genre:{Genre::soulful,Genre::gospel,Genre::neoSoul})for(unsigned seed=1;seed<=8;++seed){
-        auto song=newProject(int(genre));
+        auto song=samples::band(int(genre));
         generate(song,Scope::song,0,0,seed*9973u);
         const auto drops=phrases(song,Section::drop),breaks=phrases(song,Section::breakdown);
         if(drops.size()>=2){++pairs;developed+=drops[0]!=drops[1] && drops[0][0]==drops[1][0] && drops[0][1]==drops[1][1];}
@@ -1186,7 +1187,7 @@ inline void verifyBand(){
     }
     check(pairs>=20&&developed*2>=pairs,"return keeps the opening and develops its cadence");
     for(int genre=0;genre<numGenres;++genre){
-        auto base=newProject(genre);base.sections={{Section::main,8,"Review"},{Section::drop,8,"Answer"}};
+        auto base=samples::band(genre);base.sections={{Section::main,8,"Review"},{Section::drop,8,"Answer"}};
         for(auto& t:base.tracks)t.clips.assign(2,{});
         base.normalise();base.settings.randomAutomation=false;generate(base);
         std::set<std::vector<int>> harmonies;
@@ -1230,7 +1231,7 @@ inline void verifyBand(){
         for(unsigned seed=1;seed<=32;++seed){randomiseHarmony(settings,seed);check(settings.chordCount==4&&settings.freeChords[1]==19&&settings.manualChords[1],"harmony dice retain explicitly authored chords across every genre");}
     }
     for(int genre:{technoGenre,electroHouseGenre}){
-        auto p=newProject(genre);p.sections={{Section::main,8,"Grid"}};for(auto& t:p.tracks)t.clips.assign(1,{});p.normalise();
+        auto p=samples::band(genre);p.sections={{Section::main,8,"Grid"}};for(auto& t:p.tracks)t.clips.assign(1,{});p.normalise();
         p.settings.chordCount=4;p.settings.scale=0;p.settings.degrees={0,3,4,5,0,3,4,5};p.settings.freeChords.fill(-1);
         for(auto& t:p.tracks){t.engine.density=1;t.engine.humanize=0;t.engine.swing=0;}
         for(double human:{0.,.3})for(auto role:{Section::main,Section::buildup,Section::drop})for(int track:{0,1,3,leadTrack}){
@@ -1320,13 +1321,13 @@ inline void verifyBand(){
     // APPLY after the form changed: a song reordered and generated again with its seed (APPLY) is the song that form
     // gives, the same as when nothing was cached, never the take shaped for the old order (the cache reads the form)
     {
-        auto moved=newProject(int(Genre::gospel));generate(moved,Scope::song,0,0,4711u);
+        auto moved=samples::band(int(Genre::gospel));generate(moved,Scope::song,0,0,4711u);
         std::swap(moved.sections[2],moved.sections[3]);std::swap(moved.sections[1],moved.sections[4]);
         auto cold=moved;for(auto& t:cold.tracks)for(auto& c:t.clips)c.bandSource^=0x5bd1e995ULL;   // nothing to hand back
         generate(moved,Scope::song,0,0,0);generate(cold,Scope::song,0,0,0);
         for(int ti:{0,2,3,leadTrack})check(moved.tracks[(size_t)ti].clips==cold.tracks[(size_t)ti].clips,"APPLY after reordering sections shapes the new form");
         // ...and in another key every note of the band is in it: a clip the engine leaves empty and the band fills was given back in the old key
-        for(int genre:{0,3,8,9,15}){auto song=newProject(genre);generate(song,Scope::song,0,0,8123u+(unsigned)genre);const auto was=song;song.settings.key=(song.settings.key+5)%12;generate(song);
+        for(int genre:{0,3,8,9,15}){auto song=samples::band(genre);generate(song,Scope::song,0,0,8123u+(unsigned)genre);const auto was=song;song.settings.key=(song.settings.key+5)%12;generate(song);
             auto bare=song;for(auto& t:bare.tracks)for(auto& c:t.clips)c.bandSource=c.bandResult=0;generate(bare);for(int ti:{0,1,2,3,leadTrack})check(song.tracks[(size_t)ti].clips==bare.tracks[(size_t)ti].clips,"a change of key rewrites every clip");
             song.settings.key=was.settings.key;generate(song);for(int ti:{0,1,2,3,leadTrack})check(song.tracks[(size_t)ti].clips==was.tracks[(size_t)ti].clips,"the old key brings the song back");}
     }
@@ -1340,7 +1341,7 @@ inline void reviewSongs(){
     for(int genre=0;genre<numGenres;++genre){
         std::set<std::vector<int>> grooves,melodies,forms;
         for(unsigned seed:{4242,73191,928473,670319,839641,289733,831991,474883,939127,3048731}){
-            auto p=newProject(genre);
+            auto p=samples::band(genre);
             generate(p,Scope::song,0,0,seed);
             std::vector<int> form;
             int drop=-1;

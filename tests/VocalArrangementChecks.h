@@ -5,6 +5,7 @@
 #pragma once
 #include <array>
 #include <set>
+#include "BandProject.h"
 #include "../Source/core/VocalArrangement.h"
 #include "../Source/core/ElectronicStyles.h"
 inline void verifyVocalArrangement(){
@@ -51,7 +52,7 @@ inline void verifyVocalArrangement(){
         // grooves are among the takes.
         auto fold=[](const fga::Clip& c){std::array<int,16> h{};int bars=0;for(const auto& n:c.notes){const int k=(int)std::lround(n.start*4);h[(size_t)(((k%16)+16)%16)]++;bars=std::max(bars,(int)(n.start/4)+1);}
             std::set<int> out;for(int k=0;k<16;++k)if(h[(size_t)k]*2>=std::max(1,bars))out.insert(k);return out;};
-        for(int g=0;g<fga::numGenres;++g){if(fga::isElectronicGenre(g))continue;auto q=fga::newProject(g);double shared=0;std::set<int> prev;std::set<std::pair<int,int>> characters;bool curated=false;
+        for(int g=0;g<fga::numGenres;++g){if(fga::isElectronicGenre(g))continue;auto q=samples::band(g);double shared=0;std::set<int> prev;std::set<std::pair<int,int>> characters;bool curated=false;
             for(unsigned seed=1;seed<=10;++seed){fga::generate(q,fga::Scope::song,0,0,seed*7919U);
                 int mi=-1;for(int si=0;si<(int)q.sections.size();++si)if(q.sections[(size_t)si].type==fga::Section::main){mi=si;break;}if(mi<0)mi=1;
                 const auto f=fold(q.tracks[0].clips[(size_t)mi]);if(seed>1){std::set<int> u=f;u.insert(prev.begin(),prev.end());int in=0;for(int x:f)in+=(int)prev.count(x);shared+=u.empty()?1.:double(in)/u.size();}prev=f;

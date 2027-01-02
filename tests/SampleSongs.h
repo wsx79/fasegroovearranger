@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Fabio 'Pitch' Serra
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include "BandProject.h"
 // The songs the distribution checks measure: one genre, one seed (seed*7717), with or without a singer. Each is
 // generated once and shared by every check that reads it; the whole set is written up front on all cores (generation
 // keeps no shared state), so the checks over many songs cost what one pass over them costs.
@@ -12,7 +13,7 @@
 namespace samples {
 using Key=std::tuple<int,unsigned,bool>;
 inline std::map<Key,fga::Project>& store(){static std::map<Key,fga::Project> songs;return songs;}
-inline fga::Project make(const Key& k){auto p=fga::newProject(std::get<0>(k));p.settings.vocalsPresent=std::get<2>(k);fga::generate(p,fga::Scope::song,0,0,std::get<1>(k)*7717U);return p;}
+inline fga::Project make(const Key& k){auto p=samples::band(std::get<0>(k));p.settings.vocalsPresent=std::get<2>(k);fga::generate(p,fga::Scope::song,0,0,std::get<1>(k)*7717U);return p;}
 // Write every missing song of the list, in parallel.
 inline void prepare(const std::vector<Key>& keys){
     std::vector<Key> todo;for(const auto& k:keys)if(!store().count(k)&&std::find(todo.begin(),todo.end(),k)==todo.end())todo.push_back(k);

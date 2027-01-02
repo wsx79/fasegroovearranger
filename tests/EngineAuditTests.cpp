@@ -119,7 +119,7 @@ struct EngineAuditTests {
     // Dry stems: one length for every stem, no sends/returns/master, and their sum is the dry mix sample for sample.
     // Each file is rendered on a fresh offline engine, as the stem export does.
     static void dryStems(){
-        auto project=newProject(0);project.sections={{Section::main,2,"Dry stems"}};project.normalise();generate(project);project.enableReturnChains();
+        auto project=newProject(0);project.settings.producer=false;project.sections={{Section::main,2,"Dry stems"}};project.normalise();generate(project);project.enableReturnChains();
         for(size_t ti=0;ti<project.tracks.size();++ti)if(ti!=0&&ti!=1&&ti!=4)for(auto& clip:project.tracks[ti].clips)clip.notes.clear();
         project.tracks[0].sends[0]=.6f;   // a send that a dry stem must not carry
         const int sub=project.addPartTrack(1);requireAudit(sub>=0,"sub-bass part added");

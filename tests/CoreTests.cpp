@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "../Source/core/Project.h"
 #include "../Source/core/ElectronicStyles.h"
+#include "BandProject.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -243,7 +244,7 @@ void verifyRearrange(){
 }
 void verifySectionDevelopment(){
     for(int genre=0;genre<13;++genre){
-        auto p=fga::newProject(genre);p.sections={{fga::Section::main,16,"First"},{fga::Section::main,16,"Reprise"}};p.normalise();
+        auto p=samples::band(genre);p.sections={{fga::Section::main,16,"First"},{fga::Section::main,16,"Reprise"}};p.normalise();
         for(auto& t:p.tracks)for(auto& c:t.clips){c.seed=42;c.motifSeed=0;}
         fga::generate(p);
         auto energy=[&](int section){double sum=0;for(int t=0;t<fga::trackCount;++t)for(const auto& n:p.tracks[(size_t)t].clips[(size_t)section].notes)sum+=n.velocity*n.velocity;return sum;};
@@ -320,7 +321,7 @@ int main(int argc,char** argv){try{
         for(int genre:{0,4,8,11}){
             std::set<std::string> figures,piano,stabs;std::string firstFigure,firstPiano,firstStabs;int farFigure=0,farPiano=0,farStabs=0;
             for(unsigned seed:{11u,29u,47u,83u,149u,211u}){
-                auto song=fga::newProject(genre);song.sections={{fga::Section::main,8,"Main"}};song.settings.stringsMode=(int)sgk::StringsMode::stabs;song.settings.humanize=0;song.settings.swing=0;song.normalise();
+                auto song=samples::band(genre);song.sections={{fga::Section::main,8,"Main"}};song.settings.stringsMode=(int)sgk::StringsMode::stabs;song.settings.humanize=0;song.settings.swing=0;song.normalise();
                 for(int ti:{0,2}){auto& eng=song.tracks[(size_t)ti].engine;eng.realism=false;eng.humanize=0;eng.swing=0;eng.fillEvery=0;eng.variationEvery=0;eng.evolveBars=0;eng.movement=0;eng.pattern=-1;}
                 fga::generate(song,fga::Scope::song,0,0,seed);
                 const auto figure=sgk::GrooveEngine::basePattern(fga::pianoEngineSettings(song,0,song.tracks[0].clips[0].seed,song.tracks[0].clips[0].motifSeed)).rightHand;
@@ -452,7 +453,7 @@ int main(int argc,char** argv){try{
     // Musical regression: Jackin' keeps a short, swung bass/chop pocket rather
     // than layering the same string answers and held organ over every drop.
     for(std::uint32_t seed:{1U,42U,1979U,7891U}){
-        auto jack=fga::newProject(4);jack.settings.seed=seed;fga::applyGenre(jack,4);fga::generate(jack);
+        auto jack=samples::band(4);jack.settings.seed=seed;fga::applyGenre(jack,4);fga::generate(jack);
         check(jack.settings.bassMode==sgk::bassModeForLine(22),"Jackin has funky octave/ghost pickups rather than a sub hold");
         check(jack.settings.stringsMode==0,"Jackin factory arrangement leaves room for the chopped hook");
         int chorus=0;while(jack.sections[(size_t)chorus].type!=fga::Section::drop)++chorus;
@@ -478,7 +479,7 @@ int main(int argc,char** argv){try{
             return false;
         };
         for(int genre=0;genre<13;++genre){
-            auto song=fga::newProject(genre);
+            auto song=samples::band(genre);fga::generate(song);   // (a producer may leave the strings out of a section: RoleTests.cpp)
             check(song.tracks[2].instrument=="internal"&&song.tracks[2].kind==2&&!song.tracks[2].mute,"strings track stays the internal strings instrument");
             if(genre==4){
                 check(song.settings.stringsMode==0&&countStrings(song)==0,"Jackin factory song does not invent a string bed");

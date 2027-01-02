@@ -36,7 +36,8 @@ inline void verifyRegeneration(){
             int bars=0;for(const auto& section:p.sections){check(section.bars%8==0,"regenerated sections stay on 8-bar phrases");bars+=section.bars;}
             check(bars!=barsBefore,"song regeneration changes the form length");
             tempos.insert((int)std::lround(p.settings.bpm));barCounts.insert(bars);
-            for(int ti=0;ti<fga::trackCount;++ti)phrases[ti].insert(musicalFingerprint(p.tracks[ti].clips[0]));
+            // (the first section in which each one plays: in some songs the guitar waits for the second verse)
+            for(int ti=0;ti<fga::trackCount;++ti)phrases[ti].insert(musicalFingerprint(p.tracks[ti].clips[p.tracks[ti].clips[0].notes.empty()?1:0]));
             const auto bassSettings=fga::pianoEngineSettings(p,1,p.tracks[1].clips[0].seed,p.tracks[1].clips[0].motifSeed);
             const auto& source=sgk::bassLines()[(size_t)sgk::bassLineIndex((int)bassSettings.bass)].line;
             check(!bassSettings.bassLineOverride.empty(),"regenerated bass has a developed figure");

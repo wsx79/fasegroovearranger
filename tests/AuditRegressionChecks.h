@@ -65,7 +65,7 @@ inline void verifyAuditRegressions(){
               "Deep House varies the approach on the second drop");
     }
     for(int genre:{technoGenre,electroHouseGenre}){
-        auto song=newProject(genre);
+        auto song=samples::band(genre);
         generate(song,Scope::song,0,0,4242);
         int drop=0;
         while(drop<(int)song.sections.size()&&song.sections[drop].type!=Section::drop)++drop;

@@ -21,15 +21,16 @@ inline void verify(){
         std::cout<<"VARIETY genre="<<genre<<" song_harmony="<<harmony.size()<<" keys="<<keys.size()<<" tempos="<<tempos.size()<<" forms="<<forms.size()<<" random_chords="<<rolled.size()<<"/"<<takes<<'\n';
         check(harmony.size()>=takes/2&&keys.size()>=6,"new songs draw different keys and progressions");
         check(rolled.size()>=takes/4,"RANDOM CHORDS draws different progressions");
-        auto p=newProject(genre);p.settings.randomAutomation=false;p.settings.stringsMode=1;p.sections={{Section::main,8,"A"},{Section::drop,8,"B"}};p.normalise();generate(p);
+        auto made=newProject(genre);made.settings.randomAutomation=false;made.settings.stringsMode=1;made.sections={{Section::main,8,"A"},{Section::drop,8,"B"}};made.normalise();generate(made);
         std::cout<<"VARIETY genre="<<genre<<" clip_takes:";
-        for(int track=0;track<legacyTrackCount;++track){std::set<std::vector<int>> takesSeen;size_t audible=0;
+        // (each part is written again in the song as it was made: after forty takes of the keys the verse may be busier than its drop, and the snare then gives up its soft strokes)
+        for(int track=0;track<legacyTrackCount;++track){auto p=made;std::set<std::vector<int>> takesSeen;size_t audible=0;
             for(unsigned seed=1;seed<=takes;++seed){generate(p,Scope::clip,track,0,seed*31337U+5U);const auto v=notes(p.tracks[(size_t)track].clips[0],track==2);audible=std::max(audible,v.size()/(track==2?3:2));takesSeen.insert(v);}
             std::cout<<' '<<track<<'='<<takesSeen.size();
             // The kick keeps the floor and very sparse percussion has little to vary: they only
             // need more than one take. Every other part must clearly change.
             if(audible>=4)check(takesSeen.size()>=(track==4?2u:isDrumTrack(track)?3u:takes/4),"every instrument's new take differs with the seed");}
-        std::set<std::vector<int>> sections;for(unsigned seed=1;seed<=takes;++seed){generate(p,Scope::section,0,1,seed*65537U+9U);std::vector<int> all;for(int track:{0,1,3,leadTrack}){const auto v=notes(p.tracks[(size_t)track].clips[1]);all.insert(all.end(),v.begin(),v.end());all.push_back(-1);}sections.insert(all);}
+        auto p=made;std::set<std::vector<int>> sections;for(unsigned seed=1;seed<=takes;++seed){generate(p,Scope::section,0,1,seed*65537U+9U);std::vector<int> all;for(int track:{0,1,3,leadTrack}){const auto v=notes(p.tracks[(size_t)track].clips[1]);all.insert(all.end(),v.begin(),v.end());all.push_back(-1);}sections.insert(all);}
         std::cout<<" section="<<sections.size()<<'\n';check(sections.size()>=takes*3/4,"section regeneration differs with the seed");
     }
     {auto p=newProject(1);p.sections={{Section::intro,8,"Intro"},{Section::main,16,"Main"},{Section::buildup,8,"Build"},{Section::drop,16,"Drop"},{Section::breakdown,8,"Break"},{Section::outro,8,"Outro"}};p.normalise();

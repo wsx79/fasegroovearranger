@@ -18,8 +18,9 @@ struct Hit {double at,end;int pitch,velocity;};
 std::vector<Hit> hits(const Project& p,int track){std::vector<Hit> out;const auto& t=p.tracks[(size_t)track];for(size_t c=0;c<t.clips.size();++c){const double from=p.clipStart(track,(int)c);for(const auto& n:t.clips[c].notes)if(!n.articulationKey)out.push_back({from+n.start,from+n.start+n.length,n.pitch,n.velocity});}
     std::sort(out.begin(),out.end(),[](const Hit& a,const Hit& b){return a.at<b.at;});return out;}
 template<class F> void together(const std::vector<Hit>& a,const std::vector<Hit>& b,F&& f){size_t first=0;for(const auto& x:a){while(first<b.size()&&b[first].at<x.at-16)++first;for(size_t i=first;i<b.size()&&b[i].at<x.end;++i)if(b[i].end>x.at)f(x,b[i],std::min(x.end,b[i].end)-std::max(x.at,b[i].at));}}
-// notes per bar of the band (bass, piano, guitar, lead) and of the drums, as each style is written today
-constexpr double usual[numGenres][2]{{24,23},{17,32},{13,25.5},{25,26},{30,32},{28,21},{17,20.5},{21,31},{32,24},{25,23},{19,20},{17,21},{21,22},{11,24},{14,23},{24.5,31}};
+// notes per bar of the band (bass, piano, guitar, lead) and of the drums, as each style is written today. Since somebody hands out the parts (BandJobs.h) the band strikes over a quarter less than it did:
+// in each section somebody holds, somebody answers and somebody is silent, where before all four played all the time.
+constexpr double usual[numGenres][2]{{14.1,23},{14.7,32},{11.2,25.5},{19.9,26},{18.4,32},{17.9,21},{14.4,20.5},{10.3,31},{25.4,24},{13.8,23},{15.5,20},{11.6,21},{16.4,22},{8.3,24},{11.1,23},{18,31}};
 struct Style {double band=0,drums=0,rubs=0,low=0,crowded=0,bars=0;int bassLow=127,bassHigh=0,leadLow=127,leadHigh=0,chordLow=127,chordHigh=0,sub=0;};
 }
 int main(int argc,char** argv){

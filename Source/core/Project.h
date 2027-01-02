@@ -74,8 +74,9 @@ struct Clip {
     double feelWritten = -1;   // FEEL as it was when this take was written: a take is always written at the same FEEL, and played at the one you ask for
     double feelAsked = -2;     // runtime only, while the take is being written: feel[2] as it stood
     std::uint64_t made = 0;    // the print of the notes as the generator wrote them: anything else in the clip is yours
+    int job = -1;   // what its player does in this section (a letter of BandJobs.h); 0: as the band writes it, the songs saved before there were jobs; -1: not given yet
     bool stands = false;   // you asked for this take by itself: the variation leaves it alone until the track or the song is written again
-    bool operator==(const Clip& o) const { return stringsStyleAtGeneration == o.stringsStyleAtGeneration && notes == o.notes && motifSeed == o.motifSeed && seed == o.seed && locked == o.locked && span == o.span && audioOffset == o.audioOffset && audioDuration == o.audioDuration && clipFadeIn == o.clipFadeIn && clipFadeOut == o.clipFadeOut && expression == o.expression && feel == o.feel && loopPhase == o.loopPhase && loopLength == o.loopLength && loopSource == o.loopSource && position == o.position && role == o.role && name == o.name; }
+    bool operator==(const Clip& o) const { return stringsStyleAtGeneration == o.stringsStyleAtGeneration && notes == o.notes && motifSeed == o.motifSeed && seed == o.seed && job == o.job && locked == o.locked && span == o.span && audioOffset == o.audioOffset && audioDuration == o.audioDuration && clipFadeIn == o.clipFadeIn && clipFadeOut == o.clipFadeOut && expression == o.expression && feel == o.feel && loopPhase == o.loopPhase && loopLength == o.loopLength && loopSource == o.loopSource && position == o.position && role == o.role && name == o.name; }
 };
 struct ClipId {
     int track = -1, index = -1;
@@ -195,6 +196,7 @@ struct Settings {
     bool targetEnabled = false;
     double targetSeconds = 0; // clock target; 0 or disabled leaves the arrangement unchanged
     bool keepForm = false; // a new song keeps these sections and their lengths
+    bool producer = true; // a producer gives every part a job in every section (BandJobs.h): who carries the record, who supports, who is silent; off, the band plays as it writes itself
     bool partsClear = true; // the voices of a chord give way where they would hold a semitone against the melody
     std::array<int,3> variationOf {-1,-1,-1}; // the drums, the accompaniment and the lead on their own; -1 as the song
     int variation = 2; // how far a verse or a drop goes from the first of its kind: 0 nearly the same, 2 as the generator writes it, 4 another accompaniment

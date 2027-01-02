@@ -1,5 +1,32 @@
 # Changelog — Fase Groove Arranger
 
+## 0.127.0
+
+A deep revision of the music: every song decides who leads, who supports and who is silent.
+
+**New**
+
+- **The instruments have a role, different from song to song.** In one the piano carries everything; in another it holds a chord and goes silent, plays an arpeggio, answers in the gaps, plays a line of single notes or waits for the drop. The guitar, the bass, the strings and the lead change the same way. Before, everybody played all the time, almost alike.
+- **Fourteen ways of building a song:** the piano’s, the melody’s, the bass’s, the guitar’s, a conversation, an arpeggio that never stops, everything kept for the last drop, and more. Each style uses the ones that suit it.
+- **REGENERATE CLIP and REGENERATE TRACK really change the part.** A busy piano can become two chords and silence, or the other way round. Each style has its own ways of playing. The lead of a single clip changes its melody, not its role.
+- **The snare and the hats change their figure too when you regenerate them** in Soulful, Gospel, Deep and Disco; in Neo Soul and Chill the soft strokes change. The same figure used to come back nearly every time.
+
+**Music**
+
+- **Real rests.** The piano is silent for whole phrases, then comes in, and you hear it arrive. The band plays over a quarter fewer notes on average.
+- **No longer always off the beat.** About half of the piano’s chords now fall on the beat: pulses, held chords, broken chords, notes doubled at the octave.
+- **The bass plays another way from song to song:** a held root, between the kicks, octaves, walking, sixteenths, or a few notes and a gap.
+- **Melodies easier to sing.** The lead repeats its notes, moves by step and makes one leap in a phrase. In some songs it sings only the call and leaves the answer to another instrument.
+- **The breaks grow** towards the return, and the piano climbs through the build-up without falling back.
+
+**Fixes**
+
+- **NEW FEEL no longer changes a note** of the piano, the guitar and the bass: it could move a voice of a chord or drop a string.
+- **A groove extracted from a clip** now applies to these parts too.
+- **The guitar no longer jumps an octave** for a single stroke when it answers the melody.
+
+Songs already saved do not change until you regenerate them.
+
 ## 0.126.0
 
 Every song is read once more at the end, and the styles are easier to tell apart.

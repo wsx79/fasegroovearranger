@@ -1,5 +1,32 @@
 # Novità — Fase Groove Arranger
 
+## 0.127.0
+
+Revisione profonda della musica: ogni brano decide chi guida, chi accompagna e chi tace.
+
+**Novità**
+
+- **Gli strumenti hanno un ruolo, diverso da brano a brano.** In uno il piano porta tutto; in un altro tiene un accordo e tace, arpeggia, risponde nelle pause, suona una linea di note singole o aspetta il drop. Cambiano così anche chitarra, basso, archi e lead. Prima suonavano tutti, sempre, quasi allo stesso modo.
+- **Quattordici modi di costruire un brano:** del piano, della melodia, del basso, della chitarra, una conversazione, un arpeggio che non si ferma, tutto tenuto per l’ultimo drop e altri. Ogni stile usa quelli adatti a lui.
+- **RIGENERA CLIP e RIGENERA TRACCIA cambiano davvero la parte.** Un piano fitto può diventare due accordi e silenzio, o viceversa. Ogni stile ha i suoi modi di suonare. Il lead di una sola clip cambia melodia, non ruolo.
+- **Anche rullante e charleston cambiano figura quando li rigeneri** in Soulful, Gospel, Deep e Disco; in Neo Soul e Chill cambiano i tocchi leggeri. Prima tornava quasi sempre la stessa.
+
+**Musica**
+
+- **Pause vere.** Il piano tace per intere frasi, poi entra, e l’ingresso si sente. La band suona in media oltre un quarto di note in meno.
+- **Non più sempre in levare.** Circa metà degli accordi del piano ora sta sul battere: pulsazioni, accordi tenuti, accordi rotti, note doppie in ottava.
+- **Il basso cambia modo di suonare da brano a brano:** nota ferma, tra i colpi di cassa, ottave, walking, sedicesimi, poche note e un vuoto.
+- **Melodie più cantabili.** Il lead ribatte le note, si muove per gradi e fa un solo salto per frase. In alcuni brani canta solo la domanda e lascia la risposta a un altro strumento.
+- **I break crescono** verso la ripartenza, e il piano sale nel build-up senza ricadere.
+
+**Correzioni**
+
+- **NUOVO FEEL non cambia più nessuna nota** di piano, chitarra e basso: prima poteva spostare una voce dell’accordo o togliere una corda.
+- **Un groove estratto da una clip** ora vale anche per queste parti.
+- **La chitarra non salta più di un’ottava** per un solo colpo quando risponde alla melodia.
+
+I brani già salvati non cambiano finché non li rigeneri.
+
 ## 0.126.0
 
 Ogni brano viene riletto un’ultima volta alla fine, e gli stili si distinguono meglio.
